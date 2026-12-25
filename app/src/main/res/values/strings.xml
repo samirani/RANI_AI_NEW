@@ -1,0 +1,12 @@
+
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RANI AI</string>
+    <string name="assistant_on">رانی روشن است</string>
+    <string name="assistant_off">رانی خاموش است</string>
+    <string name="button_start">روشن کردن رانی</string>
+    <string name="button_stop">خاموش کردن رانی</string>
+    <string name="wake_word">سلام رانی</string>
+    <string name="listening">در انتظار فرمان صوتی</string>
+    <string name="microphone_permission">اجازه دسترسی به میکروفون برای رانی ضروری است</string>
+</resources>
