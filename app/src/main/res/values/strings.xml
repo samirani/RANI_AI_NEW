@@ -1,12 +1,19 @@
+at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:635)
+    	at java.base/java.lang.Thread.run(Thread.java:840)
+    
 
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_name">RANI AI</string>
-    <string name="assistant_on">رانی روشن است</string>
-    <string name="assistant_off">رانی خاموش است</string>
-    <string name="button_start">روشن کردن رانی</string>
-    <string name="button_stop">خاموش کردن رانی</string>
-    <string name="wake_word">سلام رانی</string>
-    <string name="listening">در انتظار فرمان صوتی</string>
-    <string name="microphone_permission">اجازه دسترسی به میکروفون برای رانی ضروری است</string>
-</resources>
+6 actionable tasks: 6 executed
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:mergeDebugResources'.
+> /home/runner/work/RANI_AI_NEW/RANI_AI_NEW/app/src/main/res/values/strings.xml:2:6: Error: The processing instruction target matching "[xX][mM][lL]" is not allowed.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 33s
+Error: Process completed with exit code 1.
