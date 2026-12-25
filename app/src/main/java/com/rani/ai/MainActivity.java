@@ -3,7 +3,9 @@ package com.rani.ai;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
@@ -20,7 +22,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         createInterface();
         requestAudioPermission();
     }
@@ -65,14 +66,56 @@ public class MainActivity extends Activity {
     }
 
     private void toggleAssistant() {
-        assistantEnabled = !assistantEnabled;
+        if (!assistantEnabled) {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED) {
+                requestAudioPermission();
+                statusText.setText("ابتدا اجازه میکروفون را بده");
+                return;
+            }
 
-        if (assistantEnabled) {
-            statusText.setText("رانی روشن شد");
-            toggleButton.setText("خاموش کردن رانی");
+            try {
+                Intent intent = new Intent(this, VoiceService.class);
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(intent);
+                } else {
+                    startService(intent);
+                }
+
+                assistantEnabled = true;
+                statusText.setText("رانی روشن است");
+                toggleButton.setText("خاموش کردن رانی");
+
+            } catch (Exception e) {
+                statusText.setText("خطا در اجرای سرویس رانی");
+            }
+
         } else {
-            statusText.setText("دستیار خاموش است");
+            Intent intent = new Intent(this, VoiceService.class);
+            stopService(intent);
+
+            assistantEnabled = false;
+            statusText.setText("رانی خاموش است");
             toggleButton.setText("روشن کردن رانی");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode,
+            String[] permissions,
+            int[] grantResults) {
+
+        super.onRequestPermissionsResult(
+                requestCode, permissions, grantResults);
+
+        if (requestCode == 100
+                && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            statusText.setText("مجوز میکروفون داده شد؛ رانی آماده است");
+        } else if (requestCode == 100) {
+            statusText.setText("مجوز میکروفون داده نشد");
         }
     }
 }
