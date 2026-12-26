@@ -11,6 +11,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
+
 import org.json.JSONObject;
 
 public class VoiceService extends Service {
@@ -18,6 +19,7 @@ public class VoiceService extends Service {
     private static final String CHANNEL_ID = "rani_voice_channel";
     private static final int NOTIFICATION_ID = 101;
     private static final long COMMAND_TIMEOUT_MS = 12000L;
+    private static final long PARTIAL_COMMAND_DELAY_MS = 1400L;
 
     private VoskManager voskManager;
     private AudioRecorder audioRecorder;
@@ -31,7 +33,9 @@ public class VoiceService extends Service {
     private volatile boolean listeningForCommand = false;
     private volatile boolean commandHandled = false;
     private long lastNotificationUpdate = 0;
+    private String pendingPartialCommand = "";
     private Runnable commandTimeout;
+    private Runnable partialCommandRunnable;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -54,20 +58,20 @@ public class VoiceService extends Service {
                     boolean loaded = voskManager.loadModel(getApplicationContext());
                     if (!serviceRunning) return;
                     if (!loaded) {
-                        updateNotification("مدل گفتار فارسی بارگذاری نشد");
+                        updateNotification("مدل فارسی بارگذاری نشد؛ فایل‌های مدل را بررسی می‌کنم.");
                         stopSelf();
                         return;
                     }
                     audioRecorder = new AudioRecorder();
                     if (!startRecorder()) {
-                        updateNotification("میکروفون فعال نشد؛ مجوز را بررسی کن");
+                        updateNotification("میکروفون فعال نشد؛ مجوز و ورودی صدا را بررسی کن.");
                         stopSelf();
                         return;
                     }
-                    updateNotification("رانی آفلاین آماده شنیدن «سلام رانی» است");
+                    updateNotification("رانی آماده است؛ بگو «سلام رانی».");
                 } catch (Exception e) {
-                    Log.e(TAG, "Voice service error", e);
-                    updateNotification("خطا در راه‌اندازی سرویس آفلاین رانی");
+                    Log.e(TAG, "Voice service startup failed.", e);
+                    updateNotification("خطا در راه‌اندازی سرویس صوتی رانی");
                     stopSelf();
                 }
             }, "RaniOfflineStartup").start();
@@ -83,13 +87,18 @@ public class VoiceService extends Service {
                 wakeLock.setReferenceCounted(false);
                 wakeLock.acquire();
             }
-        } catch (Exception e) { Log.w(TAG, "Could not acquire wake lock", e); }
+        } catch (Exception e) {
+            Log.w(TAG, "Could not acquire wake lock", e);
+        }
     }
 
     private void releaseWakeLock() {
-        try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) { }
+        try {
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        } catch (Exception ignored) { }
         wakeLock = null;
     }
+
     private boolean startRecorder() {
         if (!serviceRunning || voskManager == null) return false;
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
@@ -98,25 +107,46 @@ public class VoiceService extends Service {
             String result = voskManager.processAudio(data, length);
             if (result == null || result.isEmpty()) return;
 
+            String heard = extractRecognizedText(result);
+            if (!heard.isEmpty()) {
+                long now = System.currentTimeMillis();
+                if (now - lastNotificationUpdate > 900) {
+                    lastNotificationUpdate = now;
+                    updateNotification((wakeWordDetected ? "فرمان دریافتی: " : "صدای تشخیص‌داده‌شده: ") + heard);
+                }
+            }
+
             if (!wakeWordDetected) {
                 if (wakeWordManager.processResult(result)) {
+                    Log.i(TAG, "Wake word detected: " + heard);
                     wakeWordDetected = true;
                     listeningForCommand = false;
                     commandHandled = false;
+                    pendingPartialCommand = "";
                     mainHandler.post(this::beginCommandListening);
                     return;
-                }
-                long now = System.currentTimeMillis();
-                if (now - lastNotificationUpdate > 3000) {
-                    lastNotificationUpdate = now;
-                    String heard = extractRecognizedText(result);
-                    if (!heard.isEmpty()) updateNotification("رانی در حال شنیدن است...");
                 }
             } else if (listeningForCommand && !commandHandled) {
                 String finalText = extractFinalText(result);
                 if (!finalText.isEmpty()) {
                     commandHandled = true;
+                    cancelPartialCommand();
                     mainHandler.post(() -> handleCommand(finalText));
+                } else {
+                    String partial = extractPartialText(result);
+                    if (!partial.isEmpty() && !partial.equals(pendingPartialCommand)) {
+                        pendingPartialCommand = partial;
+                        if (partialCommandRunnable != null) mainHandler.removeCallbacks(partialCommandRunnable);
+                        partialCommandRunnable = () -> {
+                            if (serviceRunning && listeningForCommand && !commandHandled
+                                    && !pendingPartialCommand.trim().isEmpty()) {
+                                commandHandled = true;
+                                String stableCommand = pendingPartialCommand;
+                                handleCommand(stableCommand);
+                            }
+                        };
+                        mainHandler.postDelayed(partialCommandRunnable, PARTIAL_COMMAND_DELAY_MS);
+                    }
                 }
             }
         });
@@ -131,6 +161,7 @@ public class VoiceService extends Service {
         raniTTS.speak("جانم، بگو", () -> mainHandler.post(() -> {
             if (!serviceRunning) return;
             if (voskManager != null) voskManager.resetRecognizer();
+            pendingPartialCommand = "";
             updateNotification("رانی منتظر فرمان توست...");
             listeningForCommand = true;
             if (!startRecorder()) {
@@ -143,6 +174,7 @@ public class VoiceService extends Service {
                 if (serviceRunning && wakeWordDetected && listeningForCommand && !commandHandled) {
                     commandHandled = true;
                     listeningForCommand = false;
+                    cancelPartialCommand();
                     stopRecorder();
                     respondAndResume("فرمانت رو نشنیدم کاکو؛ دوباره بگو «سلام رانی» و بعد فرمانت رو بگو.");
                 }
@@ -154,11 +186,12 @@ public class VoiceService extends Service {
     private void handleCommand(String command) {
         if (!serviceRunning) return;
         if (commandTimeout != null) mainHandler.removeCallbacks(commandTimeout);
+        cancelPartialCommand();
         listeningForCommand = false;
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
-        Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
-        updateNotification("در حال اجرای فرمان آفلاین...");
+        Log.i(TAG, "OFFLINE COMMAND RECEIVED: " + command);
+        updateNotification("فرمان تشخیص داده شد: " + command);
         String answer = OfflineBrain.respond(this, command);
         respondAndResume(answer);
     }
@@ -166,6 +199,7 @@ public class VoiceService extends Service {
     private void respondAndResume(String answer) {
         if (!serviceRunning) return;
         if (commandTimeout != null) mainHandler.removeCallbacks(commandTimeout);
+        cancelPartialCommand();
         listeningForCommand = false;
         updateNotification(answer);
         raniTTS.speak(answer, () -> mainHandler.post(() -> {
@@ -175,9 +209,18 @@ public class VoiceService extends Service {
             wakeWordDetected = false;
             listeningForCommand = false;
             commandHandled = false;
-            updateNotification("رانی آفلاین آماده شنیدن «سلام رانی» است");
+            pendingPartialCommand = "";
+            updateNotification("رانی آماده است؛ بگو «سلام رانی».");
             if (!startRecorder()) updateNotification("میکروفون دوباره فعال نشد");
         }));
+    }
+
+    private void cancelPartialCommand() {
+        if (partialCommandRunnable != null) {
+            mainHandler.removeCallbacks(partialCommandRunnable);
+            partialCommandRunnable = null;
+        }
+        pendingPartialCommand = "";
     }
 
     private String extractFinalText(String json) {
@@ -185,13 +228,20 @@ public class VoiceService extends Service {
         catch (Exception e) { return ""; }
     }
 
+    private String extractPartialText(String json) {
+        try { return new JSONObject(json).optString("partial", "").trim(); }
+        catch (Exception e) { return ""; }
+    }
+
     private String extractRecognizedText(String json) {
         try {
             JSONObject object = new JSONObject(json);
-            String text = object.optString("partial", "");
-            if (text.isEmpty()) text = object.optString("text", "");
+            String text = object.optString("text", "");
+            if (text.isEmpty()) text = object.optString("partial", "");
             return text.trim();
-        } catch (Exception e) { return ""; }
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private void stopRecorder() {
@@ -230,10 +280,18 @@ public class VoiceService extends Service {
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", false).apply();
         mainHandler.removeCallbacksAndMessages(null);
         commandTimeout = null;
+        partialCommandRunnable = null;
+        pendingPartialCommand = "";
         stopRecorder();
         releaseWakeLock();
-        if (raniTTS != null) { raniTTS.shutdown(); raniTTS = null; }
-        if (voskManager != null) { voskManager.close(); voskManager = null; }
+        if (raniTTS != null) {
+            raniTTS.shutdown();
+            raniTTS = null;
+        }
+        if (voskManager != null) {
+            voskManager.close();
+            voskManager = null;
+        }
         super.onDestroy();
     }
 
