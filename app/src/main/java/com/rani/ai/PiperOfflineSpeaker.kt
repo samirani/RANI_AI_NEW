@@ -84,7 +84,7 @@ class PiperOfflineSpeaker(context: Context) {
                     AudioFormat.CHANNEL_OUT_MONO,
                     AudioFormat.ENCODING_PCM_FLOAT
                 ).coerceAtLeast(8192)
-                track = AudioTrack.Builder()
+                val audioTrack = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
@@ -101,17 +101,18 @@ class PiperOfflineSpeaker(context: Context) {
                     .setBufferSizeInBytes(minBuffer * 2)
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
-                currentTrack = track
-                track.play()
+                track = audioTrack
+                currentTrack = audioTrack
+                audioTrack.play()
 
                 piper.synthesize(text, onSamples = { samples ->
                     if (!stopped.get() && samples.isNotEmpty()) {
-                        val written = track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
+                        val written = audioTrack.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
                         if (written > 0) totalFrames += written
                     }
                 })
 
-                while (!stopped.get() && track.playbackHeadPosition.toLong() < totalFrames) {
+                while (!stopped.get() && audioTrack.playbackHeadPosition.toLong() < totalFrames) {
                     Thread.sleep(25)
                 }
             } catch (_: InterruptedException) {
