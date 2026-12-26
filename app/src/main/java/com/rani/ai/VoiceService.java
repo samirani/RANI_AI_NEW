@@ -29,6 +29,7 @@ public class VoiceService extends Service {
     private volatile boolean commandHandled = false;
     private Thread startupThread;
     private long lastNotificationUpdate = 0;
+    private Runnable commandTimeout;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -117,22 +118,18 @@ public class VoiceService extends Service {
 
     private void handleCommand(String command) {
         if (!serviceRunning) return;
+        if (commandTimeout != null) mainHandler.removeCallbacks(commandTimeout);
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
-        Log.d(TAG, "COMMAND RECEIVED: " + command);
-        updateNotification("در حال پردازش: " + command);
-        String localAnswer = CommandExecutor.execute(this, command);
-        if (localAnswer != null) {
-            respondAndResume(localAnswer);
-        } else {
-            AiClient.ask(this, command, answer -> mainHandler.post(() -> {
-                if (serviceRunning) respondAndResume(answer);
-            }));
-        }
+        Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
+        updateNotification("پردازش آفلاین: " + command);
+        String answer = OfflineBrain.respond(this, command);
+        respondAndResume(answer);
     }
 
     private void respondAndResume(String answer) {
         if (!serviceRunning) return;
+        if (commandTimeout != null) mainHandler.removeCallbacks(commandTimeout);
         updateNotification(answer);
         raniTTS.speak(answer, () -> mainHandler.post(() -> {
             if (!serviceRunning) return;
@@ -192,6 +189,7 @@ public class VoiceService extends Service {
         serviceRunning = false;
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", false).apply();
         mainHandler.removeCallbacksAndMessages(null);
+        commandTimeout = null;
         stopRecorder();
         if (raniTTS != null) { raniTTS.shutdown(); raniTTS = null; }
         if (voskManager != null) { voskManager.close(); voskManager = null; }
