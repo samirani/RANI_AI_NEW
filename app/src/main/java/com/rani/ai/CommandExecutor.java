@@ -3,6 +3,7 @@ package com.rani.ai;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
@@ -13,6 +14,7 @@ import android.provider.Settings;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -126,6 +128,11 @@ public final class CommandExecutor {
                 return "شماره گیرنده رو واضح نگرفتم.";
             }
 
+            if (has(command, "دوربین رو باز کن", "دوربین را باز کن", "دوربین")) {
+                Intent camera = new Intent("android.media.action.IMAGE_CAPTURE");
+                open(context, camera); return "دوربین رو باز کردم.";
+            }
+
             String packageName = packageFor(command);
             if (packageName != null) {
                 Intent launch = context.getPackageManager().getLaunchIntentForPackage(packageName);
@@ -136,10 +143,11 @@ public final class CommandExecutor {
                 }
                 return "این برنامه روی گوشی پیدا نشد.";
             }
-            if (has(command, "دوربین رو باز کن", "دوربین را باز کن", "دوربین")) {
-                Intent camera = new Intent("android.media.action.IMAGE_CAPTURE");
-                open(context, camera); return "دوربین رو باز کردم.";
+            if (has(command, "باز کن", "اجرا کن", "برنامه")) {
+                String appAnswer = launchInstalledAppByName(context, command);
+                if (appAnswer != null) return appAnswer;
             }
+            if (false) {
             if (has(command, "ماشین حساب رو باز کن", "حسابگر رو باز کن", "ماشین حساب")) {
                 Intent calc = context.getPackageManager().getLaunchIntentForPackage("com.google.android.calculator");
                 if (calc == null) calc = context.getPackageManager().getLaunchIntentForPackage("com.miui.calculator");
@@ -151,6 +159,41 @@ public final class CommandExecutor {
         } catch (Exception e) {
             return "نتونستم این فرمان رو اجرا کنم؛ ممکنه برنامه یا قابلیت موردنظر روی گوشی موجود نباشه.";
         }
+        return null;
+    }
+
+    private static String launchInstalledAppByName(Context context, String command) {
+        String wanted = normalize(command)
+                .replace("لطفا", "").replace("خواهشا", "")
+                .replace("برنامه", "").replace("اپلیکیشن", "").replace("اپ", "")
+                .replace("رو باز کن", "").replace("را باز کن", "").replace("باز کن", "")
+                .replace("اجرا کن", "").replace("رو اجرا کن", "").trim();
+        if (wanted.isEmpty()) return null;
+        try {
+            Intent query = new Intent(Intent.ACTION_MAIN);
+            query.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> apps = context.getPackageManager().queryIntentActivities(query, 0);
+            ResolveInfo best = null;
+            int bestScore = 0;
+            for (ResolveInfo info : apps) {
+                if (info.activityInfo == null) continue;
+                String label = normalize(String.valueOf(info.loadLabel(context.getPackageManager())));
+                if (label.isEmpty()) continue;
+                int score = 0;
+                if (label.equals(wanted)) score = 1000 + label.length();
+                else if (label.contains(wanted)) score = 500 + wanted.length();
+                else if (wanted.contains(label) && label.length() > 2) score = 300 + label.length();
+                if (score > bestScore) { bestScore = score; best = info; }
+            }
+            if (best != null && bestScore >= 300) {
+                Intent launch = new Intent(Intent.ACTION_MAIN);
+                launch.addCategory(Intent.CATEGORY_LAUNCHER);
+                launch.setClassName(best.activityInfo.packageName, best.activityInfo.name);
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(launch);
+                return "برنامه «" + best.loadLabel(context.getPackageManager()) + "» رو باز کردم.";
+            }
+        } catch (Exception ignored) { }
         return null;
     }
 
