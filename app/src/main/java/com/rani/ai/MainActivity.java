@@ -139,7 +139,6 @@ public class MainActivity extends Activity {
         controls.setPadding(0, dp(9), 0, 0);
         voiceButton = actionButton("🎙  روشن کردن شنیدن", Color.rgb(38, 166, 154), Color.WHITE);
         voiceButton.setOnClickListener(v -> toggleAssistant());
-        controls.addView(voiceButton, new LinearLayout.LayoutParams(0, dp(46), 1));
         controls.addView(voiceButton, new LinearLayout.LayoutParams(-1, dp(48)));
         composer.addView(controls);
         micState = text("فرمان بیدارباش: «سلام رانی»", 11, Color.rgb(150, 170, 195), false);
