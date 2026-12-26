@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+      - rani-v2-clean
+      - rani-v2-real-assistant
   workflow_dispatch:
 
 jobs:

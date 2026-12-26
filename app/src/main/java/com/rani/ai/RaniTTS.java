@@ -65,9 +65,10 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
         initialized = true;
 
         if (status == TextToSpeech.SUCCESS && tts != null) {
-            int result = tts.setLanguage(
-                    new Locale("fa", "IR")
-            );
+            int result = tts.setLanguage(new Locale("fa", "IR"));
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                result = tts.setLanguage(new Locale("fa"));
+            }
 
             ready = result != TextToSpeech.LANG_MISSING_DATA
                     && result != TextToSpeech.LANG_NOT_SUPPORTED;

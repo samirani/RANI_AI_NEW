@@ -2,6 +2,10 @@ package com.rani.ai;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.provider.AlarmClock;
@@ -10,68 +14,125 @@ import android.provider.Settings;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class CommandExecutor {
+    private static boolean torchOn = false;
     private CommandExecutor() {}
 
     public static String execute(Context context, String raw) {
         String command = normalize(raw);
         try {
-            if (containsAny(command, "ساعت چنده", "ساعت رو بگو", "الان ساعت")) {
-                return "الان ساعت " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()) + " است.";
+            if (has(command, "تنظیمات گوشی", "تنظیمات رو باز کن", "تنظیمات را باز کن")) {
+                open(context, new Intent(Settings.ACTION_SETTINGS)); return "تنظیمات گوشی رو باز کردم.";
             }
-            if (containsAny(command, "امروز چندمه", "تاریخ امروز", "امروز چه روزیه")) {
-                return "تاریخ امروز " + new SimpleDateFormat("EEEE، d MMMM yyyy", new Locale("fa", "IR")).format(new Date()) + " است.";
+            if (has(command, "تنظیمات وای فای", "وای فای رو باز کن", "وای فای را باز کن", "wifi settings")) {
+                open(context, new Intent(Settings.ACTION_WIFI_SETTINGS)); return "تنظیمات وای‌فای رو باز کردم.";
             }
-            if (containsAny(command, "تنظیمات گوشی", "تنظیمات رو باز کن")) {
-                open(context, new Intent(Settings.ACTION_SETTINGS));
-                return "تنظیمات گوشی رو باز کردم.";
+            if (has(command, "تنظیمات بلوتوث", "بلوتوث رو باز کن", "بلوتوث را باز کن")) {
+                open(context, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); return "تنظیمات بلوتوث رو باز کردم.";
             }
-            if (containsAny(command, "تنظیمات وای فای", "وای فای رو باز کن", "wifi")) {
-                open(context, new Intent(Settings.ACTION_WIFI_SETTINGS));
-                return "تنظیمات وای‌فای رو باز کردم.";
+            if (has(command, "تنظیمات صدا", "صدای گوشی", "تنظیمات صدا رو باز کن")) {
+                open(context, new Intent(Settings.ACTION_SOUND_SETTINGS)); return "تنظیمات صدا رو باز کردم.";
             }
-            if (containsAny(command, "بلوتوث رو باز کن", "تنظیمات بلوتوث")) {
-                open(context, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-                return "تنظیمات بلوتوث رو باز کردم.";
+            if (has(command, "تنظیمات صفحه", "تنظیمات نمایشگر", "نور صفحه", "تنظیمات صفحه نمایش")) {
+                open(context, new Intent(Settings.ACTION_DISPLAY_SETTINGS)); return "تنظیمات نمایشگر رو باز کردم.";
             }
-            if (containsAny(command, "صدای گوشی رو زیاد کن", "صدا رو زیاد کن", "ولوم زیاد")) {
-                AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
-                return "صدای رسانه رو بیشتر کردم.";
+            if (has(command, "تنظیمات برنامه ها", "مدیریت برنامه ها", "برنامه های نصب شده")) {
+                open(context, new Intent(Settings.ACTION_APPLICATION_SETTINGS)); return "تنظیمات برنامه‌ها رو باز کردم.";
             }
-            if (containsAny(command, "صدای گوشی رو کم کن", "صدا رو کم کن", "ولوم کم")) {
-                AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-                audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
-                return "صدای رسانه رو کمتر کردم.";
+            if (has(command, "تنظیمات باتری", "مصرف باتری")) {
+                open(context, new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)); return "تنظیمات باتری رو باز کردم.";
             }
-            if (containsAny(command, "آلارم", "زنگ بیدارباش", "ساعت زنگ")) {
-                Matcher m = Pattern.compile("(\\d{1,2})\\s*[:٫ و ]\\s*(\\d{1,2})").matcher(toEnglishDigits(command));
-                Intent alarm = new Intent(AlarmClock.ACTION_SET_ALARM);
-                alarm.putExtra(AlarmClock.EXTRA_MESSAGE, "RANI AI");
+            if (has(command, "تنظیمات مکان", "تنظیمات موقعیت مکانی", "لوکیشن")) {
+                open(context, new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)); return "تنظیمات مکان رو باز کردم.";
+            }
+            if (has(command, "تنظیمات تاریخ", "تنظیمات زمان", "تاریخ و ساعت")) {
+                open(context, new Intent(Settings.ACTION_DATE_SETTINGS)); return "تنظیمات تاریخ و ساعت رو باز کردم.";
+            }
+            if (has(command, "تنظیمات حافظه", "فضای ذخیره سازی")) {
+                open(context, new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); return "تنظیمات حافظه رو باز کردم.";
+            }
+
+            if (has(command, "چراغ قوه رو روشن کن", "چراغ قوه را روشن کن", "فلش رو روشن کن", "فلش را روشن کن")) {
+                return setTorch(context, true);
+            }
+            if (has(command, "چراغ قوه رو خاموش کن", "چراغ قوه را خاموش کن", "فلش رو خاموش کن", "فلش را خاموش کن")) {
+                return setTorch(context, false);
+            }
+            if (has(command, "چراغ قوه", "فلش گوشی")) {
+                return setTorch(context, !torchOn);
+            }
+
+            if (has(command, "صدای گوشی رو زیاد کن", "صدا رو زیاد کن", "ولوم زیاد", "صدا را زیاد کن", "صدای رسانه رو زیاد کن")) {
+                adjustVolume(context, AudioManager.ADJUST_RAISE); return "صدای رسانه رو بیشتر کردم.";
+            }
+            if (has(command, "صدای گوشی رو کم کن", "صدا رو کم کن", "ولوم کم", "صدا را کم کن")) {
+                adjustVolume(context, AudioManager.ADJUST_LOWER); return "صدای رسانه رو کمتر کردم.";
+            }
+            if (has(command, "صدای گوشی رو قطع کن", "صدا رو قطع کن", "بی صدا کن", "سایلنت کن")) {
+                adjustVolume(context, AudioManager.ADJUST_MUTE); return "صدای رسانه رو قطع کردم.";
+            }
+            if (has(command, "صدا رو وصل کن", "از بی صدا در بیار", "از حالت سکوت خارج کن")) {
+                adjustVolume(context, AudioManager.ADJUST_UNMUTE); return "صدای رسانه رو دوباره فعال کردم.";
+            }
+
+            if (has(command, "تایمر", "زمان سنج")) {
+                Matcher m = Pattern.compile("(\\d+)\\s*(ثانیه|دقیقه|ساعت)").matcher(toEnglishDigits(command));
+                if (!m.find()) return "برای تایمر مدت زمان رو هم بگو؛ مثلاً تایمر ۵ دقیقه.";
+                int amount = Integer.parseInt(m.group(1));
+                String unit = m.group(2);
+                int seconds = unit.equals("ساعت") ? amount * 3600 : unit.equals("دقیقه") ? amount * 60 : amount;
+                if (seconds <= 0 || seconds > 86400) return "زمان تایمر باید بین یک ثانیه تا ۲۴ ساعت باشه.";
+                Intent timer = new Intent(AlarmClock.ACTION_SET_TIMER)
+                        .putExtra(AlarmClock.EXTRA_LENGTH, seconds)
+                        .putExtra(AlarmClock.EXTRA_MESSAGE, "RANI AI")
+                        .putExtra(AlarmClock.EXTRA_SKIP_UI, false);
+                open(context, timer); return "صفحه تایمر برای " + amount + " " + unit + " باز شد؛ تأییدش کن.";
+            }
+
+            if (has(command, "آلارم", "زنگ بیدارباش", "ساعت زنگ", "زنگ ساعت")) {
+                Matcher m = Pattern.compile("(\\d{1,2})\\s*[:٫.]\\s*(\\d{1,2})").matcher(toEnglishDigits(command));
+                Intent alarm = new Intent(AlarmClock.ACTION_SET_ALARM).putExtra(AlarmClock.EXTRA_MESSAGE, "RANI AI");
                 if (m.find()) {
-                    alarm.putExtra(AlarmClock.EXTRA_HOUR, Math.min(23, Integer.parseInt(m.group(1))));
-                    alarm.putExtra(AlarmClock.EXTRA_MINUTES, Math.min(59, Integer.parseInt(m.group(2))));
+                    int hour = Integer.parseInt(m.group(1)), minute = Integer.parseInt(m.group(2));
+                    if (hour > 23 || minute > 59) return "زمان آلارم درست نیست؛ ساعت و دقیقه رو بررسی کن.";
+                    alarm.putExtra(AlarmClock.EXTRA_HOUR, hour).putExtra(AlarmClock.EXTRA_MINUTES, minute);
+                } else {
+                    Matcher hourOnly = Pattern.compile("ساعت\\s*(\\d{1,2})").matcher(toEnglishDigits(command));
+                    if (hourOnly.find()) {
+                        int hour = Integer.parseInt(hourOnly.group(1));
+                        if (hour > 23) return "ساعت واردشده درست نیست.";
+                        alarm.putExtra(AlarmClock.EXTRA_HOUR, hour).putExtra(AlarmClock.EXTRA_MINUTES, 0);
+                    }
                 }
-                open(context, alarm);
-                return "صفحه تنظیم زنگ ساعت رو باز کردم. زمان رو بررسی و تأیید کن.";
+                open(context, alarm); return "صفحه تنظیم زنگ ساعت باز شد؛ زمان رو بررسی و تأیید کن.";
             }
-            if (containsAny(command, "تماس با", "زنگ بزن به", "شماره گیری")) {
+
+            if (has(command, "تماس با", "زنگ بزن به", "شماره گیری", "شماره‌گیری")) {
                 String digits = toEnglishDigits(command).replaceAll("[^0-9+]", "");
                 if (digits.length() >= 5) {
-                    Intent dial = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + digits));
-                    open(context, dial);
-                    return "صفحه تماس باز شد؛ قبل از تماس شماره رو بررسی کن.";
+                    open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + digits)));
+                    return "صفحه تماس باز شد؛ شماره رو بررسی کن و خودت دکمه تماس رو بزن.";
                 }
-                return "شماره تماس رو متوجه نشدم. لطفاً شماره رو واضح‌تر بگو.";
+                return "شماره تماس رو متوجه نشدم. شماره رو واضح‌تر بگو.";
             }
-            if (containsAny(command, "جستجو کن", "تو اینترنت بگرد", "سرچ کن")) {
-                String query = command.replace("جستجو کن", "").replace("تو اینترنت بگرد", "").replace("سرچ کن", "").trim();
-                open(context, new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query))));
-                return "نتایج جستجو رو باز کردم.";
+            if (has(command, "پیامک به", "اس ام اس به", "sms to")) {
+                String digits = toEnglishDigits(command).replaceAll("[^0-9+]", "");
+                if (digits.length() >= 5) {
+                    open(context, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + digits)));
+                    return "صفحه پیامک باز شد. متن رو بنویس و خودت ارسال کن.";
+                }
+                return "شماره گیرنده رو واضح نگرفتم.";
             }
+
+            if (has(command, "دوربین رو باز کن", "دوربین را باز کن", "دوربین")) {
+                Intent camera = new Intent("android.media.action.IMAGE_CAPTURE");
+                open(context, camera); return "دوربین رو باز کردم.";
+            }
+
             String packageName = packageFor(command);
             if (packageName != null) {
                 Intent launch = context.getPackageManager().getLaunchIntentForPackage(packageName);
@@ -82,39 +143,120 @@ public final class CommandExecutor {
                 }
                 return "این برنامه روی گوشی پیدا نشد.";
             }
+            if (has(command, "باز کن", "اجرا کن", "برنامه")) {
+                String appAnswer = launchInstalledAppByName(context, command);
+                if (appAnswer != null) return appAnswer;
+            }
+            if (has(command, "ماشین حساب رو باز کن", "حسابگر رو باز کن", "ماشین حساب")) {
+                Intent calc = context.getPackageManager().getLaunchIntentForPackage("com.google.android.calculator");
+                if (calc == null) calc = context.getPackageManager().getLaunchIntentForPackage("com.miui.calculator");
+                if (calc != null) { calc.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); context.startActivity(calc); return "ماشین حساب رو باز کردم."; }
+                return "ماشین حساب روی گوشی پیدا نشد.";
+            }
+        } catch (SecurityException e) {
+            return "برای این کار باید مجوز مربوطه رو از تنظیمات گوشی تأیید کنی.";
         } catch (Exception e) {
-            return "نتونستم این فرمان رو اجرا کنم. ممکنه اندروید برای این کار اجازه یا تأیید بخواد.";
+            return "نتونستم این فرمان رو اجرا کنم؛ ممکنه برنامه یا قابلیت موردنظر روی گوشی موجود نباشه.";
         }
         return null;
     }
 
-    private static void open(Context c, Intent i) {
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        c.startActivity(i);
-    }
-
-    private static String packageFor(String c) {
-        if (containsAny(c, "واتساپ", "whatsapp")) return "com.whatsapp";
-        if (containsAny(c, "تلگرام", "telegram")) return "org.telegram.messenger";
-        if (containsAny(c, "یوتیوب", "youtube")) return "com.google.android.youtube";
-        if (containsAny(c, "کروم", "مرورگر", "chrome")) return "com.android.chrome";
-        if (containsAny(c, "دوربین", "camera")) return "com.android.camera";
-        if (containsAny(c, "ماشین حساب", "حسابگر", "calculator")) return "com.google.android.calculator";
-        if (containsAny(c, "نقشه", "مسیریاب", "گوگل مپ")) return "com.google.android.apps.maps";
-        if (containsAny(c, "پیامک", "پیام ها", "پیام‌ها")) return "com.google.android.apps.messaging";
+    private static String launchInstalledAppByName(Context context, String command) {
+        String wanted = normalize(command)
+                .replace("لطفا", "").replace("خواهشا", "")
+                .replace("برنامه", "").replace("اپلیکیشن", "").replace("اپ", "")
+                .replace("رو باز کن", "").replace("را باز کن", "").replace("باز کن", "")
+                .replace("اجرا کن", "").replace("رو اجرا کن", "").trim();
+        if (wanted.isEmpty()) return null;
+        try {
+            Intent query = new Intent(Intent.ACTION_MAIN);
+            query.addCategory(Intent.CATEGORY_LAUNCHER);
+            List<ResolveInfo> apps = context.getPackageManager().queryIntentActivities(query, 0);
+            ResolveInfo best = null;
+            int bestScore = 0;
+            for (ResolveInfo info : apps) {
+                if (info.activityInfo == null) continue;
+                String label = normalize(String.valueOf(info.loadLabel(context.getPackageManager())));
+                if (label.isEmpty()) continue;
+                int score = 0;
+                if (label.equals(wanted)) score = 1000 + label.length();
+                else if (label.contains(wanted)) score = 500 + wanted.length();
+                else if (wanted.contains(label) && label.length() > 2) score = 300 + label.length();
+                if (score > bestScore) { bestScore = score; best = info; }
+            }
+            if (best != null && bestScore >= 300) {
+                Intent launch = new Intent(Intent.ACTION_MAIN);
+                launch.addCategory(Intent.CATEGORY_LAUNCHER);
+                launch.setClassName(best.activityInfo.packageName, best.activityInfo.name);
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(launch);
+                return "برنامه «" + best.loadLabel(context.getPackageManager()) + "» رو باز کردم.";
+            }
+        } catch (Exception ignored) { }
         return null;
     }
 
-    private static boolean containsAny(String s, String... words) {
+    private static String setTorch(Context context, boolean enabled) {
+        try {
+            if (android.os.Build.VERSION.SDK_INT < 23) return "این گوشی از کنترل چراغ‌قوه پشتیبانی نمی‌کنه.";
+            CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
+            for (String id : manager.getCameraIdList()) {
+                CameraCharacteristics c = manager.getCameraCharacteristics(id);
+                Boolean flash = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                Integer facing = c.get(CameraCharacteristics.LENS_FACING);
+                if (Boolean.TRUE.equals(flash) && (facing == null || facing == CameraCharacteristics.LENS_FACING_BACK)) {
+                    manager.setTorchMode(id, enabled);
+                    torchOn = enabled;
+                    return enabled ? "چراغ‌قوه رو روشن کردم." : "چراغ‌قوه رو خاموش کردم.";
+                }
+            }
+            return "چراغ‌قوه در دسترس نیست.";
+        } catch (SecurityException e) {
+            return "برای چراغ‌قوه اجازه دوربین لازمه؛ مجوز دوربین رو فعال کن.";
+        } catch (Exception e) {
+            return "نتونستم چراغ‌قوه رو کنترل کنم.";
+        }
+    }
+
+    private static void adjustVolume(Context context, int direction) {
+        AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
+    }
+    private static void open(Context context, Intent intent) {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        context.startActivity(intent);
+    }
+    private static String packageFor(String c) {
+        if (has(c, "واتساپ", "whatsapp")) return "com.whatsapp";
+        if (has(c, "تلگرام", "telegram")) return "org.telegram.messenger";
+        if (has(c, "یوتیوب", "youtube")) return "com.google.android.youtube";
+        if (has(c, "کروم", "مرورگر", "chrome")) return "com.android.chrome";
+        if (has(c, "نقشه", "مسیریاب", "گوگل مپ", "google maps")) return "com.google.android.apps.maps";
+        if (has(c, "گالری", "عکس ها", "تصاویر")) return "com.miui.gallery";
+        if (has(c, "موسیقی", "موزیک پلیر", "پخش موسیقی")) return "com.miui.player";
+        if (has(c, "فایل منیجر", "مدیریت فایل", "فایل ها")) return "com.mi.android.globalFileexplorer";
+        if (has(c, "پیامک", "پیام ها", "پیام‌ها")) return "com.google.android.apps.messaging";
+        if (has(c, "جیمیل", "gmail")) return "com.google.android.gm";
+        if (has(c, "اینستاگرام", "instagram")) return "com.instagram.android";
+        if (has(c, "اسنپ", "snapp")) return "cab.snapp.passenger";
+        return null;
+    }
+    private static boolean has(String s, String... words) {
         for (String word : words) if (s.contains(normalize(word))) return true;
         return false;
     }
-
     private static String normalize(String s) {
-        return s == null ? "" : s.replace('ي','ی').replace('ك','ک').replace('‌',' ').toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}: +]", " ").replaceAll("\\s+", " ").trim();
+        return toEnglishDigits(s == null ? "" : s).replace('ي','ی').replace('ك','ک').replace('‌',' ')
+                .toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}: +]", " ").replaceAll("\\s+", " ").trim();
     }
-
     private static String toEnglishDigits(String s) {
-        return s.replace('۰','0').replace('۱','1').replace('۲','2').replace('۳','3').replace('۴','4').replace('۵','5').replace('۶','6').replace('۷','7').replace('۸','8').replace('۹','9');
+        char[] fa = "۰۱۲۳۴۵۶۷۸۹".toCharArray(), ar = "٠١٢٣٤٥٦٧٨٩".toCharArray();
+        StringBuilder out = new StringBuilder();
+        for (int i=0;i<s.length();i++) {
+            char c=s.charAt(i); boolean found=false;
+            for(int j=0;j<10;j++) if(c==fa[j] || c==ar[j]) { out.append((char)('0'+j)); found=true; break; }
+            if(!found) out.append(c);
+        }
+        return out.toString();
     }
 }
