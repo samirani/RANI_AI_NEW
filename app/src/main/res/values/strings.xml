@@ -8,4 +8,5 @@
     <string name="wake_word">سلام رانی</string>
     <string name="listening">در انتظار فرمان صوتی</string>
     <string name="microphone_permission">اجازه دسترسی به میکروفون برای رانی ضروری است</string>
+    <string name="accessibility_service_description">رانی برای یافتن کنترل درخواستی، محتوای قابل‌مشاهده صفحه را می‌خواند و فقط فرمان مشخص‌شده را اجرا می‌کند.</string>
 </resources>
