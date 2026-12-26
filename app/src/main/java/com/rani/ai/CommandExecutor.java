@@ -246,7 +246,7 @@ public final class CommandExecutor {
         return false;
     }
     private static String normalize(String s) {
-        return PersianLanguage.normalize(toEnglishDigits(s == null ? "" : s));
+        return IntentNormalizer.normalize(toEnglishDigits(s == null ? "" : s));
     }
     private static String toEnglishDigits(String s) {
         char[] fa = "۰۱۲۳۴۵۶۷۸۹".toCharArray(), ar = "٠١٢٣٤٥٦٧٨٩".toCharArray();
