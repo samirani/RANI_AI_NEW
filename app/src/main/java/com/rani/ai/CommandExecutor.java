@@ -49,7 +49,7 @@ public final class CommandExecutor {
             }
             if (has(command, "مزاحم نشو", "عدم مزاحمت", "do not disturb")) {
                 openFirstAvailable(context, new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
-                        new Intent(Settings.ACTION_NOTIFICATION_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+                        new Intent(Settings.ACTION_SETTINGS));
                 return "صفحه تنظیمات مزاحم نشو رو باز کردم.";
             }
             if (has(command, "چرخش خودکار", "چرخش صفحه", "چرخش اتوماتیک", "auto rotate")) {
