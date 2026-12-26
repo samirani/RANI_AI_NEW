@@ -161,6 +161,17 @@ public final class CommandExecutor {
         return null;
     }
 
+    /** تشخیص پاسخ‌های خطا تا موفقیت فقط پس از اجرای واقعی اعلام شود. */
+    public static boolean isFailureResult(String result) {
+        if (result == null || result.trim().isEmpty()) return true;
+        String value = normalize(result);
+        return has(value,
+                "پیدا نشد", "متوجه نشدم", "واضح نگرفتم", "در دسترس نیست",
+                "پشتیبانی نمی کنه", "نتونستم", "نمی تونم", "باید مجوز",
+                "مجوز مربوطه", "زمان تایمر باید", "زمان آلارم درست نیست",
+                "ساعت واردشده درست نیست");
+    }
+
     private static String launchInstalledAppByName(Context context, String command) {
         String wanted = normalize(command)
                 .replace("لطفا", "").replace("خواهشا", "")
