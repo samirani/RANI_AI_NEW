@@ -76,7 +76,7 @@ public class VoskManager {
             ZipEntry entry;
             byte[] buffer = new byte[8192];
             while ((entry = zip.getNextEntry()) != null) {
-                String name = entry.getName().replace('\\\\', '/');
+                String name = entry.getName().replace('\\', '/');
                 int slash = name.indexOf('/');
                 if (slash >= 0) name = name.substring(slash + 1);
                 if (name.isEmpty() || name.contains("..")) { zip.closeEntry(); continue; }
