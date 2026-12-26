@@ -3,6 +3,7 @@ package com.rani.ai;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -10,6 +11,8 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -163,6 +166,12 @@ public class MainActivity extends Activity {
         TextView note = text("تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.", 13, Color.rgb(190, 205, 224), false);
         note.setPadding(0, dp(7), 0, dp(10));
         settings.addView(note);
+        TextView backgroundNote = text("برای شنیدن با صفحه خاموش، اجازه فعالیت بدون محدودیت باتری را فعال کن. در گوشی‌های شیائومی، شروع خودکار (Autostart) و محدودیت باتری رانی را هم در تنظیمات برنامه بررسی کن.", 12, Color.rgb(170, 190, 210), false);
+        backgroundNote.setPadding(0, 0, 0, dp(8));
+        settings.addView(backgroundNote);
+        Button backgroundButton = actionButton("فعال‌سازی فعالیت پس‌زمینه", Color.rgb(38, 166, 154), Color.WHITE);
+        backgroundButton.setOnClickListener(v -> requestBackgroundPermission());
+        settings.addView(backgroundButton, params(-1, dp(42), 0, 3, 0, 7));
         addOfflineButton(settings, "راهنمای قابلیت‌ها", "راهنما");
         addOfflineButton(settings, "درصد باتری", "باتری گوشی چند درصد شارژ دارد؟");
         addOfflineButton(settings, "ساعت", "ساعت چنده؟");
@@ -259,6 +268,24 @@ public class MainActivity extends Activity {
         refreshState();
     }
 
+    private void requestBackgroundPermission() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            addMessage("این نسخه اندروید به این اجازه جداگانه نیاز نداره.", false);
+            return;
+        }
+        PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+        if (power != null && power.isIgnoringBatteryOptimizations(getPackageName())) {
+            addMessage("اجازه فعالیت بدون محدودیت باتری از قبل فعاله.", false);
+            return;
+        }
+        try {
+            Intent request = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()));
+            startActivity(request);
+        } catch (Exception e) {
+            try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); }
+            catch (Exception ignored) { addMessage("تنظیمات باتری گوشی رو دستی باز کن و محدودیت رانی رو بردار.", false); }
+        }
+    }
     private void requestPermissionsIfNeeded() {
         java.util.ArrayList<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
