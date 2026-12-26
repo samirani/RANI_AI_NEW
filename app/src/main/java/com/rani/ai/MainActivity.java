@@ -186,6 +186,13 @@ public class MainActivity extends Activity {
         Button backgroundButton = actionButton("فعال‌سازی فعالیت پس‌زمینه", Color.rgb(38, 166, 154), Color.WHITE);
         backgroundButton.setOnClickListener(v -> requestBackgroundPermission());
         settings.addView(backgroundButton, params(-1, dp(42), 0, 3, 0, 7));
+        Button accessibilityButton = actionButton("فعال‌سازی کنترل صفحه و دکمه‌ها", Color.rgb(38, 125, 95), Color.WHITE);
+        accessibilityButton.setOnClickListener(v -> {
+            addMessage("تنظیمات دسترس‌پذیری باز می‌شود. سرویس RANI AI را خودت فعال کن تا بتواند متن و دکمه‌های صفحه را برای اجرای فرمان مشخص‌شده پیدا کند.", false);
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            catch (Exception e) { addMessage("تنظیمات دسترس‌پذیری باز نشد؛ از تنظیمات گوشی وارد دسترس‌پذیری شو.", false); }
+        });
+        settings.addView(accessibilityButton, params(-1, dp(42), 0, 3, 0, 7));
         addOfflineButton(settings, "راهنمای قابلیت‌ها", "راهنما");
         addOfflineButton(settings, "درصد باتری", "باتری گوشی چند درصد شارژ دارد؟");
         addOfflineButton(settings, "ساعت", "ساعت چنده؟");
