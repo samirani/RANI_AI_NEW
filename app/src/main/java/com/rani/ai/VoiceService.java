@@ -191,6 +191,10 @@ public class VoiceService extends Service {
 
         stopRecorder();
 
+        if (voskManager != null) {
+            voskManager.resetRecognizer();
+        }
+
         updateNotification("رانی: جانم، بگو ❤️");
 
         raniTTS.speak("جانم، بگو", () -> {
@@ -198,6 +202,10 @@ public class VoiceService extends Service {
             mainHandler.post(() -> {
 
                 if (!serviceRunning) return;
+
+                if (voskManager != null) {
+                    voskManager.resetRecognizer();
+                }
 
                 updateNotification(
                         "رانی منتظر فرمان توست..."
@@ -218,6 +226,10 @@ public class VoiceService extends Service {
 
         stopRecorder();
 
+        if (voskManager != null) {
+            voskManager.resetRecognizer();
+        }
+
         Log.d(TAG, "COMMAND RECEIVED: " + command);
 
         updateNotification(
@@ -229,6 +241,10 @@ public class VoiceService extends Service {
                 () -> mainHandler.post(() -> {
 
                     if (!serviceRunning) return;
+
+                    if (voskManager != null) {
+                        voskManager.resetRecognizer();
+                    }
 
                     wakeWordManager.reset();
                     wakeWordDetected = false;
