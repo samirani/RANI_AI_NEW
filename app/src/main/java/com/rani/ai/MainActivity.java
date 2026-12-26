@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     private ScrollView chatScroll;
     private EditText messageInput;
     private TextView statusText, micState, settingsPanel;
-    private Button voiceButton, speechButton;
+    private Button voiceButton, speechButton, modelButton;
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
@@ -180,6 +180,11 @@ public class MainActivity extends Activity {
         TextView note = text("تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.", 13, Color.rgb(190, 205, 224), false);
         note.setPadding(0, dp(7), 0, dp(10));
         settings.addView(note);
+        modelButton = actionButton(
+                LocalLanguageEngine.isModelDownloaded(this) ? "موتور هوشمند دانلود شده" : "دانلود مغز هوشمند آفلاین • حدود ۳۲۹ مگابایت",
+                Color.rgb(38, 125, 95), Color.WHITE);
+        modelButton.setOnClickListener(v -> downloadLanguageModel());
+        settings.addView(modelButton, params(-1, dp(44), 0, 5, 0, 8));
         TextView backgroundNote = text("برای شنیدن با صفحه خاموش، اجازه فعالیت بدون محدودیت باتری را فعال کن. در گوشی‌های شیائومی، شروع خودکار (Autostart) و محدودیت باتری رانی را هم در تنظیمات برنامه بررسی کن.", 12, Color.rgb(170, 190, 210), false);
         backgroundNote.setPadding(0, 0, 0, dp(8));
         settings.addView(backgroundNote);
@@ -193,6 +198,28 @@ public class MainActivity extends Activity {
         addOfflineButton(settings, "بستن", null);
         root.addView(settings, params(-1, -2, 0, 8, 0, 0));
         settings.setTag("settings");
+    }
+
+    private void downloadLanguageModel() {
+        if (LocalLanguageEngine.isModelDownloaded(this)) {
+            addMessage("موتور هوشمند قبلاً دانلود شده؛ اولین پرسش آزاد ممکنه چند ثانیه برای بارگذاری زمان ببره.", false);
+            return;
+        }
+        modelButton.setEnabled(false);
+        modelButton.setText("در حال اتصال به سرور...");
+        addMessage("دانلود موتور هوشمند حدود ۳۲۹ مگابایت است. بهتره با وای‌فای انجامش بدی؛ پس از دانلود، برای پاسخ‌گویی به اینترنت نیاز نیست.", false);
+        LocalLanguageEngine.downloadModel(this, new LocalLanguageEngine.DownloadListener() {
+            @Override public void onProgress(int percent) {
+                runOnUiThread(() -> modelButton.setText("دانلود موتور هوشمند: " + percent + "%"));
+            }
+            @Override public void onComplete(boolean success, String message) {
+                runOnUiThread(() -> {
+                    modelButton.setEnabled(true);
+                    modelButton.setText(success ? "موتور هوشمند آماده است" : "تلاش دوباره برای دانلود موتور");
+                    addMessage(message, false);
+                });
+            }
+        });
     }
 
     private void addOfflineButton(LinearLayout parent, String title, String command) {
@@ -228,9 +255,14 @@ public class MainActivity extends Activity {
 
     private void runOfflineMessage(String question) {
         addMessage(question, true);
-        String answer = OfflineBrain.respond(this, question);
-        addMessage(answer, false);
-        if (speaker != null && prefs.getBoolean("speech_enabled", true)) speaker.speak(answer);
+        addMessage("رانی داره فکر می‌کنه...", false);
+        new Thread(() -> {
+            String answer = OfflineBrain.respond(this, question);
+            runOnUiThread(() -> {
+                replaceLastMessage(answer);
+                if (speaker != null && prefs.getBoolean("speech_enabled", true)) speaker.speak(answer);
+            });
+        }, "RaniChatBrain").start();
     }
 
     private void addMessage(String value, boolean mine) {
