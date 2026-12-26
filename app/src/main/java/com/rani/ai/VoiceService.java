@@ -99,6 +99,7 @@ public class VoiceService extends Service {
             if (result == null || result.isEmpty()) return;
 
             if (!wakeWordDetected) {
+                String heard = extractRecognizedText(result);
                 if (wakeWordManager.processResult(result)) {
                     wakeWordDetected = true;
                     listeningForCommand = false;
@@ -107,10 +108,9 @@ public class VoiceService extends Service {
                     return;
                 }
                 long now = System.currentTimeMillis();
-                if (now - lastNotificationUpdate > 3000) {
+                if (!heard.isEmpty() && now - lastNotificationUpdate > 900) {
                     lastNotificationUpdate = now;
-                    String heard = extractRecognizedText(result);
-                    if (!heard.isEmpty()) updateNotification("رانی در حال شنیدن است...");
+                    updateNotification("صدای تشخیص‌داده‌شده: " + heard);
                 }
             } else if (listeningForCommand && !commandHandled) {
                 String finalText = extractFinalText(result);
