@@ -1,0 +1,86 @@
+
+name: Extract Vosk Persian Model
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  extract-vosk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Vosk model
+        shell: bash
+        run: |
+          set -e
+
+          SOURCE="vosk_parts/vosk-model-small-fa-0.42"
+          DEST="app/src/main/assets/model"
+
+          mkdir -p "$DEST"
+
+          extract_zip() {
+            ZIP="$1"
+            TARGET="$2"
+            TEMP=$(mktemp -d)
+
+            echo "Extracting $ZIP"
+
+            unzip -q "$ZIP" -d "$TEMP"
+
+            FIRST=$(find "$TEMP" -mindepth 1 -maxdepth 1 | head -n 1)
+            COUNT=$(find "$TEMP" -mindepth 1 -maxdepth 1 | wc -l)
+
+            if [ "$COUNT" -eq 1 ] && [ -d "$FIRST" ]; then
+              cp -a "$FIRST/." "$TARGET/"
+            else
+              cp -a "$TEMP/." "$TARGET/"
+            fi
+
+            rm -rf "$TEMP"
+          }
+
+          mkdir -p "$DEST/am"
+          mkdir -p "$DEST/conf"
+          mkdir -p "$DEST/ivector"
+          mkdir -p "$DEST/test"
+          mkdir -p "$DEST/graph"
+
+          extract_zip "$SOURCE/am.zip" "$DEST/am"
+          extract_zip "$SOURCE/conf.zip" "$DEST/conf"
+          extract_zip "$SOURCE/ivector.zip" "$DEST/ivector"
+          extract_zip "$SOURCE/test.zip" "$DEST/test"
+
+          extract_zip "$SOURCE/graph/Gr.zip" "$DEST/graph"
+          extract_zip "$SOURCE/graph/HCLr.zip" "$DEST/graph"
+          extract_zip "$SOURCE/graph/disambig_tid.zip" "$DEST/graph"
+          extract_zip "$SOURCE/graph/phones.zip" "$DEST/graph"
+
+          echo "Checking model files..."
+
+          test -s "$DEST/am/final.mdl"
+          test -s "$DEST/graph/Gr.fst"
+          test -s "$DEST/graph/HCLr.fst"
+
+          echo "Vosk model extracted successfully!"
+
+      - name: Commit extracted model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add app/src/main/assets/model
+
+          if git diff --cached --quiet; then
+            echo "No model changes found."
+            exit 0
+          fi
+
+          git commit -m "Extract Persian Vosk model"
+          git push
