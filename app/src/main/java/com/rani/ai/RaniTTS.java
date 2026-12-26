@@ -86,7 +86,9 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     public synchronized void speak(String text) { speak(text, null); }
 
     public synchronized void speak(String text, Runnable onDone) {
-        if (text == null || text.trim().isEmpty() || tts == null) {
+        boolean speechEnabled = appContext.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
+                .getBoolean("speech_enabled", true);
+        if (!speechEnabled || text == null || text.trim().isEmpty() || tts == null) {
             if (onDone != null) onDone.run();
             return;
         }
