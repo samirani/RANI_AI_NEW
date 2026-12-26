@@ -154,11 +154,6 @@ public class MainActivity extends Activity {
         speechP.leftMargin = dp(7);
         controls.addView(speechButton, speechP);
 
-        Button stopVoice = actionButton("قطع صدا", Color.rgb(57, 68, 90), Color.WHITE);
-        stopVoice.setOnClickListener(v -> { if (speaker != null) speaker.stop(); });
-        LinearLayout.LayoutParams stopP = new LinearLayout.LayoutParams(dp(76), dp(46));
-        stopP.leftMargin = dp(7);
-        controls.addView(stopVoice, stopP);
         composer.addView(controls);
         micState = text("فرمان بیدارباش: «سلام رانی»", 11, Color.rgb(150, 170, 195), false);
         micState.setPadding(0, dp(8), 0, 0);
