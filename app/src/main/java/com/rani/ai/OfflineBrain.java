@@ -84,6 +84,9 @@ public final class OfflineBrain {
             return "زبان اصلی من فارسیه و تلاش می‌کنم محاوره‌ای و روشن جواب بدم.";
         }
 
+        String knowledge = OfflineKnowledge.answer(command);
+        if (knowledge != null) return knowledge;
+
         return "این سؤال رو در حالت آفلاین هنوز بلد نیستم جواب مطمئن بدم. ولی فرمان‌های گوشی، محاسبات، ساعت، تاریخ و گفت‌وگوی ساده رو می‌تونم انجام بدم. بعداً موتور هوش مصنوعی آنلاین رو هم اضافه می‌کنیم.";
     }
 
