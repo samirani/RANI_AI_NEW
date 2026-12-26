@@ -198,7 +198,7 @@ public final class OfflineBrain {
     private static String normalize(String s) {
         return toEnglishDigits(s == null ? "" : s)
                 .replace('ي','ی').replace('ك','ک').replace('‌',' ')
-                .replaceAll("[\\p{Punct}؟،؛!]+", " ")
+                .replaceAll("[^\\p{L}\\p{N}\\s+*/().-]", " ")
                 .replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT);
     }
     private static String toEnglishDigits(String s) {
