@@ -1,4 +1,3 @@
-
 name: Build RANI AI APK
 
 on:
@@ -7,6 +6,7 @@ on:
       - main
       - rani-v2-clean
       - rani-v2-real-assistant
+      - feature/speaker-verification-spike
   workflow_dispatch:
 
 jobs:
