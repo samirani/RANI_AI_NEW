@@ -1,0 +1,215 @@
+package com.rani.ai;
+
+import android.content.Context;
+import android.os.BatteryManager;
+import android.content.Intent;
+import android.content.IntentFilter;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * پاسخ‌گوی محلی رانی؛ هیچ درخواست شبکه‌ای ارسال نمی‌کند.
+ * فرمان‌های گوشی ابتدا به CommandExecutor سپرده می‌شوند.
+ */
+public final class OfflineBrain {
+    private OfflineBrain() {}
+
+    public static String respond(Context context, String raw) {
+        String command = normalize(raw);
+        if (command.isEmpty()) return "صدات رو درست نگرفتم کاکو؛ یه بار دیگه بگو.";
+
+        String action = CommandExecutor.execute(context, raw);
+        if (action != null) return action;
+
+        String math = calculate(command);
+        if (math != null) return math;
+
+        if (has(command, "سلام", "درود", "سلام رانی", "صبح بخیر", "عصر بخیر", "شب بخیر")) {
+            return choose(command, "سلام به روی ماهت ❤️ من اینجام، بگو ببینم چه کمکی ازم برمیاد؟",
+                    "سلام کاکو! رانی آماده‌ست؛ چی کار کنیم؟",
+                    "به‌به! سلام. بگو ببینم چه خبر؟");
+        }
+        if (has(command, "خوبی", "چطوری", "حالت چطوره", "چه خبر")) {
+            return "من خوبم، ممنون که پرسیدی ❤️ تو چطوری؟ کاری هست با هم انجام بدیم؟";
+        }
+        if (has(command, "ممنون", "مرسی", "دمت گرم", "دستت درد نکنه")) {
+            return "قربون محبتت کاکو؛ هر وقت کاری داشتی من هستم.";
+        }
+        if (has(command, "خداحافظ", "فعلا", "شب خوش", "می رم", "میرم")) {
+            return "فعلاً کاکو، مراقب خودت باش. هر وقت صدام کنی برمی‌گردم.";
+        }
+        if (has(command, "دوستت دارم", "عاشقتم")) {
+            return "چه مهربونی تو ❤️ منم خوشحالم که می‌تونم همراهت باشم.";
+        }
+        if (has(command, "خسته ام", "خستم", "خیلی خسته", "از کار خسته")) {
+            return "خسته نباشی کاکو. اگه می‌تونی چند دقیقه بشین، یه کم آب بخور و به چشم‌هات استراحت بده. لازم نیست همه کارها رو یک‌جا انجام بدی.";
+        }
+        if (has(command, "حوصله ام سر رفته", "حوصلم سر رفته", "بی حوصله ام")) {
+            return "بیا یه کاری کنیم حوصله‌ات سر نره! می‌تونیم معما بازی کنیم، لطیفه بگم یا چند دقیقه گپ بزنیم. کدوم رو دوست داری؟";
+        }
+        if (has(command, "تو کی هستی", "اسمت چیه", "اسم تو چیه", "خودتو معرفی کن")) {
+            return "من رانی‌ام؛ دستیار فارسی آفلاین تو. صدات رو با مدل گفتار فارسی تشخیص می‌دم، فرمان‌های پشتیبانی‌شده رو روی گوشی اجرا می‌کنم و با صدای فارسی جواب می‌دم.";
+        }
+        if (has(command, "چه کارهایی بلدی", "چه کار می کنی", "قابلیت هات", "چه قابلیت هایی داری", "راهنما", "کمک")) {
+            return capabilities();
+        }
+        if (has(command, "باتری", "شارژ گوشی", "چند درصد شارژ")) {
+            return battery(context);
+        }
+        if (has(command, "امروز چندمه", "تاریخ امروز", "امروز چه روزیه")) {
+            return new SimpleDateFormat("EEEE، d MMMM yyyy", new Locale("fa", "IR")).format(new Date());
+        }
+        if (has(command, "ساعت چنده", "الان ساعت", "ساعت رو بگو")) {
+            return "الان ساعت " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()) + " است.";
+        }
+        if (has(command, "پایتخت ایران", "پایتخت کشور ایران")) return "پایتخت ایران، تهران است.";
+        if (has(command, "شیراز کجاست", "درباره شیراز", "شیراز چه شهری")) {
+            return "شیراز مرکز استان فارس در جنوب ایران است؛ شهری تاریخی با جاهایی مثل حافظیه، سعدیه، ارگ کریم‌خان و باغ ارم.";
+        }
+        if (has(command, "لطیفه", "جوک", "یه چیزی بگو بخندم")) {
+            return "یه گوشی به شارژر گفت: بدون تو خاموش می‌شم! شارژر گفت: پس این‌قدر به من وابسته نباش، برو پاوربانک پیدا کن! 😄";
+        }
+        if (has(command, "معما", "چیستان")) {
+            return "چیستان: اون چیه که هرچی ازش برداری بزرگ‌تر می‌شه؟ جوابش رو خودت حدس بزن؛ اگه خواستی می‌گم!";
+        }
+        if (has(command, "جواب معما", "جواب چیستان")) return "جواب: چاله! هرچی ازش خاک برداری بزرگ‌تر می‌شه.";
+        if (has(command, "اینترنت داری", "آنلاینی", "به اینترنت وصلی")) {
+            return "الان در حالت آفلاین کار می‌کنم و برای پاسخ‌گویی به اینترنت وصل نمی‌شم.";
+        }
+        if (has(command, "فارسی", "زبانت")) {
+            return "زبان اصلی من فارسیه و تلاش می‌کنم محاوره‌ای و روشن جواب بدم.";
+        }
+
+        return "این سؤال رو در حالت آفلاین هنوز بلد نیستم جواب مطمئن بدم. ولی فرمان‌های گوشی، محاسبات، ساعت، تاریخ و گفت‌وگوی ساده رو می‌تونم انجام بدم. بعداً موتور هوش مصنوعی آنلاین رو هم اضافه می‌کنیم.";
+    }
+
+    public static String capabilities() {
+        return "فعلاً آفلاین می‌تونم این کارها رو انجام بدم:\n"
+                + "• باز کردن برنامه‌های نصب‌شده مثل واتساپ، تلگرام، دوربین و مرورگر\n"
+                + "• باز کردن تنظیمات وای‌فای، بلوتوث، صدا، نمایشگر و برنامه‌ها\n"
+                + "• تنظیم زنگ ساعت و تایمر\n"
+                + "• کم و زیاد کردن صدای رسانه و کنترل چراغ‌قوه (در صورت داشتن مجوز)\n"
+                + "• گفتن ساعت، تاریخ و درصد باتری\n"
+                + "• انجام محاسبات ریاضی و پاسخ به چند پرسش عمومی\n"
+                + "• شنیدن فرمان صوتی بعد از گفتن «سلام رانی»";
+    }
+
+    private static String battery(Context context) {
+        try {
+            BatteryManager manager = (BatteryManager) context.getSystemService(Context.BATTERY_SERVICE);
+            int level = manager != null ? manager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) : -1;
+            if (level < 0 || level > 100) {
+                Intent status = context.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+                if (status != null) {
+                    int current = status.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                    int scale = status.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                    if (current >= 0 && scale > 0) level = Math.round(current * 100f / scale);
+                }
+            }
+            return level >= 0 ? "شارژ باتری گوشی " + level + " درصده." : "الان نتونستم درصد باتری رو بخونم.";
+        } catch (Exception e) {
+            return "الان نتونستم وضعیت باتری رو بخونم.";
+        }
+    }
+
+    private static String calculate(String text) {
+        String expression = text
+                .replace("حاصل", "").replace("حساب کن", "").replace("محاسبه کن", "")
+                .replace("بعلاوه", "+").replace("به علاوه", "+").replace("به‌علاوه", "+")
+                .replace("منهای", "-").replace("منها", "-")
+                .replace("ضربدر", "*").replace("ضرب در", "*").replace("ضرب", "*")
+                .replace("تقسیم بر", "/").replace("تقسیم", "/")
+                .replace("×", "*").replace("÷", "/").replace("٫", ".").replace("،", ".");
+        expression = toEnglishDigits(expression).replaceAll("[^0-9+*/().\\- ]", " ").trim();
+        if (!expression.matches(".*\\d.*") || !expression.matches(".*[+*/\\-].*")) return null;
+        try {
+            double value = new MathParser(expression).parse();
+            if (Double.isNaN(value) || Double.isInfinite(value) || Math.abs(value) > 1.0e15) return "نتیجه این محاسبه قابل نمایش نیست.";
+            String result = Math.abs(value - Math.rint(value)) < 0.0000001
+                    ? String.format(Locale.US, "%.0f", value)
+                    : String.format(Locale.US, "%.4f", value).replaceAll("0+$", "").replaceAll("\\.$", "");
+            return "نتیجه می‌شه " + result + ".";
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static final class MathParser {
+        private final String input;
+        private int pos;
+        MathParser(String input) { this.input = input; }
+        double parse() {
+            double value = expression();
+            skip();
+            if (pos != input.length()) throw new IllegalArgumentException();
+            return value;
+        }
+        private double expression() {
+            double value = term();
+            while (true) {
+                skip();
+                if (eat('+')) value += term();
+                else if (eat('-')) value -= term();
+                else return value;
+            }
+        }
+        private double term() {
+            double value = factor();
+            while (true) {
+                skip();
+                if (eat('*')) value *= factor();
+                else if (eat('/')) {
+                    double divisor = factor();
+                    if (divisor == 0) throw new ArithmeticException();
+                    value /= divisor;
+                } else return value;
+            }
+        }
+        private double factor() {
+            skip();
+            if (eat('+')) return factor();
+            if (eat('-')) return -factor();
+            if (eat('(')) {
+                double value = expression();
+                if (!eat(')')) throw new IllegalArgumentException();
+                return value;
+            }
+            int start = pos;
+            while (pos < input.length() && (Character.isDigit(input.charAt(pos)) || input.charAt(pos) == '.')) pos++;
+            if (start == pos) throw new IllegalArgumentException();
+            return Double.parseDouble(input.substring(start, pos));
+        }
+        private void skip() { while (pos < input.length() && input.charAt(pos) == ' ') pos++; }
+        private boolean eat(char c) { if (pos < input.length() && input.charAt(pos) == c) { pos++; return true; } return false; }
+    }
+
+    private static String choose(String source, String a, String b, String c) {
+        int n = Math.abs(source.hashCode() % 3);
+        return n == 0 ? a : n == 1 ? b : c;
+    }
+    private static boolean has(String s, String... terms) {
+        for (String term : terms) if (s.contains(normalize(term))) return true;
+        return false;
+    }
+    private static String normalize(String s) {
+        return toEnglishDigits(s == null ? "" : s)
+                .replace('ي','ی').replace('ك','ک').replace('‌',' ')
+                .replaceAll("[\\p{Punct}؟،؛!]+", " ")
+                .replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT);
+    }
+    private static String toEnglishDigits(String s) {
+        char[] fa = "۰۱۲۳۴۵۶۷۸۹".toCharArray();
+        char[] ar = "٠١٢٣٤٥٦٧٨٩".toCharArray();
+        StringBuilder out = new StringBuilder();
+        for (int i=0;i<s.length();i++) {
+            char c=s.charAt(i); boolean found=false;
+            for(int j=0;j<10;j++) if(c==fa[j] || c==ar[j]) { out.append((char)('0'+j)); found=true; break; }
+            if(!found) out.append(c);
+        }
+        return out.toString();
+    }
+}
