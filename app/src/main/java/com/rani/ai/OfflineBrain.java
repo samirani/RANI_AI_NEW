@@ -196,10 +196,7 @@ public final class OfflineBrain {
         return false;
     }
     private static String normalize(String s) {
-        return toEnglishDigits(s == null ? "" : s)
-                .replace('ي','ی').replace('ك','ک').replace('‌',' ')
-                .replaceAll("[^\\p{L}\\p{N}\\s+*/().-]", " ")
-                .replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT);
+        return PersianLanguage.normalize(toEnglishDigits(s == null ? "" : s));
     }
     private static String toEnglishDigits(String s) {
         char[] fa = "۰۱۲۳۴۵۶۷۸۹".toCharArray();
