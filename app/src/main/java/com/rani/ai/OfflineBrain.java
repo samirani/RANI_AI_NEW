@@ -21,7 +21,7 @@ public final class OfflineBrain {
 
     public static String respond(Context context, String raw) {
         String command = normalize(raw);
-        if (command.isEmpty()) return "نمی‌تونم حرفت رو تشخیص بدم؛ لطفاً یک بار دیگه واضح‌تر بگو."
+        if (command.isEmpty()) return "نمی‌تونم حرفت رو تشخیص بدم؛ لطفاً یک بار دیگه واضح‌تر بگو.";
 
         String action = CommandExecutor.execute(context, raw);
         if (action != null) return action;
@@ -95,9 +95,9 @@ public final class OfflineBrain {
         }
 
         if (!LocalLanguageEngine.isModelDownloaded(context)) {
-            return "نمی‌تونم منظور این جمله رو با اطمینان بفهمم. موتور فهم هوشمند هنوز روی گوشی نصب نشده؛ فعلاً فقط فرمان‌ها و پرسش‌های پشتیبانی‌شده رو می‌تونم انجام بدم."
+            return "نمی‌تونم منظور این جمله رو با اطمینان بفهمم. موتور فهم هوشمند هنوز روی گوشی نصب نشده؛ فعلاً فقط فرمان‌ها و پرسش‌های پشتیبانی‌شده رو می‌تونم انجام بدم.";
         }
-        return "نمی‌تونم این درخواست رو با اطمینان بفهمم یا انجام بدم؛ نمی‌خوام حدس بزنم. لطفاً واضح‌تر بگو یا یک درخواست پشتیبانی‌شده مطرح کن."
+        return "نمی‌تونم این درخواست رو با اطمینان بفهمم یا انجام بدم؛ نمی‌خوام حدس بزنم. لطفاً واضح‌تر بگو یا یک درخواست پشتیبانی‌شده مطرح کن.";
     }
 
     private static String handleAiDecision(Context context, String output) {
