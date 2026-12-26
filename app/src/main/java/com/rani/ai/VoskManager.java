@@ -46,13 +46,17 @@ public class VoskManager {
                     deleteDirectory(modelDir);
                     return false;
                 }
-                if (!isModelComplete(modelDir)) {
+                if (!areRequiredFilesPresent(modelDir)) {
                     Log.e(TAG, "Model extraction finished but required files are missing.");
                     deleteDirectory(modelDir);
                     return false;
                 }
                 File marker = new File(modelDir, ".rani_model_ready");
-                if (!marker.createNewFile()) Log.w(TAG, "Could not create model completion marker.");
+                if (!marker.createNewFile() && !marker.isFile()) {
+                    Log.e(TAG, "Could not create model completion marker.");
+                    deleteDirectory(modelDir);
+                    return false;
+                }
             }
 
             model = new Model(modelDir.getAbsolutePath());
@@ -68,7 +72,13 @@ public class VoskManager {
     }
 
     private boolean isModelComplete(File dir) {
-        if (dir == null || !new File(dir, ".rani_model_ready").isFile()) return false;
+        return dir != null
+                && new File(dir, ".rani_model_ready").isFile()
+                && areRequiredFilesPresent(dir);
+    }
+
+    private boolean areRequiredFilesPresent(File dir) {
+        if (dir == null || !dir.isDirectory()) return false;
         for (String relative : REQUIRED_FILES) {
             File file = new File(dir, relative);
             if (!file.isFile() || file.length() == 0) {
