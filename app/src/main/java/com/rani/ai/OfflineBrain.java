@@ -21,10 +21,10 @@ public final class OfflineBrain {
 
     public static String respond(Context context, String raw) {
         String command = normalize(raw);
-        if (command.isEmpty()) return "نمی‌تونم حرفت رو تشخیص بدم؛ لطفاً یک بار دیگه واضح‌تر بگو.";
+        if (command.isEmpty()) return "نمی‌توانم.";
 
         String action = CommandExecutor.execute(context, raw);
-        if (action != null) return action;
+        if (action != null) return CommandExecutor.isFailureResult(action) ? "نمی‌توانم." : "بفرما.";
 
         String math = calculate(command);
         if (math != null) return math;
@@ -95,9 +95,9 @@ public final class OfflineBrain {
         }
 
         if (!LocalLanguageEngine.isModelDownloaded(context)) {
-            return "نمی‌تونم منظور این جمله رو با اطمینان بفهمم. موتور فهم هوشمند هنوز روی گوشی نصب نشده؛ فعلاً فقط فرمان‌ها و پرسش‌های پشتیبانی‌شده رو می‌تونم انجام بدم.";
+            return "نمی‌توانم.";
         }
-        return "نمی‌تونم این درخواست رو با اطمینان بفهمم یا انجام بدم؛ نمی‌خوام حدس بزنم. لطفاً واضح‌تر بگو یا یک درخواست پشتیبانی‌شده مطرح کن.";
+        return "نمی‌توانم.";
     }
 
     private static String handleAiDecision(Context context, String output) {
@@ -112,9 +112,11 @@ public final class OfflineBrain {
             if (value.isEmpty()) return null;
             if ("command".equals(kind)) {
                 String result = CommandExecutor.execute(context, value);
-                return result != null ? result : "منظورت رو گرفتم، ولی اجرای این فرمان هنوز به رانی اضافه نشده.";
+                if (result == null || CommandExecutor.isFailureResult(result)) return "نمی‌توانم.";
+                return "بفرما.";
             }
-            if ("reply".equals(kind) || "clarify".equals(kind) || "unsupported".equals(kind)) return value;
+            if ("unsupported".equals(kind) || "clarify".equals(kind)) return "نمی‌توانم.";
+            if ("reply".equals(kind)) return value;
         } catch (Exception ignored) { }
         return null;
     }

@@ -186,6 +186,31 @@ public class MainActivity extends Activity {
         Button backgroundButton = actionButton("فعال‌سازی فعالیت پس‌زمینه", Color.rgb(38, 166, 154), Color.WHITE);
         backgroundButton.setOnClickListener(v -> requestBackgroundPermission());
         settings.addView(backgroundButton, params(-1, dp(42), 0, 3, 0, 7));
+        Button accessibilityButton = actionButton("فعال‌سازی کنترل صفحه و دکمه‌ها", Color.rgb(38, 125, 95), Color.WHITE);
+        accessibilityButton.setOnClickListener(v -> {
+            addMessage("تنظیمات دسترس‌پذیری باز می‌شود. سرویس RANI AI را خودت فعال کن تا بتواند متن و دکمه‌های صفحه را برای اجرای فرمان مشخص‌شده پیدا کند.", false);
+            try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+            catch (Exception e) { addMessage("تنظیمات دسترس‌پذیری باز نشد؛ از تنظیمات گوشی وارد دسترس‌پذیری شو.", false); }
+        });
+        settings.addView(accessibilityButton, params(-1, dp(42), 0, 3, 0, 7));
+        Button enrollVoiceButton = actionButton(
+                SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده",
+                Color.rgb(38, 125, 95), Color.WHITE);
+        enrollVoiceButton.setOnClickListener(v -> {
+            if (!assistantEnabled) {
+                addMessage("اول دکمه روشن کردن شنیدن را بزن؛ بعد دوباره ثبت صدا را انتخاب کن.", false);
+                return;
+            }
+            SpeakerVerifier.beginEnrollment(this);
+            addMessage("ثبت صدا شروع شد. سه جمله جداگانه و با صدای طبیعی بگو؛ بهتره در محیط نسبتاً ساکت باشی. تا پایان ثبت، فرمان‌های دیگر اجرا نمی‌شوند.", false);
+        });
+        settings.addView(enrollVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
+        Button clearVoiceButton = actionButton("پاک کردن نمونه صدای ثبت‌شده", Color.rgb(145, 65, 65), Color.WHITE);
+        clearVoiceButton.setOnClickListener(v -> {
+            SpeakerVerifier.clear(this);
+            addMessage("نمونه صدای ثبت‌شده از حافظه محلی گوشی پاک شد.", false);
+        });
+        settings.addView(clearVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
         addOfflineButton(settings, "راهنمای قابلیت‌ها", "راهنما");
         addOfflineButton(settings, "درصد باتری", "باتری گوشی چند درصد شارژ دارد؟");
         addOfflineButton(settings, "ساعت", "ساعت چنده؟");

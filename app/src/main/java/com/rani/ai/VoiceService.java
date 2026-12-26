@@ -30,6 +30,7 @@ public class VoiceService extends Service {
     private volatile boolean listeningForCommand = false;
     private volatile boolean commandHandled = false;
     private volatile boolean speechDetectedDuringCommand = false;
+    private volatile boolean speakerEnrollmentMode = false;
     private long lastNotificationUpdate = 0;
 
     @Override public void onCreate() {
@@ -63,7 +64,9 @@ public class VoiceService extends Service {
                         stopSelf();
                         return;
                     }
-                    updateNotification("رانی آفلاین آماده شنیدن «سلام رانی» است");
+                    updateNotification(voskManager.isSpeakerReady()
+                            ? "رانی آماده است؛ تشخیص صدای گوینده هم فعال شد"
+                            : "رانی آماده است؛ مدل تشخیص گوینده هنوز دانلود نشده");
                 } catch (Exception e) {
                     Log.e(TAG, "Voice service error", e);
                     updateNotification("خطا در راه‌اندازی سرویس آفلاین رانی");
@@ -119,7 +122,7 @@ public class VoiceService extends Service {
                 if (!finalText.isEmpty()) {
                     commandHandled = true;
                     speechDetectedDuringCommand = false;
-                    mainHandler.post(() -> handleCommand(finalText));
+                    mainHandler.post(() -> handleCommand(finalText, result));
                 } else if (speechDetectedDuringCommand) {
                     commandHandled = true;
                     speechDetectedDuringCommand = false;
@@ -167,15 +170,45 @@ public class VoiceService extends Service {
         listeningForCommand = false;
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
-        respondAndResume("ببخش، صدات رو دریافت کردم ولی نتونستم کلماتت رو تشخیص بدم. لطفاً کمی واضح‌تر و نزدیک‌تر به گوشی بگو.");
+        respondAndResume("نمی‌توانم.");
     }
 
-    private void handleCommand(String command) {
+    private void handleCommand(String command, String resultJson) {
         if (!serviceRunning) return;
         listeningForCommand = false;
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
         Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
+
+        if (!speakerEnrollmentMode && SpeakerVerifier.consumeEnrollmentRequest(this)) {
+            if (voskManager != null && voskManager.isSpeakerReady()) {
+                speakerEnrollmentMode = true;
+                updateNotification("ثبت صدای صاحب رانی شروع شد؛ سه جمله با صدای طبیعی بگو");
+            } else {
+                respondAndResume("مدل تشخیص گوینده هنوز آماده نیست. اینترنت را وصل کن و رانی را یک‌بار خاموش و روشن کن.");
+                return;
+            }
+        }
+        float[] speakerVector = SpeakerVerifier.extractVector(resultJson);
+        if (speakerEnrollmentMode) {
+            int count = SpeakerVerifier.addEnrollmentSample(this, speakerVector);
+            if (count < 0) {
+                respondAndResume("صدای کافی برای ثبت نشد؛ جمله را واضح‌تر و کمی طولانی‌تر بگو.");
+            } else if (count >= 3) {
+                speakerEnrollmentMode = false;
+                respondAndResume("صدای صاحب رانی ثبت شد. از این به بعد فرمان‌ها با اثرانگشت صوتی مقایسه می‌شوند.");
+            } else {
+                respondAndResume("نمونه " + count + " از ۳ ثبت شد؛ یک جمله دیگر بگو.");
+            }
+            return;
+        }
+
+        if (SpeakerVerifier.isEnrolled(this)) {
+            if (voskManager == null || !voskManager.isSpeakerReady() || !SpeakerVerifier.verify(this, speakerVector)) {
+                respondAndResume("نمی‌توانم.");
+                return;
+            }
+        }
         String normalized = IntentNormalizer.normalize(command);
         if (normalized.contains("رانی بای") || normalized.contains("بای رانی") || normalized.contains("خداحافظ رانی") || normalized.contains("رانی خداحافظ") || normalized.contains("رانی فعلا") || normalized.contains("رانی فعلاً")) {
             endConversation();

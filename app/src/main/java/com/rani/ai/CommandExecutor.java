@@ -25,8 +25,50 @@ public final class CommandExecutor {
     public static String execute(Context context, String raw) {
         String command = normalize(raw);
         try {
+            Boolean screenAction = RaniAccessibilityService.execute(command);
+            if (screenAction != null) return screenAction ? "کنترل صفحه انجام شد." : "نمی‌توانم.";
             if (has(command, "تنظیمات گوشی", "تنظیمات رو باز کن", "تنظیمات را باز کن")) {
                 open(context, new Intent(Settings.ACTION_SETTINGS)); return "تنظیمات گوشی رو باز کردم.";
+            }
+
+            // Android 13 restricts several connectivity toggles for ordinary apps.
+            if (has(command, "هات اسپات", "هات‌اسپات", "نقطه اتصال", "اشتراک اینترنت")) {
+                openFirstAvailable(context, new Intent("android.settings.TETHER_SETTINGS"),
+                        new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+                return "صفحه تنظیمات هات‌اسپات رو باز کردم.";
+            }
+            if (has(command, "حالت پرواز", "پرواز رو روشن", "پرواز رو خاموش", "airplane mode")) {
+                openFirstAvailable(context, new Intent("android.settings.AIRPLANE_MODE_SETTINGS"),
+                        new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+                return "صفحه تنظیمات حالت پرواز رو باز کردم.";
+            }
+            if (has(command, "اینترنت همراه", "دیتای موبایل", "داده تلفن همراه", "مصرف اینترنت")) {
+                openFirstAvailable(context, new Intent("android.settings.DATA_USAGE_SETTINGS"),
+                        new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+                return "صفحه تنظیمات اینترنت همراه رو باز کردم.";
+            }
+            if (has(command, "مزاحم نشو", "عدم مزاحمت", "do not disturb")) {
+                openFirstAvailable(context, new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS),
+                        new Intent(Settings.ACTION_SETTINGS));
+                return "صفحه تنظیمات مزاحم نشو رو باز کردم.";
+            }
+            if (has(command, "چرخش خودکار", "چرخش صفحه", "چرخش اتوماتیک", "auto rotate")) {
+                open(context, new Intent(Settings.ACTION_DISPLAY_SETTINGS));
+                return "تنظیمات نمایشگر رو باز کردم.";
+            }
+            if (has(command, "روشنایی", "نور صفحه رو", "نور نمایشگر")) {
+                openFirstAvailable(context,
+                        new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).setData(Uri.parse("package:" + context.getPackageName())),
+                        new Intent(Settings.ACTION_DISPLAY_SETTINGS));
+                return "صفحه تنظیمات روشنایی رو باز کردم.";
+            }
+            if (has(command, "وای فای رو روشن", "وای فای رو خاموش", "وای فای را روشن", "وای فای را خاموش", "وایفای رو روشن", "وایفای رو خاموش")) {
+                open(context, new Intent(Settings.ACTION_WIFI_SETTINGS));
+                return "تنظیمات وای‌فای رو باز کردم.";
+            }
+            if (has(command, "بلوتوث رو روشن", "بلوتوث رو خاموش", "بلوتوث را روشن", "بلوتوث را خاموش")) {
+                open(context, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                return "تنظیمات بلوتوث رو باز کردم.";
             }
             if (has(command, "تنظیمات وای فای", "وای فای رو باز کن", "وای فای را باز کن", "wifi settings")) {
                 open(context, new Intent(Settings.ACTION_WIFI_SETTINGS)); return "تنظیمات وای‌فای رو باز کردم.";
@@ -161,6 +203,17 @@ public final class CommandExecutor {
         return null;
     }
 
+    /** تشخیص پاسخ‌های خطا تا موفقیت فقط پس از اجرای واقعی اعلام شود. */
+    public static boolean isFailureResult(String result) {
+        if (result == null || result.trim().isEmpty()) return true;
+        String value = normalize(result);
+        return has(value,
+                "پیدا نشد", "متوجه نشدم", "واضح نگرفتم", "در دسترس نیست",
+                "پشتیبانی نمی کنه", "نتونستم", "نمی تونم", "باید مجوز",
+                "مجوز مربوطه", "زمان تایمر باید", "زمان آلارم درست نیست",
+                "ساعت واردشده درست نیست");
+    }
+
     private static String launchInstalledAppByName(Context context, String command) {
         String wanted = normalize(command)
                 .replace("لطفا", "").replace("خواهشا", "")
@@ -226,6 +279,16 @@ public final class CommandExecutor {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         context.startActivity(intent);
     }
+    private static void openFirstAvailable(Context context, Intent... intents) {
+        PackageManager pm = context.getPackageManager();
+        for (Intent intent : intents) {
+            if (intent.resolveActivity(pm) != null) {
+                open(context, intent);
+                return;
+            }
+        }
+        throw new IllegalStateException("No supported settings activity");
+    }
     private static String packageFor(String c) {
         if (has(c, "واتساپ", "whatsapp")) return "com.whatsapp";
         if (has(c, "تلگرام", "telegram")) return "org.telegram.messenger";
@@ -239,6 +302,13 @@ public final class CommandExecutor {
         if (has(c, "جیمیل", "gmail")) return "com.google.android.gm";
         if (has(c, "اینستاگرام", "instagram")) return "com.instagram.android";
         if (has(c, "اسنپ", "snapp")) return "cab.snapp.passenger";
+        if (has(c, "تیک تاک", "تیک‌تاک", "tiktok")) return "com.zhiliaoapp.musically";
+        if (has(c, "فیسبوک", "فیس بوک", "facebook")) return "com.facebook.katana";
+        if (has(c, "مسنجر", "فیس مسنجر", "messenger")) return "com.facebook.orca";
+        if (has(c, "اسپاتیفای", "spotify")) return "com.spotify.music";
+        if (has(c, "توییتر", "twitter", "x app")) return "com.twitter.android";
+        if (has(c, "ردیت", "reddit")) return "com.reddit.frontpage";
+        if (has(c, "زوم", "zoom")) return "us.zoom.videomeetings";
         return null;
     }
     private static boolean has(String s, String... words) {
