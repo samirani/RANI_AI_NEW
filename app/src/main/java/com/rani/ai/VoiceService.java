@@ -18,14 +18,18 @@ public class VoiceService extends Service {
 
     private VoskManager voskManager;
     private AudioRecorder audioRecorder;
+    private WakeWordManager wakeWordManager;
 
     private volatile boolean serviceRunning = false;
+    private volatile boolean wakeWordDetected = false;
+
     private Thread startupThread;
 
     @Override
     public void onCreate() {
         super.onCreate();
         createNotificationChannel();
+        wakeWordManager = new WakeWordManager();
     }
 
     @Override
@@ -60,15 +64,29 @@ public class VoiceService extends Service {
 
                     boolean started = audioRecorder.start(
                             (data, length) -> {
-                                if (!serviceRunning || voskManager == null) {
+
+                                if (!serviceRunning ||
+                                        voskManager == null) {
                                     return;
                                 }
 
                                 String result =
                                         voskManager.processAudio(data, length);
 
-                                if (result != null && !result.isEmpty()) {
-                                    Log.d(TAG, "Vosk: " + result);
+                                if (result == null || result.isEmpty()) {
+                                    return;
+                                }
+
+                                if (!wakeWordDetected &&
+                                        wakeWordManager.processResult(result)) {
+
+                                    wakeWordDetected = true;
+
+                                    Log.d(TAG,
+                                            "WAKE WORD DETECTED: SALAM RANI");
+
+                                    Log.d(TAG,
+                                            "RANI conversation mode activated");
                                 }
                             }
                     );
@@ -79,7 +97,8 @@ public class VoiceService extends Service {
                         return;
                     }
 
-                    Log.d(TAG, "RANI voice recognition started");
+                    Log.d(TAG,
+                            "RANI voice recognition started");
 
                 } catch (Exception e) {
                     Log.e(TAG, "Voice service error", e);
@@ -94,13 +113,15 @@ public class VoiceService extends Service {
     }
 
     private void createNotificationChannel() {
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID,
-                    "RANI AI Voice Service",
-                    NotificationManager.IMPORTANCE_LOW
-            );
+            NotificationChannel channel =
+                    new NotificationChannel(
+                            CHANNEL_ID,
+                            "RANI AI Voice Service",
+                            NotificationManager.IMPORTANCE_LOW
+                    );
 
             channel.setDescription("سرویس دستیار صوتی رانی");
 
@@ -123,7 +144,7 @@ public class VoiceService extends Service {
 
         return builder
                 .setContentTitle("RANI AI")
-                .setContentText("رانی در حال شنیدن صدای شماست")
+                .setContentText("رانی آماده شنیدن عبارت سلام رانی است")
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setOngoing(true)
                 .build();
