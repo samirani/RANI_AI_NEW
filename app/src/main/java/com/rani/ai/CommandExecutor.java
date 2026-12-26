@@ -246,8 +246,7 @@ public final class CommandExecutor {
         return false;
     }
     private static String normalize(String s) {
-        return toEnglishDigits(s == null ? "" : s).replace('ي','ی').replace('ك','ک').replace('‌',' ')
-                .toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}: +]", " ").replaceAll("\\s+", " ").trim();
+        return PersianLanguage.normalize(toEnglishDigits(s == null ? "" : s));
     }
     private static String toEnglishDigits(String s) {
         char[] fa = "۰۱۲۳۴۵۶۷۸۹".toCharArray(), ar = "٠١٢٣٤٥٦٧٨٩".toCharArray();
