@@ -29,6 +29,7 @@ public class VoiceService extends Service {
     private volatile boolean wakeWordDetected = false;
     private volatile boolean listeningForCommand = false;
     private volatile boolean commandHandled = false;
+    private volatile boolean speechDetectedDuringCommand = false;
     private long lastNotificationUpdate = 0;
 
     @Override public void onCreate() {
@@ -93,6 +94,9 @@ public class VoiceService extends Service {
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
         return audioRecorder.start((data, length) -> {
             if (!serviceRunning || voskManager == null) return;
+            if (wakeWordDetected && listeningForCommand && !commandHandled && hasSpeechEnergy(data, length)) {
+                speechDetectedDuringCommand = true;
+            }
             String result = voskManager.processAudio(data, length);
             if (result == null || result.isEmpty()) return;
 
@@ -114,7 +118,12 @@ public class VoiceService extends Service {
                 String finalText = extractFinalText(result);
                 if (!finalText.isEmpty()) {
                     commandHandled = true;
+                    speechDetectedDuringCommand = false;
                     mainHandler.post(() -> handleCommand(finalText));
+                } else if (speechDetectedDuringCommand) {
+                    commandHandled = true;
+                    speechDetectedDuringCommand = false;
+                    mainHandler.post(this::handleUnrecognizedSpeech);
                 }
             }
         });
@@ -132,12 +141,35 @@ public class VoiceService extends Service {
             updateNotification("رانی منتظر فرمان توست...");
             listeningForCommand = true;
             commandHandled = false;
+            speechDetectedDuringCommand = false;
             if (!startRecorder()) {
                 listeningForCommand = false;
                 updateNotification("میکروفون برای دریافت فرمان فعال نشد");
             }
         }));
     }
+    private boolean hasSpeechEnergy(byte[] data, int length) {
+        if (data == null || length < 2) return false;
+        long sum = 0;
+        int samples = 0;
+        for (int i = 0; i + 1 < length; i += 2) {
+            short sample = (short) (((data[i + 1] & 0xff) << 8) | (data[i] & 0xff));
+            sum += (long) sample * sample;
+            samples++;
+        }
+        if (samples == 0) return false;
+        double rms = Math.sqrt((double) sum / samples);
+        return rms > 500.0;
+    }
+
+    private void handleUnrecognizedSpeech() {
+        if (!serviceRunning) return;
+        listeningForCommand = false;
+        stopRecorder();
+        if (voskManager != null) voskManager.resetRecognizer();
+        respondAndResume("ببخش، صدات رو دریافت کردم ولی نتونستم کلماتت رو تشخیص بدم. لطفاً کمی واضح‌تر و نزدیک‌تر به گوشی بگو.");
+    }
+
     private void handleCommand(String command) {
         if (!serviceRunning) return;
         listeningForCommand = false;
