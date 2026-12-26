@@ -19,15 +19,21 @@ public class VoiceService extends Service {
     private VoskManager voskManager;
     private AudioRecorder audioRecorder;
     private WakeWordManager wakeWordManager;
+    private NotificationManager notificationManager;
 
     private volatile boolean serviceRunning = false;
     private volatile boolean wakeWordDetected = false;
 
     private Thread startupThread;
+    private long lastNotificationUpdate = 0;
 
     @Override
     public void onCreate() {
         super.onCreate();
+
+        notificationManager =
+                getSystemService(NotificationManager.class);
+
         createNotificationChannel();
         wakeWordManager = new WakeWordManager();
     }
@@ -35,7 +41,9 @@ public class VoiceService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
-        startForeground(NOTIFICATION_ID, createNotification());
+        startForeground(NOTIFICATION_ID, createNotification(
+                "در حال آماده‌سازی رانی..."
+        ));
 
         if (!serviceRunning) {
             serviceRunning = true;
@@ -44,7 +52,9 @@ public class VoiceService extends Service {
                 try {
                     voskManager = new VoskManager();
 
-                    Log.d(TAG, "Loading Persian Vosk model...");
+                    Log.d(TAG, "Loading Persian Vosk model");
+
+                    updateNotification("در حال بارگذاری مدل فارسی...");
 
                     boolean loaded = voskManager.loadModel(
                             getApplicationContext()
@@ -54,6 +64,7 @@ public class VoiceService extends Service {
 
                     if (!loaded) {
                         Log.e(TAG, "Vosk model loading failed");
+                        updateNotification("خطا در بارگذاری مدل Vosk");
                         stopSelf();
                         return;
                     }
@@ -77,6 +88,8 @@ public class VoiceService extends Service {
                                     return;
                                 }
 
+                                Log.d(TAG, "VOSK RESULT: " + result);
+
                                 if (!wakeWordDetected &&
                                         wakeWordManager.processResult(result)) {
 
@@ -85,23 +98,48 @@ public class VoiceService extends Service {
                                     Log.d(TAG,
                                             "WAKE WORD DETECTED: SALAM RANI");
 
-                                    Log.d(TAG,
-                                            "RANI conversation mode activated");
+                                    updateNotification(
+                                            "سلام! رانی صدات رو شنید ❤️"
+                                    );
+
+                                    return;
+                                }
+
+                                long now = System.currentTimeMillis();
+
+                                if (!wakeWordDetected &&
+                                        now - lastNotificationUpdate > 1500) {
+
+                                    lastNotificationUpdate = now;
+
+                                    String recognized =
+                                            extractRecognizedText(result);
+
+                                    if (!recognized.isEmpty()) {
+                                        updateNotification(
+                                                "رانی می‌شنود: " + recognized
+                                        );
+                                    }
                                 }
                             }
                     );
 
                     if (!started) {
                         Log.e(TAG, "Microphone recording failed");
+                        updateNotification("خطا در فعال‌سازی میکروفون");
                         stopSelf();
                         return;
                     }
 
-                    Log.d(TAG,
-                            "RANI voice recognition started");
+                    Log.d(TAG, "RANI voice recognition started");
+
+                    updateNotification(
+                            "رانی آماده شنیدن سلام رانی است"
+                    );
 
                 } catch (Exception e) {
                     Log.e(TAG, "Voice service error", e);
+                    updateNotification("خطا: " + e.getMessage());
                     stopSelf();
                 }
             }, "RaniStartup");
@@ -112,8 +150,34 @@ public class VoiceService extends Service {
         return START_STICKY;
     }
 
-    private void createNotificationChannel() {
+    private String extractRecognizedText(String json) {
+        try {
+            org.json.JSONObject object =
+                    new org.json.JSONObject(json);
 
+            String text = object.optString("partial", "");
+
+            if (text.isEmpty()) {
+                text = object.optString("text", "");
+            }
+
+            return text.trim();
+
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void updateNotification(String message) {
+        if (notificationManager == null) return;
+
+        notificationManager.notify(
+                NOTIFICATION_ID,
+                createNotification(message)
+        );
+    }
+
+    private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 
             NotificationChannel channel =
@@ -125,14 +189,11 @@ public class VoiceService extends Service {
 
             channel.setDescription("سرویس دستیار صوتی رانی");
 
-            NotificationManager manager =
-                    getSystemService(NotificationManager.class);
-
-            manager.createNotificationChannel(channel);
+            notificationManager.createNotificationChannel(channel);
         }
     }
 
-    private Notification createNotification() {
+    private Notification createNotification(String message) {
 
         Notification.Builder builder;
 
@@ -144,7 +205,8 @@ public class VoiceService extends Service {
 
         return builder
                 .setContentTitle("RANI AI")
-                .setContentText("رانی آماده شنیدن عبارت سلام رانی است")
+                .setContentText(message)
+                .setStyle(new Notification.BigTextStyle().bigText(message))
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setOngoing(true)
                 .build();
