@@ -281,11 +281,11 @@ public class MainActivity extends Activity {
         assistantEnabled = prefs.getBoolean("assistant_enabled", false);
         speechEnabled = prefs.getBoolean("speech_enabled", true);
         statusText.setText(assistantEnabled ? "دستیار روشن است • آماده شنیدن" : "دستیار خاموش است • آماده فعال‌سازی");
-        voiceButton.setText(assistantEnabled ? "●  دستیار روشن | خاموش" : "●  دستیار خاموش | روشن");
-        voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 55, 65), 14));
+        voiceButton.setText(assistantEnabled ? "●  دستیار روشن • خاموش کردن" : "●  دستیار خاموش • روشن کردن");
+        voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         voiceButton.setTextColor(Color.WHITE);
-        speechButton.setText(speechEnabled ? "🔊 صدا روشن" : "🔇 صدا خاموش");
-        speechButton.setBackground(round(speechEnabled ? Color.rgb(38, 125, 95) : Color.rgb(105, 75, 82), 14));
+        speechButton.setText(speechEnabled ? "🔊 صدا روشن • قطع" : "🔇 صدا خاموش • وصل");
+        speechButton.setBackground(round(speechEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         speechButton.setTextColor(Color.WHITE);
         micState.setText(assistantEnabled ? "دستیار فعال • بگو «سلام رانی»" : "دستیار غیرفعال • دکمه سبز/قرمز را بزن");
     }
