@@ -40,6 +40,15 @@ public final class PersianLanguage {
                 .replace("صداتو", "صدا").replace("ولومو", "ولوم");
 
         // Natural ways of asking to open an app or screen.
+        s = s.replace("چراغ قوه روشن کن", "چراغ قوه رو روشن کن")
+                .replace("چراغ قوه خاموش کن", "چراغ قوه رو خاموش کن")
+                .replace("فلش روشن کن", "فلش رو روشن کن")
+                .replace("فلش خاموش کن", "فلش رو خاموش کن")
+                .replace("صدا زیاد کن", "صدا رو زیاد کن")
+                .replace("صدا کم کن", "صدا رو کم کن")
+                .replace("صدا قطع کن", "صدا رو قطع کن")
+                .replace("بیاری بالا", "باز کن").replace("بیاره بالا", "باز کن")
+                .replace("بیارمش بالا", "باز کن").replace("بازش کن", "باز کن");
         s = s.replace("بیارش بالا", "باز کن").replace("بیار بالا", "باز کن")
                 .replace("بیار بالا", "باز کن").replace("بازش کن", "باز کن")
                 .replace("بازش", "باز کن").replace("برو تو", "باز کن")
