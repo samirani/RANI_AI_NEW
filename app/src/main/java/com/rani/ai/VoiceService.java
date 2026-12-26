@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.util.Log;
 import org.json.JSONObject;
 
@@ -22,6 +23,7 @@ public class VoiceService extends Service {
     private AudioRecorder audioRecorder;
     private WakeWordManager wakeWordManager;
     private NotificationManager notificationManager;
+    private PowerManager.WakeLock wakeLock;
     private RaniTTS raniTTS;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private volatile boolean serviceRunning = false;
@@ -41,6 +43,7 @@ public class VoiceService extends Service {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         startForeground(NOTIFICATION_ID, createNotification("در حال آماده‌سازی رانی آفلاین..."));
+        acquireWakeLock();
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", true).apply();
         if (!serviceRunning) {
             serviceRunning = true;
@@ -72,6 +75,21 @@ public class VoiceService extends Service {
         return START_STICKY;
     }
 
+    private void acquireWakeLock() {
+        try {
+            PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
+            if (power != null && (wakeLock == null || !wakeLock.isHeld())) {
+                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RANI_AI:VoiceService");
+                wakeLock.setReferenceCounted(false);
+                wakeLock.acquire();
+            }
+        } catch (Exception e) { Log.w(TAG, "Could not acquire wake lock", e); }
+    }
+
+    private void releaseWakeLock() {
+        try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) { }
+        wakeLock = null;
+    }
     private boolean startRecorder() {
         if (!serviceRunning || voskManager == null) return false;
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
@@ -213,6 +231,7 @@ public class VoiceService extends Service {
         mainHandler.removeCallbacksAndMessages(null);
         commandTimeout = null;
         stopRecorder();
+        releaseWakeLock();
         if (raniTTS != null) { raniTTS.shutdown(); raniTTS = null; }
         if (voskManager != null) { voskManager.close(); voskManager = null; }
         super.onDestroy();
