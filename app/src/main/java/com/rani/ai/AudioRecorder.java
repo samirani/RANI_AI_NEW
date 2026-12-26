@@ -1,4 +1,3 @@
-
 package com.rani.ai;
 
 import android.media.AudioFormat;
@@ -6,92 +5,61 @@ import android.media.AudioRecord;
 import android.media.MediaRecorder;
 
 public class AudioRecorder {
-
     private static final int SAMPLE_RATE = 16000;
-
     private AudioRecord audioRecord;
-    private boolean recording = false;
+    private volatile boolean recording = false;
     private Thread recordingThread;
 
-    public interface AudioCallback {
-        void onAudioData(byte[] data, int length);
-    }
+    public interface AudioCallback { void onAudioData(byte[] data, int length); }
 
-    public boolean start(AudioCallback callback) {
+    public synchronized boolean start(AudioCallback callback) {
+        if (recording) return true;
         try {
-            int bufferSize = AudioRecord.getMinBufferSize(
-                    SAMPLE_RATE,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT
-            );
-
-            if (bufferSize <= 0) {
+            int bufferSize = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            if (bufferSize <= 0) return false;
+            final AudioRecord recorder = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                    SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufferSize * 2);
+            if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
+                recorder.release();
                 return false;
             }
-
-            audioRecord = new AudioRecord(
-                    MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                    SAMPLE_RATE,
-                    AudioFormat.CHANNEL_IN_MONO,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                    bufferSize * 2
-            );
-
-            if (audioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
-                audioRecord.release();
-                audioRecord = null;
-                return false;
-            }
-
-            audioRecord.startRecording();
+            recorder.startRecording();
+            audioRecord = recorder;
             recording = true;
-
             recordingThread = new Thread(() -> {
                 byte[] buffer = new byte[bufferSize];
-
-                while (recording) {
-                    int read = audioRecord.read(
-                            buffer, 0, buffer.length
-                    );
-
-                    if (read > 0) {
-                        callback.onAudioData(buffer.clone(), read);
-                    }
+                while (recording && audioRecord == recorder) {
+                    int read;
+                    try { read = recorder.read(buffer, 0, buffer.length); }
+                    catch (Exception e) { break; }
+                    if (read > 0 && recording) {
+                        try { callback.onAudioData(buffer.clone(), read); } catch (Exception ignored) { }
+                    } else if (read < 0) break;
                 }
-            });
-
+            }, "RaniAudioRecorder");
             recordingThread.start();
             return true;
-
         } catch (Exception e) {
             stop();
             return false;
         }
     }
 
-    public void stop() {
+    public synchronized void stop() {
         recording = false;
-
-        if (recordingThread != null) {
-            try {
-                recordingThread.join(500);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            recordingThread = null;
+        AudioRecord recorder = audioRecord;
+        audioRecord = null;
+        if (recorder != null) {
+            try { if (recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) recorder.stop(); }
+            catch (Exception ignored) { }
         }
-
-        if (audioRecord != null) {
-            try {
-                if (audioRecord.getRecordingState()
-                        == AudioRecord.RECORDSTATE_RECORDING) {
-                    audioRecord.stop();
-                }
-            } catch (Exception ignored) {
-            }
-
-            audioRecord.release();
-            audioRecord = null;
+        Thread thread = recordingThread;
+        recordingThread = null;
+        if (thread != null && thread != Thread.currentThread()) {
+            try { thread.join(1500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }
+        if (recorder != null) {
+            try { recorder.release(); } catch (Exception ignored) { }
         }
     }
 }
