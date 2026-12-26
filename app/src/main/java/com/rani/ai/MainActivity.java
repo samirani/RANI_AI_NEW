@@ -108,10 +108,17 @@ public class MainActivity extends Activity {
 
         chatScroll = new ScrollView(this);
         chatScroll.setFillViewport(false);
+        chatScroll.setSmoothScrollingEnabled(true);
         messages = new LinearLayout(this);
         messages.setOrientation(LinearLayout.VERTICAL);
         messages.setPadding(0, 0, 0, dp(12));
         chatScroll.addView(messages);
+        // پس از اضافه شدن یا تغییر اندازه پیام، گفتگو خودکار به آخرین پیام می‌رود.
+        messages.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                chatScroll.post(() -> chatScroll.smoothScrollTo(0, Math.max(0, messages.getHeight()))));
+        // با تغییر اندازه صفحه هنگام باز و بسته شدن صفحه‌کلید، انتهای گفتگو حفظ شود.
+        chatScroll.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
+                chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN)));
         root.addView(chatScroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout composer = panel();
