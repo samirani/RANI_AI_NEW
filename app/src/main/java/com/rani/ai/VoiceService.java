@@ -158,9 +158,13 @@ public class VoiceService extends Service {
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
         Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
-        updateNotification("در حال اجرای فرمان آفلاین...");
-        String answer = OfflineBrain.respond(this, command);
-        respondAndResume(answer);
+        updateNotification("در حال فهم منظور و اجرای فرمان...");
+        new Thread(() -> {
+            String answer = OfflineBrain.respond(this, command);
+            mainHandler.post(() -> {
+                if (serviceRunning) respondAndResume(answer);
+            });
+        }, "RaniVoiceBrain").start();
     }
 
     private void respondAndResume(String answer) {
