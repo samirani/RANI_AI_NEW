@@ -112,7 +112,8 @@ public final class OfflineBrain {
             if (value.isEmpty()) return null;
             if ("command".equals(kind)) {
                 String result = CommandExecutor.execute(context, value);
-                return result != null ? result : "نمی‌توانم.";
+                if (result == null || CommandExecutor.isFailureResult(result)) return "نمی‌توانم.";
+                return "بفرما.";
             }
             if ("unsupported".equals(kind) || "clarify".equals(kind)) return "نمی‌توانم.";
             if ("reply".equals(kind)) return value;
