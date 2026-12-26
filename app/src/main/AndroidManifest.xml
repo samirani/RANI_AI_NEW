@@ -19,16 +19,17 @@
 
     <application
         android:allowBackup="false"
-        android:label="RANI AI"
-        android:icon="@drawable/rani_icon"
-        android:roundIcon="@drawable/rani_icon"
+        android:label="@string/app_name"
+        android:icon="@mipmap/rani_launcher"
+        android:roundIcon="@mipmap/rani_launcher"
         android:supportsRtl="true"
         android:usesCleartextTraffic="false"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
