@@ -27,6 +27,7 @@ public class VoiceService extends Service {
     private volatile boolean serviceRunning = false;
     private volatile boolean wakeWordDetected = false;
     private volatile boolean commandHandled = false;
+    private volatile boolean listeningForCommand = false;
     private Thread startupThread;
     private long lastNotificationUpdate = 0;
     private Runnable commandTimeout;
@@ -93,7 +94,7 @@ public class VoiceService extends Service {
                     String heard = extractRecognizedText(result);
                     if (!heard.isEmpty()) updateNotification("در حال شنیدن: " + heard);
                 }
-            } else {
+            } else if (listeningForCommand) {
                 String finalText = extractFinalText(result);
                 if (!finalText.isEmpty() && !commandHandled) {
                     commandHandled = true;
@@ -105,6 +106,7 @@ public class VoiceService extends Service {
 
     private void beginCommandListening() {
         if (!serviceRunning) return;
+        listeningForCommand = false;
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
         updateNotification("رانی: جانم، بگو ❤️");
@@ -119,6 +121,7 @@ public class VoiceService extends Service {
     private void handleCommand(String command) {
         if (!serviceRunning) return;
         if (commandTimeout != null) mainHandler.removeCallbacks(commandTimeout);
+        listeningForCommand = false;
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
         Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
@@ -136,6 +139,7 @@ public class VoiceService extends Service {
             if (voskManager != null) voskManager.resetRecognizer();
             wakeWordManager.reset();
             wakeWordDetected = false;
+            listeningForCommand = false;
             commandHandled = false;
             updateNotification("رانی آماده شنیدن «سلام رانی» است");
             if (!startRecorder()) updateNotification("میکروفون دوباره فعال نشد");
@@ -187,6 +191,7 @@ public class VoiceService extends Service {
 
     @Override public void onDestroy() {
         serviceRunning = false;
+        listeningForCommand = false;
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", false).apply();
         mainHandler.removeCallbacksAndMessages(null);
         commandTimeout = null;
