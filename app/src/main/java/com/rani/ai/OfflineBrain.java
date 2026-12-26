@@ -24,7 +24,7 @@ public final class OfflineBrain {
         if (command.isEmpty()) return "نمی‌توانم.";
 
         String action = CommandExecutor.execute(context, raw);
-        if (action != null) return action;
+        if (action != null) return CommandExecutor.isFailureResult(action) ? "نمی‌توانم." : "بفرما.";
 
         String math = calculate(command);
         if (math != null) return math;
