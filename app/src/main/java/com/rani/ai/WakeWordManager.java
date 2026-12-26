@@ -25,13 +25,7 @@ public class WakeWordManager {
         return false;
     }
 
-    private String normalize(String text) {
-        return text == null ? "" : text
-                .replace("ي", "ی").replace("ك", "ک").replace("‌", " ")
-                .replaceAll("[\\p{Punct}؟،؛!]+", " ")
-                .replaceAll("\\s+", " ")
-                .trim().toLowerCase(Locale.ROOT);
-    }
+    private String normalize(String text) {\n        return IntentNormalizer.normalize(text);\n    }
 
     public boolean isActivated() { return activated; }
     public void reset() { activated = false; }
