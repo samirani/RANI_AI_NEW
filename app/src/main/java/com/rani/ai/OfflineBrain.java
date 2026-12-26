@@ -87,7 +87,37 @@ public final class OfflineBrain {
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
 
-        return "این سؤال رو در حالت آفلاین هنوز بلد نیستم جواب مطمئن بدم. ولی فرمان‌های گوشی، محاسبات، ساعت، تاریخ و گفت‌وگوی ساده رو می‌تونم انجام بدم. بعداً موتور هوش مصنوعی آنلاین رو هم اضافه می‌کنیم.";
+        String aiDecision = LocalLanguageEngine.respond(context, raw);
+        if (aiDecision != null && !aiDecision.isEmpty()) {
+            String parsed = handleAiDecision(context, aiDecision);
+            if (parsed != null) return parsed;
+        }
+
+        if (!LocalLanguageEngine.isModelDownloaded(context)) {
+            return "برای فعال شدن مغز هوشمند آفلاین، از تنظیمات رانی مدل ۳۲۹ مگابایتی رو دانلود کن. بعد از دانلود، پرسش‌ها و جمله‌های محاوره‌ای رو روی خود گوشی پردازش می‌کنم.";
+        }
+        return "فعلاً نتونستم پاسخ مطمئنی بسازم. جمله‌ات رو کمی واضح‌تر می‌گی؟";
+    }
+
+    private static String handleAiDecision(Context context, String output) {
+        try {
+            String clean = output.replace("```json", "").replace("```", "").trim();
+            int start = clean.indexOf('{');
+            int end = clean.lastIndexOf('}');
+            if (start >= 0 && end > start) clean = clean.substring(start, end + 1);
+            JSONObject decision = new JSONObject(clean);
+            String kind = decision.optString("kind", "");
+            String value = decision.optString("value", "").trim();
+            if (value.isEmpty()) return null;
+            if ("command".equals(kind)) {
+                String result = CommandExecutor.execute(context, value);
+                return result != null ? result : "منظورت رو گرفتم، ولی اجرای این فرمان هنوز به رانی اضافه نشده.";
+            }
+            if ("reply".equals(kind) || "clarify".equals(kind) || "unsupported".equals(kind)) return value;
+        } catch (Exception ignored) { }
+        String safe = output.replaceAll("(?s)<think>.*?</think>", "").trim();
+        if (safe.startsWith("{") || safe.contains("<|") || safe.length() > 700) return null;
+        return safe.isEmpty() ? null : safe;
     }
 
     public static String capabilities() {
