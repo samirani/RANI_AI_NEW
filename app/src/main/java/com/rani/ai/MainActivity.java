@@ -35,7 +35,8 @@ public class MainActivity extends Activity {
     private ScrollView chatScroll;
     private EditText messageInput;
     private TextView statusText, micState, settingsPanel;
-    private Button voiceButton;
+    private Button voiceButton, speechButton;
+    private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
     private boolean settingsVisible = false;
@@ -140,10 +141,16 @@ public class MainActivity extends Activity {
         voiceButton = actionButton("🎙  روشن کردن شنیدن", Color.rgb(38, 166, 154), Color.WHITE);
         voiceButton.setOnClickListener(v -> toggleAssistant());
         controls.addView(voiceButton, new LinearLayout.LayoutParams(0, dp(46), 1));
-        Button stopVoice = actionButton("توقف صدا", Color.rgb(57, 68, 90), Color.WHITE);
+        speechButton = actionButton("🔊 صدای پاسخ", Color.rgb(38, 125, 95), Color.WHITE);
+        speechButton.setOnClickListener(v -> toggleSpeech());
+        LinearLayout.LayoutParams speechP = new LinearLayout.LayoutParams(dp(112), dp(46));
+        speechP.leftMargin = dp(7);
+        controls.addView(speechButton, speechP);
+
+        Button stopVoice = actionButton("قطع صدا", Color.rgb(57, 68, 90), Color.WHITE);
         stopVoice.setOnClickListener(v -> { if (speaker != null) speaker.stop(); });
-        LinearLayout.LayoutParams stopP = new LinearLayout.LayoutParams(dp(105), dp(46));
-        stopP.leftMargin = dp(8);
+        LinearLayout.LayoutParams stopP = new LinearLayout.LayoutParams(dp(76), dp(46));
+        stopP.leftMargin = dp(7);
         controls.addView(stopVoice, stopP);
         composer.addView(controls);
         micState = text("فرمان بیدارباش: «سلام رانی»", 11, Color.rgb(150, 170, 195), false);
@@ -216,7 +223,7 @@ public class MainActivity extends Activity {
         addMessage(question, true);
         String answer = OfflineBrain.respond(this, question);
         addMessage(answer, false);
-        if (speaker != null) speaker.speak(answer);
+        if (speaker != null && prefs.getBoolean("speech_enabled", true)) speaker.speak(answer);
     }
 
     private void addMessage(String value, boolean mine) {
@@ -238,11 +245,23 @@ public class MainActivity extends Activity {
 
     private void refreshState() {
         assistantEnabled = prefs.getBoolean("assistant_enabled", false);
-        statusText.setText(assistantEnabled ? "حالت آفلاین روشن است • آماده شنیدن" : "حالت آفلاین خاموش است • آماده فعال‌سازی");
-        voiceButton.setText(assistantEnabled ? "●  رانی روشن است  |  خاموش کردن" : "●  رانی خاموش است  |  روشن کردن");
+        speechEnabled = prefs.getBoolean("speech_enabled", true);
+        statusText.setText(assistantEnabled ? "دستیار روشن است • آماده شنیدن" : "دستیار خاموش است • آماده فعال‌سازی");
+        voiceButton.setText(assistantEnabled ? "●  دستیار روشن | خاموش" : "●  دستیار خاموش | روشن");
         voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 55, 65), 14));
         voiceButton.setTextColor(Color.WHITE);
-        micState.setText(assistantEnabled ? "وضعیت: روشن • بدون اینترنت • بگو «سلام رانی»" : "وضعیت: خاموش • برای فعال‌سازی همین دکمه را بزن");
+        speechButton.setText(speechEnabled ? "🔊 صدا روشن" : "🔇 صدا خاموش");
+        speechButton.setBackground(round(speechEnabled ? Color.rgb(38, 125, 95) : Color.rgb(105, 75, 82), 14));
+        speechButton.setTextColor(Color.WHITE);
+        micState.setText(assistantEnabled ? "دستیار فعال • بگو «سلام رانی»" : "دستیار غیرفعال • دکمه سبز/قرمز را بزن");
+    }
+
+    private void toggleSpeech() {
+        speechEnabled = !speechEnabled;
+        prefs.edit().putBoolean("speech_enabled", speechEnabled).apply();
+        if (!speechEnabled && speaker != null) speaker.stop();
+        refreshState();
+        addMessage(speechEnabled ? "صدای پاسخ‌های رانی روشن شد." : "صدای پاسخ‌های رانی خاموش شد؛ دستیار همچنان می‌شنود و فرمان‌ها را اجرا می‌کند.", false);
     }
 
     private void toggleAssistant() {
