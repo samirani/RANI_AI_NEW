@@ -147,7 +147,6 @@ public final class CommandExecutor {
                 String appAnswer = launchInstalledAppByName(context, command);
                 if (appAnswer != null) return appAnswer;
             }
-            if (false) {
             if (has(command, "ماشین حساب رو باز کن", "حسابگر رو باز کن", "ماشین حساب")) {
                 Intent calc = context.getPackageManager().getLaunchIntentForPackage("com.google.android.calculator");
                 if (calc == null) calc = context.getPackageManager().getLaunchIntentForPackage("com.miui.calculator");
