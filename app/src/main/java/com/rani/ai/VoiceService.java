@@ -167,7 +167,7 @@ public class VoiceService extends Service {
         listeningForCommand = false;
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
-        respondAndResume("ببخش، صدات رو دریافت کردم ولی نتونستم کلماتت رو تشخیص بدم. لطفاً کمی واضح‌تر و نزدیک‌تر به گوشی بگو.");
+        respondAndResume("نمی‌توانم.");
     }
 
     private void handleCommand(String command) {
