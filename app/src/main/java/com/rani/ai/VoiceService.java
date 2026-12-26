@@ -181,8 +181,13 @@ public class VoiceService extends Service {
         Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
 
         if (!speakerEnrollmentMode && SpeakerVerifier.consumeEnrollmentRequest(this)) {
-            speakerEnrollmentMode = true;
-            updateNotification("ثبت صدای صاحب رانی شروع شد؛ سه جمله با صدای طبیعی بگو");
+            if (voskManager != null && voskManager.isSpeakerReady()) {
+                speakerEnrollmentMode = true;
+                updateNotification("ثبت صدای صاحب رانی شروع شد؛ سه جمله با صدای طبیعی بگو");
+            } else {
+                respondAndResume("مدل تشخیص گوینده هنوز آماده نیست. اینترنت را وصل کن و رانی را یک‌بار خاموش و روشن کن.");
+                return;
+            }
         }
         float[] speakerVector = SpeakerVerifier.extractVector(resultJson);
         if (speakerEnrollmentMode) {
