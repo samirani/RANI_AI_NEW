@@ -19,23 +19,33 @@ public class VoskManager {
 
     public boolean loadModel(Context context) {
         try {
-            File modelDir = new File(context.getFilesDir(), "model");
+            File modelDir = new File(
+                    context.getFilesDir(), "model"
+            );
 
-            File requiredModel = new File(modelDir, "am/final.mdl");
-            File requiredGraph = new File(modelDir, "graph/HCLr.fst");
+            File requiredModel =
+                    new File(modelDir, "am/final.mdl");
 
-            if (!requiredModel.isFile() || !requiredGraph.isFile()) {
+            File requiredGraph =
+                    new File(modelDir, "graph/HCLr.fst");
+
+            if (!requiredModel.isFile()
+                    || !requiredGraph.isFile()) {
+
                 if (modelDir.exists()) {
                     deleteDirectory(modelDir);
                 }
 
                 if (!copyAssetFolder(
-                        context.getAssets(), "model", modelDir)) {
+                        context.getAssets(),
+                        "model",
+                        modelDir)) {
                     return false;
                 }
             }
 
-            if (!requiredModel.isFile() || !requiredGraph.isFile()) {
+            if (!requiredModel.isFile()
+                    || !requiredGraph.isFile()) {
                 return false;
             }
 
@@ -64,21 +74,29 @@ public class VoskManager {
         }
 
         if (children.length == 0) {
-            return copyAssetFile(assets, assetPath, destination);
+            return copyAssetFile(
+                    assets, assetPath, destination
+            );
         }
 
         for (String child : children) {
+
             String childPath = assetPath + "/" + child;
             File childFile = new File(destination, child);
 
             String[] sub = assets.list(childPath);
 
             if (sub != null && sub.length > 0) {
-                if (!copyAssetFolder(assets, childPath, childFile)) {
+
+                if (!copyAssetFolder(
+                        assets, childPath, childFile)) {
                     return false;
                 }
+
             } else {
-                if (!copyAssetFile(assets, childPath, childFile)) {
+
+                if (!copyAssetFile(
+                        assets, childPath, childFile)) {
                     return false;
                 }
             }
@@ -94,7 +112,9 @@ public class VoskManager {
 
         File parent = destination.getParentFile();
 
-        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+        if (parent != null
+                && !parent.exists()
+                && !parent.mkdirs()) {
             return false;
         }
 
@@ -115,7 +135,10 @@ public class VoskManager {
     }
 
     private void deleteDirectory(File directory) {
-        if (directory == null || !directory.exists()) return;
+
+        if (directory == null || !directory.exists()) {
+            return;
+        }
 
         File[] children = directory.listFiles();
 
@@ -132,11 +155,15 @@ public class VoskManager {
         directory.delete();
     }
 
-    public String processAudio(byte[] audioData, int length) {
+    public String processAudio(
+            byte[] audioData, int length) {
+
         try {
             if (recognizer == null) return "";
 
-            if (recognizer.acceptWaveForm(audioData, length)) {
+            if (recognizer.acceptWaveForm(
+                    audioData, length)) {
+
                 return recognizer.getResult();
             }
 
@@ -147,7 +174,17 @@ public class VoskManager {
         }
     }
 
+    public void resetRecognizer() {
+        try {
+            if (recognizer != null) {
+                recognizer.reset();
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     public void close() {
+
         try {
             if (recognizer != null) {
                 recognizer.close();
@@ -158,6 +195,7 @@ public class VoskManager {
                 model.close();
                 model = null;
             }
+
         } catch (Exception ignored) {
         }
     }
