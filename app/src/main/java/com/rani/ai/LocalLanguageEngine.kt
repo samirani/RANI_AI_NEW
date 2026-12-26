@@ -182,7 +182,7 @@ object LocalLanguageEngine {
                         "نمونه: «حوصلم سر رفته» => " +
                         "{\\\"kind\\\":\\\"reply\\\",\\\"value\\\":\\\"بیا کمی گپ بزنیم؛ دوست داری معما بگیم؟\\\"}. " +
                         "فقط JSON نهایی را برگردان."
-                    )
+                    ),
                     samplerConfig = SamplerConfig(topK = 20, topP = 0.85, temperature = 0.2),
                     maxOutputToken = 220
                 )
