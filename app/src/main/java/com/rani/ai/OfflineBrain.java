@@ -21,7 +21,7 @@ public final class OfflineBrain {
 
     public static String respond(Context context, String raw) {
         String command = normalize(raw);
-        if (command.isEmpty()) return "صدات رو درست نگرفتم کاکو؛ یه بار دیگه بگو.";
+        if (command.isEmpty()) return "نمی‌تونم حرفت رو تشخیص بدم؛ لطفاً یک بار دیگه واضح‌تر بگو."
 
         String action = CommandExecutor.execute(context, raw);
         if (action != null) return action;
@@ -95,9 +95,9 @@ public final class OfflineBrain {
         }
 
         if (!LocalLanguageEngine.isModelDownloaded(context)) {
-            return "برای فعال شدن مغز هوشمند آفلاین، از تنظیمات رانی مدل ۳۲۹ مگابایتی رو دانلود کن. بعد از دانلود، پرسش‌ها و جمله‌های محاوره‌ای رو روی خود گوشی پردازش می‌کنم.";
+            return "نمی‌تونم منظور این جمله رو با اطمینان بفهمم. موتور فهم هوشمند هنوز روی گوشی نصب نشده؛ فعلاً فقط فرمان‌ها و پرسش‌های پشتیبانی‌شده رو می‌تونم انجام بدم."
         }
-        return "فعلاً نتونستم پاسخ مطمئنی بسازم. جمله‌ات رو کمی واضح‌تر می‌گی؟";
+        return "نمی‌تونم این درخواست رو با اطمینان بفهمم یا انجام بدم؛ نمی‌خوام حدس بزنم. لطفاً واضح‌تر بگو یا یک درخواست پشتیبانی‌شده مطرح کن."
     }
 
     private static String handleAiDecision(Context context, String output) {
@@ -116,9 +116,7 @@ public final class OfflineBrain {
             }
             if ("reply".equals(kind) || "clarify".equals(kind) || "unsupported".equals(kind)) return value;
         } catch (Exception ignored) { }
-        String safe = output.replaceAll("(?s)<think>.*?</think>", "").trim();
-        if (safe.startsWith("{") || safe.contains("<|") || safe.length() > 700) return null;
-        return safe.isEmpty() ? null : safe;
+        return null;
     }
 
     public static String capabilities() {
