@@ -170,13 +170,35 @@ public class VoiceService extends Service {
         updateNotification(answer);
         raniTTS.speak(answer, () -> mainHandler.post(() -> {
             if (!serviceRunning) return;
+
+            // Keep the current conversation active after each answer.
+            // The wake phrase is required only to start a conversation.
             if (voskManager != null) voskManager.resetRecognizer();
-            wakeWordManager.reset();
-            wakeWordDetected = false;
-            listeningForCommand = false;
+            listeningForCommand = true;
             commandHandled = false;
-            updateNotification("رانی آفلاین آماده شنیدن «سلام رانی» است");
-            if (!startRecorder()) updateNotification("میکروفون دوباره فعال نشد");
+            updateNotification("رانی گوش می‌ده؛ دستور بعدی رو بگو...");
+
+            if (!startRecorder()) {
+                listeningForCommand = false;
+                updateNotification("میکروفون برای ادامه گفتگو فعال نشد");
+                return;
+            }
+
+            if (commandTimeout != null) mainHandler.removeCallbacks(commandTimeout);
+            commandTimeout = () -> {
+                if (!serviceRunning || !wakeWordDetected || !listeningForCommand) return;
+                listeningForCommand = false;
+                stopRecorder();
+                if (voskManager != null) voskManager.resetRecognizer();
+                wakeWordManager.reset();
+                wakeWordDetected = false;
+                commandHandled = false;
+                updateNotification("گفتگو پایان یافت؛ برای شروع دوباره بگو «سلام رانی»");
+                if (!startRecorder()) {
+                    updateNotification("میکروفون دوباره فعال نشد");
+                }
+            };
+            mainHandler.postDelayed(commandTimeout, 20000L);
         }));
     }
 
