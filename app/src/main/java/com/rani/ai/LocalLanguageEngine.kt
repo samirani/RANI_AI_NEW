@@ -126,7 +126,7 @@ object LocalLanguageEngine {
         return try {
             synchronized(lock) {
                 val activeConversation = conversation ?: return null
-                activeConversation.sendMessage(buildPrompt(userText)).text.trim()
+                activeConversation.sendMessage(buildPrompt(userText)).toString().trim()
             }
         } catch (_: Throwable) {
             null
@@ -135,8 +135,8 @@ object LocalLanguageEngine {
 
     private fun initialize(context: Context): Boolean {
         if (engine != null && conversation != null) return true
-        synchronized(lock) {
-            if (engine != null && conversation != null) return true
+        return synchronized(lock) {
+            if (engine != null && conversation != null) return@synchronized true
             val model = File(context.filesDir, MODEL_NAME)
             if (!model.isFile || model.length() < MIN_MODEL_BYTES) return false
             var createdEngine: Engine? = null
