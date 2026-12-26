@@ -1,4 +1,3 @@
-
 pluginManagement {
     repositories {
         google()
@@ -17,3 +16,13 @@ dependencyResolutionManagement {
 
 rootProject.name = "RANI_AI"
 include(":app")
+
+// Piper is built from its public source as a composite Gradle build.
+// GitHub Actions checks it out into this directory before compiling.
+includeBuild("piper-kotlin") {
+    dependencySubstitution {
+        substitute(module("dev.ihorshevchuk.piper:piper-engine")).using(project(":piper-engine"))
+        substitute(module("dev.ihorshevchuk.piper:piper-utils")).using(project(":piper-utils"))
+        substitute(module("dev.ihorshevchuk.piper:piper-player")).using(project(":piper-player"))
+    }
+}
