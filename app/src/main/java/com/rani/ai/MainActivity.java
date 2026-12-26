@@ -10,7 +10,6 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -31,7 +30,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private LinearLayout messages;
     private ScrollView chatScroll;
-    private EditText messageInput, keyInput, endpointInput, modelInput;
+    private EditText messageInput;
     private TextView statusText, micState, settingsPanel;
     private Button voiceButton;
     private RaniTTS speaker;
@@ -46,7 +45,7 @@ public class MainActivity extends Activity {
         requestPermissionsIfNeeded();
         refreshState();
         if (prefs.getBoolean("first_chat", true)) {
-            addMessage("سلام! من رانی هستم ❤️\nمی‌تونی با دکمه میکروفون حالت شنیدن «سلام رانی» رو روشن کنی، یا همین‌جا پیام بنویسی. فرمان‌های گوشی بدون اینترنت هم اجرا می‌شن.", false);
+            addMessage("سلام کاکو! من رانی‌ام ❤️\nنسخه آفلاین فعاله؛ بدون اینترنت می‌تونم فرمان‌های گوشی رو اجرا کنم، محاسبه کنم، ساعت و تاریخ و باتری رو بگم و باهات گپ بزنم. برای فرمان صوتی، شنیدن رو روشن کن و بگو «سلام رانی».", false);
             prefs.edit().putBoolean("first_chat", false).apply();
         }
     }
@@ -77,7 +76,7 @@ public class MainActivity extends Activity {
         names.setPadding(dp(12), 0, 0, 0);
         TextView title = text("RANI AI", 21, Color.WHITE, true);
         names.addView(title);
-        TextView sub = text("دستیار شخصی فارسی", 12, Color.rgb(155, 180, 205), false);
+        TextView sub = text("دستیار فارسی کاملاً آفلاین", 12, Color.rgb(155, 180, 205), false);
         names.addView(sub);
         header.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
 
@@ -160,28 +159,27 @@ public class MainActivity extends Activity {
     private void buildSettings(LinearLayout root) {
         LinearLayout settings = panel();
         settings.setVisibility(View.GONE);
-        settingsPanel = new TextView(this);
-        settingsPanel.setText("تنظیمات اتصال هوش مصنوعی");
-        settingsPanel.setTextColor(Color.WHITE);
-        settingsPanel.setTextSize(16);
-        settingsPanel.setTypeface(null, Typeface.BOLD);
-        settings.addView(settingsPanel);
-        keyInput = field("کلید API (در دستگاه ذخیره می‌شود)");
-        keyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        endpointInput = field("https://api.openai.com/v1/chat/completions");
-        modelInput = field("gpt-4o-mini");
-        settings.addView(label("کلید API")); settings.addView(keyInput);
-        settings.addView(label("نشانی سرویس")); settings.addView(endpointInput);
-        settings.addView(label("مدل")); settings.addView(modelInput);
-        Button save = actionButton("ذخیره تنظیمات", TEAL, BG);
-        save.setOnClickListener(v -> saveSettings());
-        settings.addView(save, params(-1, dp(44), 0, 10, 0, 0));
-        Button hide = actionButton("بستن تنظیمات", Color.rgb(57,68,90), Color.WHITE);
-        hide.setOnClickListener(v -> toggleSettings());
-        settings.addView(hide, params(-1, dp(42), 0, 6, 0, 0));
+        settings.addView(text("موتور آفلاین رانی", 16, Color.WHITE, true));
+        TextView note = text("تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.", 13, Color.rgb(190, 205, 224), false);
+        note.setPadding(0, dp(7), 0, dp(10));
+        settings.addView(note);
+        addOfflineButton(settings, "راهنمای قابلیت‌ها", "راهنما");
+        addOfflineButton(settings, "درصد باتری", "باتری گوشی چند درصد شارژ دارد؟");
+        addOfflineButton(settings, "ساعت", "ساعت چنده؟");
+        addOfflineButton(settings, "تست محاسبه", "۱۲ ضربدر ۸");
+        addOfflineButton(settings, "بستن", null);
         root.addView(settings, params(-1, -2, 0, 8, 0, 0));
         settings.setTag("settings");
-        loadSettings();
+    }
+
+    private void addOfflineButton(LinearLayout parent, String title, String command) {
+        Button button = actionButton(title, Color.rgb(38, 51, 75), Color.WHITE);
+        button.setOnClickListener(v -> {
+            if (command == null) { toggleSettings(); return; }
+            toggleSettings();
+            runOfflineMessage(command);
+        });
+        parent.addView(button, params(-1, dp(40), 0, 4, 0, 0));
     }
 
     private void toggleSettings() {
@@ -202,18 +200,14 @@ public class MainActivity extends Activity {
         String question = messageInput.getText().toString().trim();
         if (question.isEmpty()) return;
         messageInput.setText("");
+        runOfflineMessage(question);
+    }
+
+    private void runOfflineMessage(String question) {
         addMessage(question, true);
-        String local = CommandExecutor.execute(this, question);
-        if (local != null) {
-            addMessage(local, false);
-            if (speaker != null) speaker.speak(local);
-        } else {
-            addMessage("دارم فکر می‌کنم…", false);
-            AiClient.ask(this, question, answer -> runOnUiThread(() -> {
-                replaceLastMessage(answer);
-                if (speaker != null) speaker.speak(answer);
-            }));
-        }
+        String answer = OfflineBrain.respond(this, question);
+        addMessage(answer, false);
+        if (speaker != null) speaker.speak(answer);
     }
 
     private void addMessage(String value, boolean mine) {
@@ -235,9 +229,9 @@ public class MainActivity extends Activity {
 
     private void refreshState() {
         assistantEnabled = prefs.getBoolean("assistant_enabled", false);
-        statusText.setText(assistantEnabled ? "رانی روشن است • آماده شنیدن" : "رانی خاموش است");
+        statusText.setText(assistantEnabled ? "حالت آفلاین روشن است • آماده شنیدن" : "حالت آفلاین آماده است • شنیدن خاموش");
         voiceButton.setText(assistantEnabled ? "■  خاموش کردن شنیدن" : "🎙  روشن کردن شنیدن");
-        micState.setText(assistantEnabled ? "برای شروع بگو «سلام رانی»" : "حالت شنیدن در پس‌زمینه خاموش است");
+        micState.setText(assistantEnabled ? "بدون اینترنت • برای شروع بگو «سلام رانی»" : "بدون اینترنت • حالت شنیدن در پس‌زمینه خاموش است");
     }
 
     private void toggleAssistant() {
@@ -268,21 +262,9 @@ public class MainActivity extends Activity {
     private void requestPermissionsIfNeeded() {
         java.util.ArrayList<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.CAMERA);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.POST_NOTIFICATIONS);
         if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
-    }
-
-    private void saveSettings() {
-        prefs.edit().putString("api_key", keyInput.getText().toString().trim())
-                .putString("api_endpoint", endpointInput.getText().toString().trim())
-                .putString("api_model", modelInput.getText().toString().trim()).apply();
-        addMessage("تنظیمات اتصال ذخیره شد.", false);
-    }
-
-    private void loadSettings() {
-        keyInput.setText(prefs.getString("api_key", ""));
-        endpointInput.setText(prefs.getString("api_endpoint", "https://api.openai.com/v1/chat/completions"));
-        modelInput.setText(prefs.getString("api_model", "gpt-4o-mini"));
     }
 
     private LinearLayout panel() {
