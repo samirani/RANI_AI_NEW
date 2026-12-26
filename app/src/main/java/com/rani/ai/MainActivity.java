@@ -140,11 +140,7 @@ public class MainActivity extends Activity {
         voiceButton = actionButton("🎙  روشن کردن شنیدن", Color.rgb(38, 166, 154), Color.WHITE);
         voiceButton.setOnClickListener(v -> toggleAssistant());
         controls.addView(voiceButton, new LinearLayout.LayoutParams(0, dp(46), 1));
-        Button stopVoice = actionButton("توقف صدا", Color.rgb(57, 68, 90), Color.WHITE);
-        stopVoice.setOnClickListener(v -> { if (speaker != null) speaker.stop(); });
-        LinearLayout.LayoutParams stopP = new LinearLayout.LayoutParams(dp(105), dp(46));
-        stopP.leftMargin = dp(8);
-        controls.addView(stopVoice, stopP);
+        controls.addView(voiceButton, new LinearLayout.LayoutParams(-1, dp(48)));
         composer.addView(controls);
         micState = text("فرمان بیدارباش: «سلام رانی»", 11, Color.rgb(150, 170, 195), false);
         micState.setPadding(0, dp(8), 0, 0);
