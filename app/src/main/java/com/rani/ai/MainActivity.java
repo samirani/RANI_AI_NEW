@@ -97,6 +97,7 @@ public class MainActivity extends Activity {
         statusRow.addView(statusText);
         statusCard.addView(statusRow);
         root.addView(statusCard, params(-1, -2, 0, 0, 0, 12));
+        buildSettings(root);
 
         TextView chatTitle = text("گفت‌وگو با رانی", 16, Color.WHITE, true);
         chatTitle.setPadding(dp(2), dp(2), 0, dp(8));
@@ -147,13 +148,6 @@ public class MainActivity extends Activity {
         micState.setPadding(0, dp(8), 0, 0);
         composer.addView(micState);
         root.addView(composer, params(-1, -2, 0, 0, 0, 8));
-
-        settingsPanel = new TextView(this);
-        settingsPanel.setVisibility(View.GONE);
-        settingsPanel.setTextColor(Color.WHITE);
-        settingsPanel.setTextSize(13);
-        root.addView(settingsPanel);
-        buildSettings(root);
 
         TextView footer = text("RANI AI  •  نسخه 2.0 آزمایشی", 10, Color.rgb(105, 125, 155), false);
         footer.setGravity(Gravity.CENTER);
