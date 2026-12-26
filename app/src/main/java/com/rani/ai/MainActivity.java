@@ -238,9 +238,11 @@ public class MainActivity extends Activity {
 
     private void refreshState() {
         assistantEnabled = prefs.getBoolean("assistant_enabled", false);
-        statusText.setText(assistantEnabled ? "حالت آفلاین روشن است • آماده شنیدن" : "حالت آفلاین آماده است • شنیدن خاموش");
-        voiceButton.setText(assistantEnabled ? "■  خاموش کردن شنیدن" : "🎙  روشن کردن شنیدن");
-        micState.setText(assistantEnabled ? "بدون اینترنت • برای شروع بگو «سلام رانی»" : "بدون اینترنت • حالت شنیدن در پس‌زمینه خاموش است");
+        statusText.setText(assistantEnabled ? "حالت آفلاین روشن است • آماده شنیدن" : "حالت آفلاین خاموش است • آماده فعال‌سازی");
+        voiceButton.setText(assistantEnabled ? "●  رانی روشن است  |  خاموش کردن" : "●  رانی خاموش است  |  روشن کردن");
+        voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 55, 65), 14));
+        voiceButton.setTextColor(Color.WHITE);
+        micState.setText(assistantEnabled ? "وضعیت: روشن • بدون اینترنت • بگو «سلام رانی»" : "وضعیت: خاموش • برای فعال‌سازی همین دکمه را بزن");
     }
 
     private void toggleAssistant() {
