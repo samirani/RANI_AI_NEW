@@ -59,8 +59,8 @@ public class DictionaryActivity extends Activity {
         if(!DictionaryManager.isDownloaded(this)){results.setText("ابتدا دیکشنری را دانلود کن. / Download the dictionary first.");return;}
         results.setText("در حال جست‌وجو...");
         new Thread(()->{List<String> found=DictionaryManager.search(this,q,reverse,40);runOnUiThread(()->{
-            if(found.isEmpty()){results.setText("معنی پیدا نشد. املای کلمه را بررسی کن.\\nNo entry found.");return;}
-            StringBuilder out=new StringBuilder();for(String item:found){String[] p=item.split("\\n",2);out.append("• ").append(p[0]).append("\\n").append(p.length>1?p[1]:"").append("\\n\\n");}results.setText(out.toString().trim());
+            if(found.isEmpty()){results.setText("معنی پیدا نشد. املای کلمه را بررسی کن.\nNo entry found.");return;}
+            StringBuilder out=new StringBuilder();for(String item:found){String[] p=item.split("\\n",2);out.append("• ").append(p[0]).append("\n").append(p.length>1?p[1]:"").append("\n\n");}results.setText(out.toString().trim());
         });},"RaniDictionarySearch").start();
     }
     private void refreshStatus() {
