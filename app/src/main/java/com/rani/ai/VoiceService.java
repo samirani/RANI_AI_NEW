@@ -4,7 +4,9 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
@@ -60,9 +62,22 @@ public class VoiceService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         boolean enrollmentAction = intent != null
                 && ACTION_START_SPEAKER_ENROLLMENT.equals(intent.getAction());
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            Log.w(TAG, "Microphone permission is missing; refusing to start voice foreground service.");
+            getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", false).apply();
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         if (enrollmentAction) pendingSpeakerEnrollment = true;
-        startForeground(NOTIFICATION_ID, createNotification(enrollmentAction
-                ? "درخواست ثبت مستقیم صدای صاحب رانی..." : "در حال آماده‌سازی رانی آفلاین..."));
+        try {
+            startForeground(NOTIFICATION_ID, createNotification(enrollmentAction
+                    ? "درخواست ثبت مستقیم صدای صاحب رانی..." : "در حال آماده‌سازی رانی آفلاین..."));
+        } catch (SecurityException e) {
+            Log.e(TAG, "Android rejected microphone foreground-service startup", e);
+            getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", false).apply();
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         acquireWakeLock();
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", true).apply();
         if (!serviceRunning) {
