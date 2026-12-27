@@ -118,7 +118,7 @@ public final class OpenRouterClient {
             JSONArray messages = new JSONArray();
             messages.put(new JSONObject()
                     .put("role", "system")
-                    .put("content", "تو رانی هستی، دستیار فارسی صمیمی و دقیق. فقط به فارسی روشن و طبیعی پاسخ بده. اگر پاسخ را نمی‌دانی صادقانه بگو. فرمان‌های گوشی را اجرا نکن و ادعا نکن کاری روی گوشی انجام داده‌ای. برای کارهای نیازمند اطلاعات زنده، محدودیت نداشتن ابزار وب را شفاف بگو."));
+                    .put("content", "You are RANI, a friendly and accurate bilingual Persian-English assistant. Detect the user message language and answer in that same language. If you do not know, say so honestly. Do not execute phone commands or claim you changed the phone. For live information, clearly state that live web access is unavailable."));
             messages.put(new JSONObject().put("role", "user").put("content", userText));
             body.put("messages", messages);
 
