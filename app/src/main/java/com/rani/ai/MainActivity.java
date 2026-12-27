@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         names.setPadding(dp(12), 0, 0, 0);
         TextView title = text("RANI AI", 21, Color.WHITE, true);
         names.addView(title);
-        TextView sub = text("دستیار فارسی ترکیبی • آفلاین + آنلاین", 12, Color.rgb(155, 180, 205), false);
+        TextView sub = text(isEnglishUi() ? "Bilingual assistant • Offline + Online" : "دستیار فارسی و انگلیسی • آفلاین + آنلاین", 12, Color.rgb(155, 180, 205), false);
         names.addView(sub);
         header.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
 
@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
         root.addView(statusCard, params(-1, -2, 0, 0, 0, 12));
         buildSettings(root);
 
-        TextView chatTitle = text("گفت‌وگو با رانی", 16, Color.WHITE, true);
+        TextView chatTitle = text(isEnglishUi() ? "Chat with RANI" : "گفت‌وگو با رانی", 16, Color.WHITE, true);
         chatTitle.setPadding(dp(2), dp(2), 0, dp(8));
         root.addView(chatTitle);
 
@@ -133,11 +133,11 @@ public class MainActivity extends Activity {
         messageInput.setTextSize(15);
         messageInput.setTextColor(Color.WHITE);
         messageInput.setHintTextColor(Color.rgb(135, 150, 175));
-        messageInput.setHint("پیامت رو برای رانی بنویس…");
+        messageInput.setHint(isEnglishUi() ? "Write a message to RANI…" : "پیامت رو برای رانی بنویس…");
         messageInput.setPadding(dp(12), dp(9), dp(12), dp(9));
         messageInput.setBackground(round(Color.rgb(37, 49, 72), 16));
         entryRow.addView(messageInput, new LinearLayout.LayoutParams(0, -2, 1));
-        Button send = actionButton("ارسال", TEAL, BG);
+        Button send = actionButton(isEnglishUi() ? "Send" : "ارسال", TEAL, BG);
         send.setOnClickListener(v -> sendTypedMessage());
         LinearLayout.LayoutParams sendP = new LinearLayout.LayoutParams(dp(72), dp(46));
         sendP.leftMargin = dp(7);
@@ -147,17 +147,17 @@ public class MainActivity extends Activity {
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         controls.setPadding(0, dp(9), 0, 0);
-        voiceButton = actionButton("🎙  روشن کردن شنیدن", Color.rgb(38, 166, 154), Color.WHITE);
+        voiceButton = actionButton(isEnglishUi() ? "🎙  Enable listening" : "🎙  روشن کردن شنیدن", Color.rgb(38, 166, 154), Color.WHITE);
         voiceButton.setOnClickListener(v -> toggleAssistant());
         controls.addView(voiceButton, new LinearLayout.LayoutParams(0, dp(46), 1));
-        speechButton = actionButton("🔊 صدای پاسخ", Color.rgb(38, 125, 95), Color.WHITE);
+        speechButton = actionButton(isEnglishUi() ? "🔊 Voice replies" : "🔊 صدای پاسخ", Color.rgb(38, 125, 95), Color.WHITE);
         speechButton.setOnClickListener(v -> toggleSpeech());
         LinearLayout.LayoutParams speechP = new LinearLayout.LayoutParams(dp(112), dp(46));
         speechP.leftMargin = dp(7);
         controls.addView(speechButton, speechP);
 
         composer.addView(controls);
-        micState = text("فرمان بیدارباش: «سلام رانی»", 11, Color.rgb(150, 170, 195), false);
+        micState = text(isEnglishUi() ? "Wake phrase: “Hello RANI”" : "فرمان بیدارباش: «سلام رانی»", 11, Color.rgb(150, 170, 195), false);
         micState.setPadding(0, dp(8), 0, 0);
         composer.addView(micState);
         root.addView(composer, params(-1, -2, 0, 0, 0, 8));
@@ -357,6 +357,23 @@ public class MainActivity extends Activity {
         });
         voiceSection.addView(clearVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
 
+        LinearLayout languageSection = new LinearLayout(this);
+        languageSection.setOrientation(LinearLayout.VERTICAL);
+        languageSection.addView(text("رابط کاربری فارسی و انگلیسی / App language", 14, Color.WHITE, true));
+        Button languageToggle = actionButton(isEnglishUi() ? "Switch to فارسی" : "Switch to English", Color.rgb(38, 125, 95), Color.WHITE);
+        languageToggle.setOnClickListener(v -> { prefs.edit().putBoolean("ui_english", !isEnglishUi()).apply(); recreate(); });
+        languageSection.addView(languageToggle, params(-1, dp(42), 0, 5, 0, 6));
+        addSettingsCategory(settings, "🌐  زبان برنامه / App language", "انتخاب زبان رابط کاربری", languageSection, false);
+
+        LinearLayout dictionarySection = new LinearLayout(this);
+        dictionarySection.setOrientation(LinearLayout.VERTICAL);
+        dictionarySection.addView(text("دیکشنری English ⇄ فارسی", 15, Color.WHITE, true));
+        dictionarySection.addView(text("دانلود جداگانه • ۱۶۴٬۵۲۴ مدخل • جست‌وجوی آفلاین در هر دو جهت", 12, Color.rgb(190,205,224), false));
+        Button openDictionary = actionButton("باز کردن تنظیمات و دیکشنری", Color.rgb(38, 125, 95), Color.WHITE);
+        openDictionary.setOnClickListener(v -> startActivity(new Intent(this, DictionaryActivity.class)));
+        dictionarySection.addView(openDictionary, params(-1, dp(42), 0, 6, 0, 4));
+        addSettingsCategory(settings, "📚  دیکشنری و ترجمه", "دانلود، توقف، ادامه، حذف و جست‌وجوی فارسی ↔ انگلیسی", dictionarySection, false);
+
         addSettingsCategory(settings, "🧠  تنظیمات آفلاین", "مدل گفتار و مغز محلی؛ بدون نیاز به کلید آنلاین", offlineSection, true);
         addSettingsCategory(settings, "🌐  تنظیمات آنلاین", "کلید هوشی، مدل، آزمایش اتصال و روشن/خاموش کردن مغز آنلاین", onlineSection, false);
         addSettingsCategory(settings, "🎙  امضای صدا", "ثبت، بررسی و پاک‌کردن صدای صاحب رانی", voiceSection, false);
@@ -521,14 +538,16 @@ public class MainActivity extends Activity {
         addMessage(answer, false);
     }
 
+    private boolean isEnglishUi() { return prefs != null && prefs.getBoolean("ui_english", false); }
+
     private void refreshState() {
         assistantEnabled = prefs.getBoolean("assistant_enabled", false);
         speechEnabled = prefs.getBoolean("speech_enabled", true);
-        statusText.setText(assistantEnabled ? "دستیار روشن است • آماده شنیدن" : "دستیار خاموش است • آماده فعال‌سازی");
-        voiceButton.setText(assistantEnabled ? "●  دستیار روشن • خاموش کردن" : "●  دستیار خاموش • روشن کردن");
+        statusText.setText(assistantEnabled ? (isEnglishUi() ? "Assistant is ON • Listening ready" : "دستیار روشن است • آماده شنیدن") : (isEnglishUi() ? "Assistant is OFF • Ready to enable" : "دستیار خاموش است • آماده فعال‌سازی"));
+        voiceButton.setText(assistantEnabled ? (isEnglishUi() ? "●  Assistant ON • Turn off" : "●  دستیار روشن • خاموش کردن") : (isEnglishUi() ? "●  Assistant OFF • Turn on" : "●  دستیار خاموش • روشن کردن"));
         voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         voiceButton.setTextColor(Color.WHITE);
-        speechButton.setText(speechEnabled ? "🔊 صدا روشن • قطع" : "🔇 صدا خاموش • وصل");
+        speechButton.setText(speechEnabled ? (isEnglishUi() ? "🔊 Voice ON • Mute" : "🔊 صدا روشن • قطع") : (isEnglishUi() ? "🔇 Voice OFF • Unmute" : "🔇 صدا خاموش • وصل"));
         speechButton.setBackground(round(speechEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         speechButton.setTextColor(Color.WHITE);
         micState.setText(assistantEnabled ? "دستیار فعال • بگو «سلام رانی»" : "دستیار غیرفعال • دکمه سبز/قرمز را بزن");
