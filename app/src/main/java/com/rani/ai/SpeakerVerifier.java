@@ -51,7 +51,14 @@ public final class SpeakerVerifier {
 
     public static synchronized void beginEnrollment(Context context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove("pending_sum").putInt(KEY_ENROLL_COUNT, 0).putBoolean("enroll_requested", true).apply();
+                .remove("pending_sum").putInt(KEY_ENROLL_COUNT, 0)
+                .putBoolean("enroll_requested", false).apply();
+    }
+
+    public static synchronized void cancelEnrollment(Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .remove("pending_sum").putInt(KEY_ENROLL_COUNT, 0)
+                .putBoolean("enroll_requested", false).apply();
     }
 
     public static boolean consumeEnrollmentRequest(Context context) {
