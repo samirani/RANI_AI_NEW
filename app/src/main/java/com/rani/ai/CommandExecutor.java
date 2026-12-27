@@ -26,7 +26,7 @@ public final class CommandExecutor {
     private CommandExecutor() {}
 
     public static String execute(Context context, String raw) {
-        String command = applyConversationContext(normalize(raw));
+        String command = applyConversationContext(SmartCommandEngine.normalize(raw));
         rememberCommandTarget(command);
         try {
             String deviceAction = DeviceActions.execute(context, command);
