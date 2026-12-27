@@ -17,9 +17,9 @@ import java.net.URL
 
 /**
  * Hybrid speech pipeline:
- * - Shenava-Rizeh v1.6 streaming INT8 for Persian transcription.
+ * - Nava Nano v1 Q8 streaming INT8 for Persian transcription.
  * - Existing Vosk speaker model remains local and supplies x-vectors.
- * - Vosk transcription remains the fallback until Shenava is downloaded.
+ * - Vosk transcription remains the fallback until Nava Nano is downloaded.
  */
 class HybridSpeechManager {
     private var speakerEngine: VoskManager? = null
@@ -48,7 +48,7 @@ class HybridSpeechManager {
                 val dir = modelDir(context)
                 val modelConfig = OnlineModelConfig(
                     transducer = OnlineTransducerModelConfig(
-                        encoder = File(dir, "streaming_encoder.int8.onnx").absolutePath,
+                        encoder = File(dir, "encoder.int8.onnx").absolutePath,
                         decoder = File(dir, "decoder.int8.onnx").absolutePath,
                         joiner = File(dir, "joiner.int8.onnx").absolutePath
                     ),
@@ -182,8 +182,8 @@ class HybridSpeechManager {
     }
 
     companion object {
-        private const val MODEL_REPO = "https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6-sherpa-onnx/resolve/main/"
-        private fun modelDir(context: Context) = File(context.filesDir, "shenava_rizeh_v1_6")
+        private const val MODEL_REPO = "https://huggingface.co/Nimruz/Nava-Nano-v1/resolve/main/q8/"
+        private fun modelDir(context: Context) = File(context.filesDir, "nava_nano_v1_q8")
 
         @JvmStatic
         fun isModelDownloaded(context: Context): Boolean {
@@ -200,7 +200,7 @@ class HybridSpeechManager {
                 val dir = modelDir(context)
                 if (!dir.exists()) dir.mkdirs()
                 val files = linkedMapOf(
-                    "streaming_encoder.int8.onnx" to "streaming/encoder.int8.onnx",
+                    "streaming_encoder.int8.onnx" to "encoder.int8.onnx",
                     "decoder.int8.onnx" to "decoder.int8.onnx",
                     "joiner.int8.onnx" to "joiner.int8.onnx",
                     "tokens.txt" to "tokens.txt"
@@ -250,7 +250,7 @@ class HybridSpeechManager {
                     }
                     if (!isModelDownloaded(context)) throw IllegalStateException("فایل‌های مدل کامل یا معتبر نیستند.")
                     listener.onProgress(100)
-                    listener.onComplete(true, "مدل شنوا ریزه v1.6 دانلود شد. برای فعال شدن آن، رانی را یک‌بار خاموش و روشن کن.")
+                    listener.onComplete(true, "مدل Nava Nano v1 Q8 دانلود شد. برای فعال شدن آن، رانی را یک‌بار خاموش و روشن کن.")
                 } catch (e: Exception) {
                     listener.onComplete(false, "دانلود مدل گفتار ناموفق بود: ${e.message ?: "خطای نامشخص"}")
                 }
