@@ -51,7 +51,11 @@ jobs:
           test -x "$ZIPALIGN"
 
           echo "=== APK signature ==="
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          SIGNATURE_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
+          echo "$SIGNATURE_OUTPUT"
+          grep -q 'Verified using v1 scheme (JAR signing): true' <<< "$SIGNATURE_OUTPUT"
+          grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$SIGNATURE_OUTPUT"
+          grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true' <<< "$SIGNATURE_OUTPUT"
 
           echo "=== APK package metadata ==="
           "$AAPT" dump badging "$APK" | head -n 12
@@ -84,4 +88,4 @@ jobs:
           TAG="v0.1.0-build${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" app/build/outputs/apk/debug/*.apk \
             --title "RANI AI ${TAG}" \
-            --notes "ARM64 Android APK. CI checks include signature, package metadata, native ABI inventory, ZIP alignment, and archive integrity. Installation on the Poco F3 still needs device-side confirmation."
+            --notes "ARM64 Android APK with explicit V1/V2/V3 signature compatibility checks. Installation on the Poco F3 still needs device-side confirmation."
