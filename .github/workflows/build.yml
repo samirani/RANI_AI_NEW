@@ -42,7 +42,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -n "$RANI_KEYSTORE_BASE64" || { echo "Missing GitHub Actions secret: RANI_KEYSTORE_BASE64"; exit 1; }
+          if [[ -z "$RANI_KEYSTORE_BASE64" ]]; then
+            echo "::warning::Persistent signing key is not configured. Building a test APK with the standard Android debug key; it may require uninstalling an older differently-signed RANI APK first."
+            exit 0
+          fi
           test -n "$RANI_KEYSTORE_PASSWORD" || { echo "Missing GitHub Actions secret: RANI_KEYSTORE_PASSWORD"; exit 1; }
           test -n "$RANI_KEY_ALIAS" || { echo "Missing GitHub Actions secret: RANI_KEY_ALIAS"; exit 1; }
           test -n "$RANI_KEY_PASSWORD" || { echo "Missing GitHub Actions secret: RANI_KEY_PASSWORD"; exit 1; }
