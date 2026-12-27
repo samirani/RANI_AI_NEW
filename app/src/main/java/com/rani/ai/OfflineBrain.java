@@ -115,7 +115,7 @@ public final class OfflineBrain {
                 if (result == null || CommandExecutor.isFailureResult(result)) return "نمی‌توانم.";
                 return "بفرما.";
             }
-            if ("unsupported".equals(kind) || "clarify".equals(kind)) return "نمی‌توانم.";
+            if ("unsupported".equals(kind) || "clarify".equals(kind)) return value;
             if ("reply".equals(kind)) return value;
         } catch (Exception ignored) { }
         return null;

@@ -8,6 +8,7 @@ on:
       - rani-v2-real-assistant
       - feature/speaker-verification-spike
       - fix/direct-voice-enrollment
+      - feature/shenava-rizeh-asr
   workflow_dispatch:
 
 permissions:

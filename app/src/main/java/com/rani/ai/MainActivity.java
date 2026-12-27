@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("rani_settings", MODE_PRIVATE);
         speaker = new RaniTTS(this);
         buildUi();
-        requestPermissionsIfNeeded();
+        // مجوزها فقط هنگام استفاده از قابلیت مربوط درخواست می‌شوند، نه در اولین اجرای برنامه.
         refreshState();
         if (prefs.getBoolean("first_chat", true)) {
             addMessage("سلام کاکو! من رانی‌ام ❤️\nنسخه آفلاین فعاله؛ بدون اینترنت می‌تونم فرمان‌های گوشی رو اجرا کنم، محاسبه کنم، ساعت و تاریخ و باتری رو بگم و باهات گپ بزنم. برای فرمان صوتی، شنیدن رو روشن کن و بگو «سلام رانی».", false);
@@ -338,8 +338,16 @@ public class MainActivity extends Activity {
 
     private void toggleAssistant() {
         if (!assistantEnabled && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissionsIfNeeded();
-            addMessage("برای شنیدن صدای تو باید اجازه میکروفون رو تأیید کنی.", false);
+            addMessage("برای شنیدن فرمان‌ها، رانی به میکروفون نیاز دارد. اجازه میکروفون را در پنجره اندروید تأیید کن؛ این دسترسی فقط برای شنیدن صدای فرمان‌هاست.", false);
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_PERMISSIONS);
+            return;
+        }
+        if (!assistantEnabled && Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !prefs.getBoolean("notification_permission_prompted", false)) {
+            prefs.edit().putBoolean("notification_permission_prompted", true).apply();
+            addMessage("برای اینکه اعلان دائمیِ روشن بودن میکروفون و وضعیت رانی را ببینی، اجازه اعلان‌ها را هم می‌پرسم. اگر نپذیری، می‌توانی دوباره دکمه شنیدن را بزنی؛ اندروید همچنان کنترل سرویس را در بخش فعال‌بودن برنامه‌ها نشان می‌دهد.", false);
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_PERMISSIONS);
             return;
         }
         Intent intent = new Intent(this, VoiceService.class);
@@ -349,8 +357,14 @@ public class MainActivity extends Activity {
                 assistantEnabled = true;
                 prefs.edit().putBoolean("assistant_enabled", true).apply();
                 addMessage("حالت شنیدن روشن شد. بگو «سلام رانی».", false);
+            } catch (SecurityException e) {
+                assistantEnabled = false;
+                prefs.edit().putBoolean("assistant_enabled", false).apply();
+                addMessage("اندروید اجازه شروع میکروفون در پس‌زمینه را نداد. رانی را از داخل همین صفحه دوباره روشن کن و مجوز میکروفون را بررسی کن.", false);
             } catch (Exception e) {
-                addMessage("سرویس صوتی شروع نشد. مجوز میکروفون و اعلان‌ها رو بررسی کن.", false);
+                assistantEnabled = false;
+                prefs.edit().putBoolean("assistant_enabled", false).apply();
+                addMessage("سرویس صوتی شروع نشد. مجوز میکروفون و اعلان‌های رانی را بررسی کن.", false);
             }
         } else {
             stopService(intent);
@@ -380,10 +394,10 @@ public class MainActivity extends Activity {
         }
     }
     private void requestPermissionsIfNeeded() {
-        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.POST_NOTIFICATIONS);
-        if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
+        // فقط میکروفون برای ثبت صدای صاحب رانی لازم است؛ اعلان‌ها جداگانه و هنگام روشن‌کردن شنیدن پرسیده می‌شوند.
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_PERMISSIONS);
+        }
     }
 
     private LinearLayout panel() {
