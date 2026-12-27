@@ -44,7 +44,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish APK to GitHub Releases
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/direct-voice-enrollment'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
