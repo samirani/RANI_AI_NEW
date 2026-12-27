@@ -14,6 +14,7 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -35,7 +36,8 @@ public class MainActivity extends Activity {
     private ScrollView chatScroll;
     private EditText messageInput;
     private TextView statusText, micState, settingsPanel;
-    private Button voiceButton, speechButton, modelButton, speechModelButton, enrollVoiceButton;
+    private Button voiceButton, speechButton, modelButton, speechModelButton, enrollVoiceButton, onlineToggleButton;
+    private EditText onlineApiKeyInput, onlineModelInput;
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
@@ -185,6 +187,79 @@ public class MainActivity extends Activity {
                 Color.rgb(38, 125, 95), Color.WHITE);
         modelButton.setOnClickListener(v -> downloadLanguageModel());
         settings.addView(modelButton, params(-1, dp(44), 0, 5, 0, 8));
+
+        settings.addView(text("مغز هوشمند آنلاین (اختیاری)", 16, Color.WHITE, true),
+                params(-1, -2, 0, 10, 0, 2));
+        TextView onlineNote = text("در صورت فعال بودن اینترنت و دسترسی سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. اگر سرویس در دسترس نباشد، رانی به مغز آفلاین برمی‌گردد. کلید با رمزگذاری Android Keystore روی گوشی ذخیره می‌شود.", 12, Color.rgb(190, 205, 224), false);
+        onlineNote.setPadding(0, dp(5), 0, dp(7));
+        settings.addView(onlineNote);
+        onlineApiKeyInput = new EditText(this);
+        onlineApiKeyInput.setSingleLine(true);
+        onlineApiKeyInput.setTextSize(13);
+        onlineApiKeyInput.setTextColor(Color.WHITE);
+        onlineApiKeyInput.setHintTextColor(Color.rgb(135, 150, 175));
+        onlineApiKeyInput.setHint(OpenRouterClient.hasApiKey(this)
+                ? "کلید قبلاً ذخیره شده؛ برای جایگزینی کلید جدید وارد کن"
+                : "کلید API از OpenRouter را اینجا وارد کن");
+        onlineApiKeyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        onlineApiKeyInput.setPadding(dp(12), dp(9), dp(12), dp(9));
+        onlineApiKeyInput.setBackground(round(Color.rgb(37, 49, 72), 12));
+        settings.addView(onlineApiKeyInput, params(-1, dp(46), 0, 3, 0, 7));
+
+        onlineModelInput = new EditText(this);
+        onlineModelInput.setSingleLine(true);
+        onlineModelInput.setTextSize(13);
+        onlineModelInput.setTextColor(Color.WHITE);
+        onlineModelInput.setHintTextColor(Color.rgb(135, 150, 175));
+        onlineModelInput.setHint("شناسه مدل؛ پیش‌فرض openrouter/free");
+        onlineModelInput.setText(OpenRouterClient.getModel(this));
+        onlineModelInput.setPadding(dp(12), dp(9), dp(12), dp(9));
+        onlineModelInput.setBackground(round(Color.rgb(37, 49, 72), 12));
+        settings.addView(onlineModelInput, params(-1, dp(44), 0, 2, 0, 7));
+
+        Button saveOnlineButton = actionButton("ذخیره تنظیمات مغز آنلاین", Color.rgb(38, 125, 95), Color.WHITE);
+        saveOnlineButton.setOnClickListener(v -> {
+            String newKey = onlineApiKeyInput.getText().toString().trim();
+            boolean keySaved = newKey.isEmpty() || OpenRouterClient.saveApiKey(this, newKey);
+            OpenRouterClient.setModel(this, onlineModelInput.getText().toString());
+            if (!keySaved) {
+                addMessage("ذخیره امن کلید ناموفق بود؛ کلید ذخیره نشد. دوباره تلاش کن.", false);
+            } else if (!OpenRouterClient.hasApiKey(this)) {
+                addMessage("شناسه مدل ذخیره شد؛ برای فعال‌کردن مغز آنلاین ابتدا کلید API را وارد کن.", false);
+            } else {
+                onlineApiKeyInput.setText("");
+                onlineApiKeyInput.setHint("کلید ذخیره شده؛ برای جایگزینی، کلید جدید وارد کن");
+                addMessage("تنظیمات مغز آنلاین ذخیره شد. کلید به‌صورت رمزگذاری‌شده روی گوشی نگهداری می‌شود.", false);
+            }
+            updateOnlineToggleLabel();
+        });
+        settings.addView(saveOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
+
+        onlineToggleButton = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
+        onlineToggleButton.setOnClickListener(v -> {
+            if (!OpenRouterClient.hasApiKey(this)) {
+                addMessage("اول کلید API را وارد و ذخیره کن؛ بدون کلید مغز آنلاین فعال نمی‌شود.", false);
+                return;
+            }
+            OpenRouterClient.setEnabled(this, !OpenRouterClient.isEnabled(this));
+            updateOnlineToggleLabel();
+            addMessage(OpenRouterClient.isEnabled(this)
+                    ? "مغز آنلاین روشن شد؛ در صورت قطع یا خطای سرویس، رانی به حالت آفلاین برمی‌گردد."
+                    : "مغز آنلاین خاموش شد؛ پاسخ‌گویی با موتور آفلاین ادامه دارد.", false);
+        });
+        settings.addView(onlineToggleButton, params(-1, dp(42), 0, 2, 0, 7));
+        Button clearOnlineKeyButton = actionButton("پاک کردن کلید آنلاین از گوشی", Color.rgb(145, 65, 65), Color.WHITE);
+        clearOnlineKeyButton.setOnClickListener(v -> {
+            OpenRouterClient.clearApiKey(this);
+            OpenRouterClient.setEnabled(this, false);
+            onlineApiKeyInput.setText("");
+            onlineApiKeyInput.setHint("کلید API از گوشی پاک شد؛ برای استفاده دوباره وارد کن");
+            updateOnlineToggleLabel();
+            addMessage("کلید آنلاین و داده رمزگذاری‌شده‌اش از حافظه برنامه پاک شد.", false);
+        });
+        settings.addView(clearOnlineKeyButton, params(-1, dp(40), 0, 2, 0, 7));
+        updateOnlineToggleLabel();
+
         TextView backgroundNote = text("برای شنیدن با صفحه خاموش، اجازه فعالیت بدون محدودیت باتری را فعال کن. در گوشی‌های شیائومی، شروع خودکار (Autostart) و محدودیت باتری رانی را هم در تنظیمات برنامه بررسی کن.", 12, Color.rgb(170, 190, 210), false);
         backgroundNote.setPadding(0, 0, 0, dp(8));
         settings.addView(backgroundNote);
@@ -216,6 +291,13 @@ public class MainActivity extends Activity {
         addOfflineButton(settings, "بستن", null);
         root.addView(settings, params(-1, -2, 0, 8, 0, 0));
         settings.setTag("settings");
+    }
+
+    private void updateOnlineToggleLabel() {
+        if (onlineToggleButton == null) return;
+        boolean enabled = OpenRouterClient.isEnabled(this);
+        onlineToggleButton.setText(enabled ? "مغز آنلاین روشن است • خاموش کردن" : "مغز آنلاین خاموش است • روشن کردن");
+        onlineToggleButton.setBackground(round(enabled ? Color.rgb(25, 155, 92) : Color.rgb(145, 65, 65), 14));
     }
 
     private void startVoiceEnrollment() {
