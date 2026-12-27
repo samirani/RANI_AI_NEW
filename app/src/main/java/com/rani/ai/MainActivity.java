@@ -314,7 +314,7 @@ public class MainActivity extends Activity {
         addOfflineButton(settings, "ساعت", "ساعت چنده؟");
         addOfflineButton(settings, "تست محاسبه", "۱۲ ضربدر ۸");
         addOfflineButton(settings, "بستن", null);
-        root.addView(settingsScroll, params(-1, 0, 0, 8, 0, 0));
+        root.addView(settingsScroll, params(-1, dp(280), 0, 8, 0, 0));
         settingsScroll.setTag("settings");
     }
 
