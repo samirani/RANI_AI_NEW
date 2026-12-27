@@ -259,3 +259,21 @@ Requirements:
 - User-facing documentation must make clear what RANI can do now versus what is planned; never advertise unimplemented actions as current capabilities.
 
 Next diagnostic question for the user: determine whether the generic refusal also occurs for ordinary knowledge/conversation questions (e.g. «چرا آسمان آبیه؟») or mainly for device-control requests. This helps isolate the AI response path from the action execution path.
+
+
+## 12. Online API activation failure — code inspection finding (2026-12-27)
+
+Current source inspection confirms the online settings UI and active online request path are specifically wired to Hooshi:
+- OpenRouterClient posts to the fixed endpoint https://api.hooshi.ai/v1/chat/completions.
+- The UI labels the expected key as hk- and defaults to model gemini/gemini-3.6-flash.
+- OpenRouterClient.saveApiKey() stores an encrypted key in rani_settings using Android Keystore; online enablement is a separate preference (online_brain_enabled).
+- The active OfflineBrain.respond() calls OpenRouterClient.respond(), which returns null when online mode is disabled or no encrypted key is found.
+- A separate legacy AiClient implementation exists and uses different preference keys (api_key, api_endpoint, api_model) and a different default endpoint/model. Do not assume settings entered in the current Hooshi UI configure this legacy client, or vice versa.
+- The current online UI permits toggling online mode after key presence is detected; it does not require a successful connection test first. Thus key saved and provider connection verified are different states.
+- The actual failure cause remains unknown until the user supplies the exact non-secret error text shown by آزمایش اتصال هوشی. Never request or expose the API key itself.
+
+Next step:
+1. Ask user to run آزمایش اتصال هوشی and share only the exact error text or a screenshot with the key field hidden.
+2. Identify whether the supplied key is genuinely a Hooshi hk- key and whether the model ID is valid for that account.
+3. Diagnose HTTP status / network / TLS / provider response before changing code.
+4. Then unify or clearly separate provider configuration; do not silently leave two confusing API configuration systems.
