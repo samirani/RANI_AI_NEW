@@ -20,6 +20,8 @@ import java.util.regex.Pattern;
 
 public final class CommandExecutor {
     private static boolean torchOn = false;
+    // Last device target lets short follow-ups such as "خاموش" keep their context.
+    private static String lastToggleTarget = null;
     private CommandExecutor() {}
 
     public static String execute(Context context, String raw) {
@@ -100,14 +102,29 @@ public final class CommandExecutor {
                 open(context, new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); return "تنظیمات حافظه رو باز کردم.";
             }
 
-            if (has(command, "چراغ قوه رو روشن کن", "چراغ قوه را روشن کن", "فلش رو روشن کن", "فلش را روشن کن")) {
+            // Flashlight understands natural variants and contextual one-word follow-ups.
+            boolean namesTorch = has(command, "چراغ قوه", "چراغ", "فلش", "فلاش", "نور پشت گوشی", "چراغ گوشی");
+            boolean asksOn = has(command, "روشن کن", "روشنش کن", "روشن", "بزن روشن");
+            boolean asksOff = has(command, "خاموش کن", "خاموشش کن", "خاموش", "بزن خاموش");
+            if (namesTorch && asksOn) {
+                lastToggleTarget = "torch";
                 return setTorch(context, true);
             }
-            if (has(command, "چراغ قوه رو خاموش کن", "چراغ قوه را خاموش کن", "فلش رو خاموش کن", "فلش را خاموش کن")) {
+            if (namesTorch && asksOff) {
+                lastToggleTarget = "torch";
                 return setTorch(context, false);
             }
-            if (has(command, "چراغ قوه", "فلش گوشی")) {
+            if (namesTorch && !asksOn && !asksOff) {
+                lastToggleTarget = "torch";
                 return setTorch(context, !torchOn);
+            }
+            if (lastToggleTarget != null && (command.equals("روشن") || command.equals("روشن کن")
+                    || command.equals("خاموش") || command.equals("خاموش کن")
+                    || command.equals("روشنش کن") || command.equals("خاموشش کن"))) {
+                if ("torch".equals(lastToggleTarget)) {
+                    boolean enabled = command.startsWith("روشن");
+                    return setTorch(context, enabled);
+                }
             }
 
             if (has(command, "صدای گوشی رو زیاد کن", "صدا رو زیاد کن", "ولوم زیاد", "صدا را زیاد کن", "صدای رسانه رو زیاد کن")) {
