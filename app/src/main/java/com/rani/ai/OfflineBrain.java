@@ -24,7 +24,7 @@ public final class OfflineBrain {
         if (command.isEmpty()) return "نمی‌توانم.";
 
         String action = CommandExecutor.execute(context, raw);
-        if (action != null) return CommandExecutor.isFailureResult(action) ? "نمی‌توانم." : "بفرما.";
+        if (action != null) return action;
 
         String math = calculate(command);
         if (math != null) return math;
@@ -117,10 +117,10 @@ public final class OfflineBrain {
             if (value.isEmpty()) return null;
             if ("command".equals(kind)) {
                 String result = CommandExecutor.execute(context, value);
-                if (result == null || CommandExecutor.isFailureResult(result)) return "نمی‌توانم.";
-                return "بفرما.";
+                if (result == null) return "این فرمان را نتونستم به عملیات قابل اجرا تبدیل کنم.";
+                return result;
             }
-            if ("unsupported".equals(kind) || "clarify".equals(kind)) return "نمی‌توانم.";
+            if ("unsupported".equals(kind) || "clarify".equals(kind)) return value;
             if ("reply".equals(kind)) return value;
         } catch (Exception ignored) { }
         return null;
