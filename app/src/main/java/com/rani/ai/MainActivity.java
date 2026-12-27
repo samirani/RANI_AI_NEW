@@ -415,22 +415,10 @@ public class MainActivity extends Activity {
     }
 
     private void startVoiceEnrollment() {
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            addMessage("برای ثبت صدای تو، اجازه میکروفون لازم است. اجازه را تأیید کن و دوباره دکمه ثبت صدا را بزن.", false);
-            requestPermissionsIfNeeded();
-            return;
-        }
-        Intent intent = new Intent(this, VoiceService.class);
-        intent.setAction(VoiceService.ACTION_START_SPEAKER_ENROLLMENT);
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent);
-            else startService(intent);
-            assistantEnabled = true;
-            prefs.edit().putBoolean("assistant_enabled", true).apply();
-            refreshState();
-            addMessage("درخواست ثبت مستقیم صدا ارسال شد. لازم نیست اول «سلام رانی» بگویی؛ بعد از پیام رانی، جمله اول را بگو.", false);
+            startActivity(new Intent(this, VoiceEnrollmentActivity.class));
         } catch (Exception e) {
-            addMessage("شروع ثبت صدا ناموفق بود. اجازه میکروفون و اعلان‌های رانی را بررسی کن.", false);
+            addMessage("باز کردن صفحه امضای صوتی ممکن نشد.", false);
         }
     }
 
