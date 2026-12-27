@@ -6,7 +6,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Local Vosk x-vector enrollment and comparison.
+ * Local Sherpa-ONNX speaker-embedding enrollment and comparison.
  * This is a similarity gate, not liveness detection; recorded/replayed voices
  * may still pass and thresholds need device/user calibration.
  */
@@ -15,7 +15,8 @@ public final class SpeakerVerifier {
     private static final String KEY_VECTOR = "owner_xvector";
     private static final String KEY_ENROLL_COUNT = "enroll_count";
     private static final int REQUIRED_SAMPLES = 3;
-    private static final double MIN_COSINE = 0.78;
+    // Initial CAM++ threshold; calibrate with clean and noisy samples on the target phone.
+    private static final double MIN_COSINE = 0.50;
     private SpeakerVerifier() {}
 
     public static float[] extractVector(String resultJson) {
