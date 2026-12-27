@@ -145,6 +145,15 @@ public class VoskManager {
         } catch (Exception e) { return ""; }
     }
 
+    // Flush the current utterance after a pause so short Persian phrases
+    // are not lost when Vosk has not emitted an automatic final result.
+    public synchronized String finishAudio() {
+        try {
+            if (recognizer == null) return "";
+            return recognizer.getFinalResult();
+        } catch (Exception e) { return ""; }
+    }
+
     public boolean isSpeakerReady() { return speakerReady; }
 
     public synchronized void resetRecognizer() {
