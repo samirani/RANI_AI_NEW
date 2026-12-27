@@ -88,6 +88,11 @@ public final class OfflineBrain {
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
 
+        // Prefer the optional online brain for open-ended questions. If it is disabled,
+        // unavailable, or fails, continue to the existing on-device Qwen engine.
+        String onlineAnswer = OpenRouterClient.respond(context, raw);
+        if (onlineAnswer != null && !onlineAnswer.trim().isEmpty()) return onlineAnswer.trim();
+
         String aiDecision = LocalLanguageEngine.respond(context, raw);
         if (aiDecision != null && !aiDecision.isEmpty()) {
             String parsed = handleAiDecision(context, aiDecision);
