@@ -561,6 +561,12 @@ public class MainActivity extends Activity {
             case "ذخیره تنظیمات مغز آنلاین": return "Save online AI settings";
             case "آزمایش اتصال هوشی": return "Test AI connection";
             case "مدیریت دسترسی‌های گوشی": return "Manage phone permissions";
+            case "دیکشنری English ⇄ فارسی": return "English ⇄ Persian dictionary";
+            case "دانلود جداگانه • ۱۶۴٬۵۲۴ مدخل • جست‌وجوی آفلاین در هر دو جهت": return "Separate download • 164,524 entries • offline search both ways";
+            case "باز کردن تنظیمات و دیکشنری": return "Open dictionary settings";
+            case "📚  دیکشنری و ترجمه": return "📚 Dictionary and translation";
+            case "دانلود، توقف، ادامه و جست‌وجوی فارسی ↔ انگلیسی": return "Download, pause, resume and search Persian ↔ English";
+            case "🌐  زبان برنامه / App language": return "🌐 App language";
             case "فعال‌سازی فعالیت پس‌زمینه": return "Enable background operation";
             case "فعال‌سازی کنترل صفحه و دکمه‌ها": return "Enable screen and button control";
             case "مدیریت همه مجوزها و لغو دسترسی‌ها": return "Manage and revoke permissions";
