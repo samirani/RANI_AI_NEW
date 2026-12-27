@@ -32,6 +32,13 @@ public class VoiceService extends Service {
     private volatile boolean speechDetectedDuringCommand = false;
     private volatile boolean speakerEnrollmentMode = false;
     private long lastNotificationUpdate = 0;
+    private final Runnable unrecognizedSpeechTimeout = () -> {
+        if (serviceRunning && wakeWordDetected && listeningForCommand && !commandHandled && speechDetectedDuringCommand) {
+            commandHandled = true;
+            speechDetectedDuringCommand = false;
+            handleUnrecognizedSpeech();
+        }
+    };
 
     @Override public void onCreate() {
         super.onCreate();
@@ -97,8 +104,16 @@ public class VoiceService extends Service {
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
         return audioRecorder.start((data, length) -> {
             if (!serviceRunning || voskManager == null) return;
-            if (wakeWordDetected && listeningForCommand && !commandHandled && hasSpeechEnergy(data, length)) {
-                speechDetectedDuringCommand = true;
+            if (wakeWordDetected && listeningForCommand && !commandHandled) {
+                if (hasSpeechEnergy(data, length)) {
+                    speechDetectedDuringCommand = true;
+                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+                } else if (speechDetectedDuringCommand) {
+                    // Vosk emits partial results while the user is still speaking.
+                    // Wait for a pause before reporting an unrecognized utterance.
+                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+                    mainHandler.postDelayed(unrecognizedSpeechTimeout, 1400);
+                }
             }
             String result = voskManager.processAudio(data, length);
             if (result == null || result.isEmpty()) return;
@@ -122,11 +137,8 @@ public class VoiceService extends Service {
                 if (!finalText.isEmpty()) {
                     commandHandled = true;
                     speechDetectedDuringCommand = false;
+                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
                     mainHandler.post(() -> handleCommand(finalText, result));
-                } else if (speechDetectedDuringCommand) {
-                    commandHandled = true;
-                    speechDetectedDuringCommand = false;
-                    mainHandler.post(this::handleUnrecognizedSpeech);
                 }
             }
         });
