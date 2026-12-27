@@ -33,6 +33,7 @@ public class VoiceService extends Service {
     private volatile boolean speechDetectedDuringCommand = false;
     private volatile boolean speakerEnrollmentMode = false;
     private volatile boolean pendingSpeakerEnrollment = false;
+    private volatile boolean modelsLoaded = false;
     private long lastNotificationUpdate = 0;
     private final Runnable unrecognizedSpeechTimeout = () -> {
         if (serviceRunning && wakeWordDetected && listeningForCommand && !commandHandled && speechDetectedDuringCommand) {
@@ -71,6 +72,7 @@ public class VoiceService extends Service {
                         stopSelf();
                         return;
                     }
+                    modelsLoaded = true;
                     audioRecorder = new AudioRecorder();
                     if (!startRecorder()) {
                         updateNotification("میکروفون فعال نشد؛ مجوز را بررسی کن");
@@ -157,7 +159,7 @@ public class VoiceService extends Service {
 
     private void startSpeakerEnrollment() {
         if (!serviceRunning || !pendingSpeakerEnrollment) return;
-        if (voskManager == null) {
+        if (!modelsLoaded || voskManager == null) {
             updateNotification("در حال آماده‌سازی مدل تشخیص گوینده برای ثبت صدا...");
             return;
         }
@@ -370,6 +372,7 @@ public class VoiceService extends Service {
 
     @Override public void onDestroy() {
         serviceRunning = false;
+        modelsLoaded = false;
         wakeWordDetected = false;
         listeningForCommand = false;
         pendingSpeakerEnrollment = false;
