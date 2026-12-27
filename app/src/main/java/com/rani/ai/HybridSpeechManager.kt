@@ -53,7 +53,7 @@ class HybridSpeechManager {
                         joiner = File(dir, "joiner.int8.onnx").absolutePath
                     ),
                     tokens = File(dir, "tokens.txt").absolutePath,
-                    numThreads = 2,
+                    numThreads = 3,
                     provider = "cpu",
                     modelType = "zipformer2"
                 )
@@ -61,7 +61,7 @@ class HybridSpeechManager {
                     featConfig = FeatureConfig(sampleRate = 16000, featureDim = 80, dither = 0.0f),
                     modelConfig = modelConfig,
                     enableEndpoint = true,
-                    decodingMethod = "greedy_search",
+                    decodingMethod = "modified_beam_search",
                     maxActivePaths = 4
                 )
                 recognizer = OnlineRecognizer(config = config)
@@ -95,7 +95,16 @@ class HybridSpeechManager {
                 i++
                 p += 2
             }
-            val floats = FloatArray(samples.size) { samples[it] / 32768.0f }
+            var energy = 0.0
+            for (sample in samples) {
+                val value = sample / 32768.0
+                energy += value * value
+            }
+            val rms = if (samples.isNotEmpty()) kotlin.math.sqrt(energy / samples.size).toFloat() else 0.0f
+            val gain = if (rms > 0.004f) (0.105f / rms).coerceIn(0.75f, 3.0f) else 1.0f
+            val floats = FloatArray(samples.size) {
+                (samples[it] / 32768.0f * gain).coerceIn(-0.98f, 0.98f)
+            }
             activeStream.acceptWaveform(floats, 16000)
             while (activeRecognizer.isReady(activeStream)) activeRecognizer.decode(activeStream)
             val text = activeRecognizer.getResult(activeStream).text.trim()
