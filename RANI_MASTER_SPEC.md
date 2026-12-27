@@ -277,3 +277,34 @@ Next step:
 2. Identify whether the supplied key is genuinely a Hooshi hk- key and whether the model ID is valid for that account.
 3. Diagnose HTTP status / network / TLS / provider response before changing code.
 4. Then unify or clearly separate provider configuration; do not silently leave two confusing API configuration systems.
+
+## 13. User speaking turn-taking and voice sample consent (2026-12-27)
+
+### Conversation turn-taking — required behavior
+- RANI must not interrupt the user or prematurely treat a pause, a short phrase, or an intermediate message as the end of the user's complete thought.
+- Provide a user-controlled speaking/listening turn in which the user can continue speaking naturally and send multiple consecutive speech segments/messages as one continuous statement.
+- While the user is in the middle of that turn, keep collecting/recognizing the speech and do not generate the substantive assistant reply yet.
+- End the user's turn only when the user explicitly signals completion (the agreed Persian phrase is «تموم شد») or uses a clearly presented end-of-turn control. Do not infer completion solely from a brief silence unless the user has explicitly selected an automatic silence timeout.
+- After the end-of-turn signal, combine the segments in their original order, process the complete statement as one user turn, and then provide one coherent response.
+- Show the ongoing/partial recognized text in the app conversation UI, consistent with the live-transcript requirements in section 2.2. Do not put the transcript in the system notification.
+- The user must be able to cancel, correct, or discard the captured turn before submission. Clearly indicate when RANI is listening and when it is waiting for the user to finish.
+- This behavior must be implemented and tested in RANI AI on the Xiaomi POCO F3; it is not enough for the chat assistant to promise this behavior in conversation.
+
+### Voice sample / speaker signature — consent and definition required
+- The user has also expressed that their voice should be heard/captured as a voice «امضا». The exact intended meaning is **not yet defined**: it may mean a temporary voice sample for speaker recognition, a reusable voice profile, or simply retaining the current spoken turn until the user finishes.
+- Do not silently record continuously, create a speaker/voiceprint profile, or retain raw audio for future use.
+- Before implementing any persistent voice sample or speaker-recognition feature, explain in Persian exactly what audio is captured, whether raw audio or only derived speaker features are stored, where it is stored, how it is used, and how the user can disable and delete/reset it.
+- Obtain the user's explicit, informed consent before creating or retaining a reusable voice sample/profile. Consent to ordinary microphone use or speech recognition is not consent to persistent voiceprint storage.
+- Prefer temporary in-memory buffering for the current speaking turn and discard raw audio after transcription/processing unless the user separately approves a clearly described retention feature.
+- Provide separate controls for microphone/listening, end-of-turn, and any optional voice-profile feature. Never make voice-profile enrollment mandatory for ordinary RANI use.
+
+### Acceptance tests
+- Speak a thought across several pauses and consecutive segments; RANI must wait until «تموم شد» or the end-turn control is used.
+- Verify that no premature assistant response is produced during the user's turn.
+- Verify that all segments are combined in the correct order and result in one user message and one assistant response.
+- Verify that the user can cancel/discard the turn and that no unwanted persistent audio is retained.
+- Test on POCO F3 / Android 13, including screen-off/background constraints where supported, and document any platform limitation.
+- Persistent speaker recognition or voice-profile storage remains **Not authorized / not specified** until the user clarifies the intended «امضا» behavior and explicitly consents.
+
+Status: turn-taking requirement **Requested**; voice-profile meaning **Needs clarification**; persistent voice retention **Not authorized**.
+
