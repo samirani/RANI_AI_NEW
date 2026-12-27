@@ -175,27 +175,38 @@ public class MainActivity extends Activity {
         settingsScroll.setFillViewport(true);
         settingsScroll.setVisibility(View.GONE);
         LinearLayout settings = panel();
+        settings.setOrientation(LinearLayout.VERTICAL);
         settingsScroll.addView(settings);
-        settings.addView(text("موتور آفلاین رانی", 16, Color.WHITE, true));
+
+        LinearLayout offlineSection = new LinearLayout(this);
+        offlineSection.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout onlineSection = new LinearLayout(this);
+        onlineSection.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout voiceSection = new LinearLayout(this);
+        voiceSection.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout phoneSection = new LinearLayout(this);
+        phoneSection.setOrientation(LinearLayout.VERTICAL);
+
+        offlineSection.addView(text("موتور آفلاین رانی", 16, Color.WHITE, true));
         TextView note = text("تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.", 13, Color.rgb(190, 205, 224), false);
         note.setPadding(0, dp(7), 0, dp(10));
-        settings.addView(note);
+        offlineSection.addView(note);
         speechModelButton = actionButton(
                 HybridSpeechManager.isModelDownloaded(this) ? "مدل گفتار شنوا ریزه آماده است" : "دانلود مدل گفتار فارسی شنوا ریزه • حدود ۷۰ مگابایت",
                 Color.rgb(38, 166, 154), Color.WHITE);
         speechModelButton.setOnClickListener(v -> downloadSpeechModel());
-        settings.addView(speechModelButton, params(-1, dp(44), 0, 5, 0, 8));
+        offlineSection.addView(speechModelButton, params(-1, dp(44), 0, 5, 0, 8));
         modelButton = actionButton(
                 LocalLanguageEngine.isModelDownloaded(this) ? "موتور هوشمند دانلود شده" : "دانلود مغز هوشمند آفلاین • حدود ۳۲۹ مگابایت",
                 Color.rgb(38, 125, 95), Color.WHITE);
         modelButton.setOnClickListener(v -> downloadLanguageModel());
-        settings.addView(modelButton, params(-1, dp(44), 0, 5, 0, 8));
+        offlineSection.addView(modelButton, params(-1, dp(44), 0, 5, 0, 8));
 
-        settings.addView(text("مغز هوشمند آنلاین (اختیاری)", 16, Color.WHITE, true),
+        onlineSection.addView(text("مغز هوشمند آنلاین (اختیاری)", 16, Color.WHITE, true),
                 params(-1, -2, 0, 10, 0, 2));
         TextView onlineNote = text("در صورت فعال بودن اینترنت و دسترسی سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. اگر سرویس در دسترس نباشد، رانی به مغز آفلاین برمی‌گردد. کلید با رمزگذاری Android Keystore روی گوشی ذخیره می‌شود.", 12, Color.rgb(190, 205, 224), false);
         onlineNote.setPadding(0, dp(5), 0, dp(7));
-        settings.addView(onlineNote);
+        onlineSection.addView(onlineNote);
         onlineApiKeyInput = new EditText(this);
         onlineApiKeyInput.setSingleLine(true);
         onlineApiKeyInput.setTextSize(13);
@@ -207,7 +218,7 @@ public class MainActivity extends Activity {
         onlineApiKeyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         onlineApiKeyInput.setPadding(dp(12), dp(9), dp(12), dp(9));
         onlineApiKeyInput.setBackground(round(Color.rgb(37, 49, 72), 12));
-        settings.addView(onlineApiKeyInput, params(-1, dp(46), 0, 3, 0, 7));
+        onlineSection.addView(onlineApiKeyInput, params(-1, dp(46), 0, 3, 0, 7));
 
         onlineModelInput = new EditText(this);
         onlineModelInput.setSingleLine(true);
@@ -218,7 +229,7 @@ public class MainActivity extends Activity {
         onlineModelInput.setText(OpenRouterClient.getModel(this));
         onlineModelInput.setPadding(dp(12), dp(9), dp(12), dp(9));
         onlineModelInput.setBackground(round(Color.rgb(37, 49, 72), 12));
-        settings.addView(onlineModelInput, params(-1, dp(44), 0, 2, 0, 7));
+        onlineSection.addView(onlineModelInput, params(-1, dp(44), 0, 2, 0, 7));
 
         Button saveOnlineButton = actionButton("ذخیره تنظیمات مغز آنلاین", Color.rgb(38, 125, 95), Color.WHITE);
         saveOnlineButton.setOnClickListener(v -> {
@@ -236,7 +247,7 @@ public class MainActivity extends Activity {
             }
             updateOnlineToggleLabel();
         });
-        settings.addView(saveOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
+        onlineSection.addView(saveOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
 
         Button testOnlineButton = actionButton("آزمایش اتصال هوشی", Color.rgb(38, 166, 154), Color.WHITE);
         testOnlineButton.setOnClickListener(v -> {
@@ -258,7 +269,7 @@ public class MainActivity extends Activity {
                 });
             }, "RaniHooshiConnectionTest").start();
         });
-        settings.addView(testOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
+        onlineSection.addView(testOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
 
         onlineToggleButton = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
         onlineToggleButton.setOnClickListener(v -> {
@@ -272,7 +283,7 @@ public class MainActivity extends Activity {
                     ? "مغز آنلاین روشن شد؛ در صورت قطع یا خطای سرویس، رانی به حالت آفلاین برمی‌گردد."
                     : "مغز آنلاین خاموش شد؛ پاسخ‌گویی با موتور آفلاین ادامه دارد.", false);
         });
-        settings.addView(onlineToggleButton, params(-1, dp(42), 0, 2, 0, 7));
+        onlineSection.addView(onlineToggleButton, params(-1, dp(42), 0, 2, 0, 7));
         Button clearOnlineKeyButton = actionButton("پاک کردن کلید آنلاین از گوشی", Color.rgb(145, 65, 65), Color.WHITE);
         clearOnlineKeyButton.setOnClickListener(v -> {
             OpenRouterClient.clearApiKey(this);
@@ -282,50 +293,50 @@ public class MainActivity extends Activity {
             updateOnlineToggleLabel();
             addMessage("کلید آنلاین و داده رمزگذاری‌شده‌اش از حافظه برنامه پاک شد.", false);
         });
-        settings.addView(clearOnlineKeyButton, params(-1, dp(40), 0, 2, 0, 7));
+        onlineSection.addView(clearOnlineKeyButton, params(-1, dp(40), 0, 2, 0, 7));
         updateOnlineToggleLabel();
 
         TextView backgroundNote = text("برای شنیدن با صفحه خاموش، اجازه فعالیت بدون محدودیت باتری را فعال کن. در گوشی‌های شیائومی، شروع خودکار (Autostart) و محدودیت باتری رانی را هم در تنظیمات برنامه بررسی کن.", 12, Color.rgb(170, 190, 210), false);
         backgroundNote.setPadding(0, 0, 0, dp(8));
-        settings.addView(backgroundNote);
+        phoneSection.addView(backgroundNote);
         Button backgroundButton = actionButton("فعال‌سازی فعالیت پس‌زمینه", Color.rgb(38, 166, 154), Color.WHITE);
         backgroundButton.setOnClickListener(v -> requestBackgroundPermission());
-        settings.addView(backgroundButton, params(-1, dp(42), 0, 3, 0, 7));
+        phoneSection.addView(backgroundButton, params(-1, dp(42), 0, 3, 0, 7));
         Button accessibilityButton = actionButton("فعال‌سازی کنترل صفحه و دکمه‌ها", Color.rgb(38, 125, 95), Color.WHITE);
         accessibilityButton.setOnClickListener(v -> {
             addMessage("تنظیمات دسترس‌پذیری باز می‌شود. سرویس RANI AI را خودت فعال کن تا بتواند متن و دکمه‌های صفحه را برای اجرای فرمان مشخص‌شده پیدا کند.", false);
             try { startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
             catch (Exception e) { addMessage("تنظیمات دسترس‌پذیری باز نشد؛ از تنظیمات گوشی وارد دسترس‌پذیری شو.", false); }
         });
-        settings.addView(accessibilityButton, params(-1, dp(42), 0, 3, 0, 7));
-        settings.addView(text("مدیریت دسترسی‌های گوشی", 17, Color.WHITE, true), params(-1, -2, 0, 12, 0, 4));
+        phoneSection.addView(accessibilityButton, params(-1, dp(42), 0, 3, 0, 7));
+        phoneSection.addView(text("مدیریت دسترسی‌های گوشی", 17, Color.WHITE, true), params(-1, -2, 0, 12, 0, 4));
         TextView accessNote = text("هر دسترسی فقط با انتخاب تو درخواست می‌شود. بعضی کنترل‌ها مثل GPS و وای‌فای به محدودیت اندروید وابسته‌اند. برای لغو هر مجوز از تنظیمات برنامه استفاده کن.", 12, Color.rgb(190,205,224), false);
         accessNote.setPadding(0, dp(4), 0, dp(8));
-        settings.addView(accessNote);
-        addPermissionButton(settings, "مخاطبین • خواندن و ویرایش", new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS});
-        addPermissionButton(settings, "تماس • شماره‌گیری و وضعیت تماس", new String[]{Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE});
-        addPermissionButton(settings, "پیامک • خواندن و ارسال", new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS});
-        addPermissionButton(settings, "مکان • تقریبی و دقیق", new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
-        addPermissionButton(settings, "دوربین", new String[]{Manifest.permission.CAMERA});
+        phoneSection.addView(accessNote);
+        addPermissionButton(phoneSection, "مخاطبین • خواندن و ویرایش", new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS});
+        addPermissionButton(phoneSection, "تماس • شماره‌گیری و وضعیت تماس", new String[]{Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE});
+        addPermissionButton(phoneSection, "پیامک • خواندن و ارسال", new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS});
+        addPermissionButton(phoneSection, "مکان • تقریبی و دقیق", new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
+        addPermissionButton(phoneSection, "دوربین", new String[]{Manifest.permission.CAMERA});
         if (Build.VERSION.SDK_INT >= 33) {
-            addPermissionButton(settings, "عکس، ویدئو و صوت", new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO});
+            addPermissionButton(phoneSection, "عکس، ویدئو و صوت", new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO});
         } else {
-            addPermissionButton(settings, "رسانه و حافظه", new String[]{Manifest.permission.READ_EXTERNAL_STORAGE});
+            addPermissionButton(phoneSection, "رسانه و حافظه", new String[]{Manifest.permission.READ_EXTERNAL_STORAGE});
         }
-        addPermissionButton(settings, "تقویم • خواندن و ویرایش", new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR});
-        if (Build.VERSION.SDK_INT >= 31) addPermissionButton(settings, "بلوتوث و دستگاه‌های نزدیک", new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN});
+        addPermissionButton(phoneSection, "تقویم • خواندن و ویرایش", new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR});
+        if (Build.VERSION.SDK_INT >= 31) addPermissionButton(phoneSection, "بلوتوث و دستگاه‌های نزدیک", new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN});
         Button appSettingsButton = actionButton("مدیریت همه مجوزها و لغو دسترسی‌ها", Color.rgb(145, 65, 65), Color.WHITE);
         appSettingsButton.setOnClickListener(v -> {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
             catch (Exception e) { addMessage("تنظیمات برنامه باز نشد؛ از تنظیمات گوشی وارد برنامه‌ها و RANI AI شو.", false); }
         });
-        settings.addView(appSettingsButton, params(-1, dp(42), 0, 4, 0, 7));
+        phoneSection.addView(appSettingsButton, params(-1, dp(42), 0, 4, 0, 7));
         Button notificationAccessButton = actionButton("دسترسی خواندن اعلان‌ها (اختیاری)", Color.rgb(38, 125, 95), Color.WHITE);
         notificationAccessButton.setOnClickListener(v -> {
             try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
             catch (Exception e) { addMessage("تنظیمات دسترسی اعلان‌ها باز نشد.", false); }
         });
-        settings.addView(notificationAccessButton, params(-1, dp(42), 0, 4, 0, 7));
+        phoneSection.addView(notificationAccessButton, params(-1, dp(42), 0, 4, 0, 7));
         Button overlayButton = actionButton("اجازه نمایش روی برنامه‌های دیگر", Color.rgb(38, 125, 95), Color.WHITE);
         overlayButton.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= 23) {
@@ -333,18 +344,23 @@ public class MainActivity extends Activity {
                 catch (Exception e) { addMessage("تنظیمات نمایش روی برنامه‌ها باز نشد.", false); }
             }
         });
-        settings.addView(overlayButton, params(-1, dp(42), 0, 4, 0, 7));
+        phoneSection.addView(overlayButton, params(-1, dp(42), 0, 4, 0, 7));
         enrollVoiceButton = actionButton(
                 SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده",
                 Color.rgb(38, 125, 95), Color.WHITE);
         enrollVoiceButton.setOnClickListener(v -> startVoiceEnrollment());
-        settings.addView(enrollVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
+        voiceSection.addView(enrollVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
         Button clearVoiceButton = actionButton("پاک کردن نمونه صدای ثبت‌شده", Color.rgb(145, 65, 65), Color.WHITE);
         clearVoiceButton.setOnClickListener(v -> {
             SpeakerVerifier.clear(this);
             addMessage("نمونه صدای ثبت‌شده از حافظه محلی گوشی پاک شد.", false);
         });
-        settings.addView(clearVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
+        voiceSection.addView(clearVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
+
+        addSettingsCategory(settings, "🧠  تنظیمات آفلاین", "مدل گفتار و مغز محلی؛ بدون نیاز به کلید آنلاین", offlineSection, true);
+        addSettingsCategory(settings, "🌐  تنظیمات آنلاین", "کلید هوشی، مدل، آزمایش اتصال و روشن/خاموش کردن مغز آنلاین", onlineSection, false);
+        addSettingsCategory(settings, "🎙  امضای صدا", "ثبت، بررسی و پاک‌کردن صدای صاحب رانی", voiceSection, false);
+        addSettingsCategory(settings, "📱  دسترسی‌ها و کنترل گوشی", "مجوزها و قابلیت‌های اتصال به امکانات اندروید", phoneSection, false);
         addOfflineButton(settings, "راهنمای قابلیت‌ها", "راهنما");
         addOfflineButton(settings, "درصد باتری", "باتری گوشی چند درصد شارژ دارد؟");
         addOfflineButton(settings, "ساعت", "ساعت چنده؟");
@@ -352,6 +368,26 @@ public class MainActivity extends Activity {
         addOfflineButton(settings, "بستن", null);
         root.addView(settingsScroll, params(-1, dp(280), 0, 8, 0, 0));
         settingsScroll.setTag("settings");
+    }
+
+    private void addSettingsCategory(LinearLayout parent, String title, String subtitle,
+                                     LinearLayout content, boolean expandedInitially) {
+        LinearLayout card = panel();
+        card.setOrientation(LinearLayout.VERTICAL);
+        TextView heading = text(title, 15, Color.WHITE, true);
+        heading.setPadding(dp(2), dp(3), dp(2), dp(3));
+        TextView detail = text(subtitle, 11, Color.rgb(165, 185, 210), false);
+        detail.setPadding(dp(2), 0, dp(2), dp(7));
+        card.addView(heading);
+        card.addView(detail);
+        card.addView(content);
+        content.setVisibility(expandedInitially ? View.VISIBLE : View.GONE);
+        heading.setOnClickListener(v -> {
+            boolean show = content.getVisibility() != View.VISIBLE;
+            content.setVisibility(show ? View.VISIBLE : View.GONE);
+        });
+        detail.setOnClickListener(v -> heading.performClick());
+        parent.addView(card, params(-1, -2, 0, 0, 0, 8));
     }
 
     private void updateOnlineToggleLabel() {
