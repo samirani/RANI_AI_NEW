@@ -42,10 +42,11 @@ public final class OpenRouterClient {
             cipher.init(Cipher.ENCRYPT_MODE, key);
             byte[] encrypted = cipher.doFinal(apiKey.trim().getBytes(StandardCharsets.UTF_8));
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            return prefs.edit()
+            prefs.edit()
                     .putString("openrouter_key_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
                     .putString("openrouter_key_cipher", Base64.encodeToString(encrypted, Base64.NO_WRAP))
-                    .applyAndReturnTrue();
+                    .apply();
+            return true;
         } catch (Exception e) {
             return false;
         }
