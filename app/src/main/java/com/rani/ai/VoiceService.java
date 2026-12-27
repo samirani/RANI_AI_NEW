@@ -145,7 +145,12 @@ public class VoiceService extends Service {
                 }
             } else if (listeningForCommand && !commandHandled) {
                 String finalText = extractFinalText(result);
-                if (!finalText.isEmpty()) {
+                // During owner enrollment, Vosk may produce a valid speaker vector
+                // even when its Persian transcript is empty. Do not discard that
+                // audio: enrollment needs the x-vector, not recognized words.
+                boolean enrollmentVectorReady = speakerEnrollmentMode
+                        && SpeakerVerifier.extractVector(result) != null;
+                if (!finalText.isEmpty() || enrollmentVectorReady) {
                     commandHandled = true;
                     speechDetectedDuringCommand = false;
                     mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
