@@ -32,3 +32,16 @@ RaniTTS is intentionally unchanged. This migration replaces Vosk speech recognit
 ## Build policy
 
 Do not run GitHub Actions or create an APK until the user explicitly says: «برنامه‌شو بساز».
+
+
+## Dedicated owner voice enrollment screen
+
+- A dedicated `VoiceEnrollmentActivity` displays the three fixed Persian enrollment phrases in order.
+- It shows enrollment progress and service status, and supports starting again, canceling, and clearing the locally stored voice profile.
+- The foreground voice service broadcasts progress after each accepted speaker embedding and reports retry/failure/completion states to the screen.
+- Canceling removes only the in-progress enrollment samples; a previously saved owner profile remains intact.
+- The three samples are averaged and normalized before the final speaker profile is stored locally.
+- Sherpa-ONNX must produce a valid, finite, non-zero speaker embedding (at least 32 dimensions); samples without a usable embedding are rejected and the same phrase is requested again.
+- Raw microphone audio is not written to a file by this enrollment screen.
+
+No APK build or GitHub Actions build workflow is enabled until the user explicitly asks to build the app.
