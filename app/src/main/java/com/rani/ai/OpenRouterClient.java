@@ -31,6 +31,7 @@ public final class OpenRouterClient {
     private static final String KEY_ALIAS = "RANI_HOOSHI_AES";
     private static final String API_URL = "https://api.hooshi.ai/v1/chat/completions";
     private static final String DEFAULT_MODEL = "gemini/gemini-3.6-flash";
+    private static volatile String lastError = null;
 
     private OpenRouterClient() {}
 
@@ -91,6 +92,20 @@ public final class OpenRouterClient {
 
     public static String respond(Context context, String userText) {
         if (userText == null || userText.trim().isEmpty() || !isEnabled(context) || !hasApiKey(context)) return null;
+        return request(context, userText);
+    }
+
+    public static String testConnection(Context context) {
+        if (!hasApiKey(context)) {
+            lastError = "کلید API ذخیره نشده است.";
+            return null;
+        }
+        return request(context, "فقط بنویس: اتصال رانی موفق است.");
+    }
+
+    public static String getLastError() { return lastError; }
+
+    private static String request(Context context, String userText) {
         HttpURLConnection connection = null;
         try {
             String apiKey = readApiKey(context);
@@ -126,7 +141,11 @@ public final class OpenRouterClient {
             InputStream stream = status >= 200 && status < 300
                     ? connection.getInputStream() : connection.getErrorStream();
             String response = readAll(stream);
-            if (status < 200 || status >= 300) return null;
+            if (status < 200 || status >= 300) {
+                lastError = "خطای HTTP " + status + ": " + response;
+                if (lastError.length() > 700) lastError = lastError.substring(0, 700);
+                return null;
+            }
 
             JSONObject json = new JSONObject(response);
             JSONArray choices = json.optJSONArray("choices");
@@ -134,8 +153,11 @@ public final class OpenRouterClient {
             JSONObject message = choices.getJSONObject(0).optJSONObject("message");
             if (message == null) return null;
             String answer = message.optString("content", "").trim();
-            return answer.isEmpty() ? null : answer;
+            if (answer.isEmpty()) { lastError = "پاسخ سرور خالی بود یا قالب پاسخ قابل‌خواندن نبود."; return null; }
+            lastError = null;
+            return answer;
         } catch (Exception e) {
+            lastError = e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage());
             return null;
         } finally {
             if (connection != null) connection.disconnect();
