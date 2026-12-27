@@ -11,16 +11,19 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.speech.tts.TextToSpeech;
 import java.util.List;
 import java.util.Locale;
 
 public class DictionaryActivity extends Activity {
     private static final int BG=Color.rgb(10,16,31), PANEL=Color.rgb(23,33,55), TEAL=Color.rgb(31,205,190);
     private EditText queryInput; private TextView status, results; private ProgressBar progress;
-    private Button downloadButton, pauseButton, directionButton; private boolean reverse=false;
+    private Button downloadButton, pauseButton, directionButton; private boolean reverse=false; private TextToSpeech tts; private boolean ttsReady=false;
 
     @Override protected void onCreate(Bundle state) {
-        super.onCreate(state); reverse=getPreferences(MODE_PRIVATE).getBoolean("reverse",false); buildUi(); refreshStatus();
+        super.onCreate(state); reverse=getPreferences(MODE_PRIVATE).getBoolean("reverse",false);
+        tts = new TextToSpeech(this, statusCode -> { if (statusCode == TextToSpeech.SUCCESS) { ttsReady = true; setTtsLanguage(); } });
+        buildUi(); refreshStatus();
     }
     private void buildUi() {
         LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(16),dp(14),dp(16),dp(14)); root.setBackgroundColor(BG);
@@ -38,7 +41,8 @@ public class DictionaryActivity extends Activity {
         directionButton=button("",0xff2b4261,Color.WHITE); directionButton.setOnClickListener(v->{reverse=!reverse;getPreferences(MODE_PRIVATE).edit().putBoolean("reverse",reverse).apply();updateDirection();}); searchCard.addView(directionButton,params(-1,dp(42),0,8,0,7));
         queryInput=new EditText(this); queryInput.setSingleLine(true); queryInput.setTextSize(16); queryInput.setTextColor(Color.WHITE); queryInput.setHintTextColor(0xff9aaac0);
         queryInput.setHint("کلمه یا عبارت را وارد کن"); queryInput.setPadding(dp(12),dp(8),dp(12),dp(8)); queryInput.setBackground(round(0xff25334c,12)); searchCard.addView(queryInput,params(-1,dp(48),0,2,0,7));
-        Button search=button("جست‌وجو / Search",TEAL,BG); search.setOnClickListener(v->search()); searchCard.addView(search,params(-1,dp(44),0,2,0,8)); root.addView(searchCard,params(-1,-2,0,0,0,12));
+        Button search=button("جست‌وجو / Search",TEAL,BG); search.setOnClickListener(v->search()); searchCard.addView(search,params(-1,dp(44),0,2,0,5));
+        Button speak=button("پخش تلفظ / Speak",0xff2b4261,Color.WHITE); speak.setOnClickListener(v->speakQuery()); searchCard.addView(speak,params(-1,dp(40),0,2,0,8)); root.addView(searchCard,params(-1,-2,0,0,0,12));
         ScrollView scroll=new ScrollView(this); results=text("برای جست‌وجو، دیکشنری را دانلود کن.",15,Color.WHITE,false); results.setPadding(dp(14),dp(14),dp(14),dp(14)); results.setBackground(round(PANEL,14)); scroll.addView(results); root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         Button back=button("بازگشت",0xff2b4261,Color.WHITE); back.setOnClickListener(v->finish()); root.addView(back,params(-1,dp(42),0,10,0,0));
         setContentView(root); updateDirection();
@@ -46,6 +50,12 @@ public class DictionaryActivity extends Activity {
     private void updateDirection() {
         directionButton.setText(reverse?"فارسی به انگلیسی  ⇄  Persian → English":"انگلیسی به فارسی  ⇄  English → Persian");
         queryInput.setHint(reverse?"کلمه یا عبارت فارسی را وارد کن":"Enter an English word or phrase");
+    }
+    private void setTtsLanguage() { if (tts == null || !ttsReady) return; try { tts.setLanguage(reverse ? new Locale("fa","IR") : Locale.ENGLISH); } catch (Exception ignored) { } }
+    private void speakQuery() {
+        String value=queryInput.getText().toString().trim(); if(value.isEmpty()) return;
+        if(tts==null || !ttsReady) { status.setText("موتور گفتار گوشی هنوز آماده نیست."); return; }
+        setTtsLanguage(); tts.speak(value,TextToSpeech.QUEUE_FLUSH,null,"RANI_DICT_TTS");
     }
     private void beginDownload() {
         downloadButton.setEnabled(false); pauseButton.setEnabled(true); status.setText("در حال دانلود... در صورت توقف می‌توانی ادامه بدهی.");
@@ -69,6 +79,7 @@ public class DictionaryActivity extends Activity {
         downloadButton.setText(ready?"دیکشنری نصب شده است":(bytes>0?"ادامه دانلود دیکشنری":"دانلود دیکشنری • حدود ۱۸ مگابایت"));
         progress.setProgress(ready?100:(int)Math.min(99,bytes*100L/17899907L));pauseButton.setEnabled(!ready&&bytes>0);
     }
+    @Override protected void onDestroy(){ if(tts!=null){tts.stop();tts.shutdown();tts=null;} super.onDestroy(); }
     private String mb(long n){return String.format(Locale.US,"%.1f",n/1048576.0);}
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
     private LinearLayout.LayoutParams params(int w,int h,int l,int t,int r,int b){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);p.setMargins(dp(l),dp(t),dp(r),dp(b));return p;}
