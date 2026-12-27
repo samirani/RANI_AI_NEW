@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
         names.setPadding(dp(12), 0, 0, 0);
         TextView title = text("RANI AI", 21, Color.WHITE, true);
         names.addView(title);
-        TextView sub = text("دستیار فارسی کاملاً آفلاین", 12, Color.rgb(155, 180, 205), false);
+        TextView sub = text("دستیار فارسی ترکیبی • آفلاین + آنلاین", 12, Color.rgb(155, 180, 205), false);
         names.addView(sub);
         header.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
 
@@ -200,7 +200,7 @@ public class MainActivity extends Activity {
         onlineApiKeyInput.setHintTextColor(Color.rgb(135, 150, 175));
         onlineApiKeyInput.setHint(OpenRouterClient.hasApiKey(this)
                 ? "کلید قبلاً ذخیره شده؛ برای جایگزینی کلید جدید وارد کن"
-                : "کلید API از OpenRouter را اینجا وارد کن");
+                : "کلید API هوشی (hk-) را اینجا وارد کن");
         onlineApiKeyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         onlineApiKeyInput.setPadding(dp(12), dp(9), dp(12), dp(9));
         onlineApiKeyInput.setBackground(round(Color.rgb(37, 49, 72), 12));
@@ -211,7 +211,7 @@ public class MainActivity extends Activity {
         onlineModelInput.setTextSize(13);
         onlineModelInput.setTextColor(Color.WHITE);
         onlineModelInput.setHintTextColor(Color.rgb(135, 150, 175));
-        onlineModelInput.setHint("شناسه مدل؛ پیش‌فرض openrouter/free");
+        onlineModelInput.setHint("شناسه مدل هوشی؛ پیش‌فرض gemini/gemini-3.6-flash");
         onlineModelInput.setText(OpenRouterClient.getModel(this));
         onlineModelInput.setPadding(dp(12), dp(9), dp(12), dp(9));
         onlineModelInput.setBackground(round(Color.rgb(37, 49, 72), 12));
