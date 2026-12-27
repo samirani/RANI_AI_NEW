@@ -22,6 +22,12 @@ public final class DeviceActions {
     public static String execute(Context context, String raw) {
         String s = IntentNormalizer.normalize(raw);
         try {
+            if (has(s, "اعلان های اخیر", "اعلان های گوشی", "اعلان ها چی اومده", "پیام های اعلان", "نوتیفیکیشن های اخیر")) {
+                String notifications = RaniNotificationListener.getRecent(context);
+                return notifications == null || notifications.isEmpty()
+                        ? "اعلان تازه‌ای ذخیره نشده. اول دسترسی اعلان‌ها رو از تنظیمات رانی فعال کن."
+                        : notifications;
+            }
             if (has(s, "دسترسی پذیری", "کنترل صفحه", "فعال سازی کنترل گوشی", "تنظیمات دسترس پذیری")) {
                 open(context, new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
                 return "تنظیمات دسترس‌پذیری باز شد؛ سرویس RANI AI را فقط اگر می‌خواهی خودت فعال کن.";
