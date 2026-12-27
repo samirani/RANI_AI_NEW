@@ -36,6 +36,20 @@ jobs:
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
 
+      - name: Verify APK signature and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          echo "APK size:"
+          stat -c '%s bytes' "$APK"
+          echo "APK archive integrity:"
+          unzip -t "$APK" | tail -n 2
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -51,4 +65,4 @@ jobs:
           TAG="v0.1.0-build${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" app/build/outputs/apk/debug/*.apk \
             --title "RANI AI ${TAG}" \
-            --notes "Automated Android APK build from commit ${GITHUB_SHA}. Build must still be tested on the target Poco F3 device."
+            --notes "Automated Android APK build. Signature verification and ZIP integrity checks passed in CI; target-device installation still requires confirmation."
