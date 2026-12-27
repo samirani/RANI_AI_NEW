@@ -22,6 +22,11 @@ public class VoiceService extends Service {
             "من صاحب این گوشی هستم و اجازه می‌دم رانی صدای من رو تشخیص بده."
     };
     public static final String ACTION_START_SPEAKER_ENROLLMENT = "com.rani.ai.action.START_SPEAKER_ENROLLMENT";
+    public static final String ACTION_CANCEL_SPEAKER_ENROLLMENT = "com.rani.ai.action.CANCEL_SPEAKER_ENROLLMENT";
+    public static final String ACTION_ENROLLMENT_UPDATE = "com.rani.ai.action.ENROLLMENT_UPDATE";
+    public static final String EXTRA_ENROLLMENT_COUNT = "enrollment_count";
+    public static final String EXTRA_ENROLLMENT_STATUS = "enrollment_status";
+    public static final String EXTRA_ENROLLMENT_DONE = "enrollment_done";
     private static final String CHANNEL_ID = "rani_voice_channel";
     private static final int NOTIFICATION_ID = 101;
 
@@ -64,6 +69,12 @@ public class VoiceService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        boolean cancelEnrollmentAction = intent != null
+                && ACTION_CANCEL_SPEAKER_ENROLLMENT.equals(intent.getAction());
+        if (cancelEnrollmentAction) {
+            cancelSpeakerEnrollment();
+            return START_STICKY;
+        }
         boolean enrollmentAction = intent != null
                 && ACTION_START_SPEAKER_ENROLLMENT.equals(intent.getAction());
         if (enrollmentAction) pendingSpeakerEnrollment = true;
@@ -169,6 +180,27 @@ public class VoiceService extends Service {
         return started;
     }
 
+    private void broadcastEnrollment(String status, int count, boolean done) {
+        Intent update = new Intent(ACTION_ENROLLMENT_UPDATE);
+        update.setPackage(getPackageName());
+        update.putExtra(EXTRA_ENROLLMENT_STATUS, status);
+        update.putExtra(EXTRA_ENROLLMENT_COUNT, count);
+        update.putExtra(EXTRA_ENROLLMENT_DONE, done);
+        sendBroadcast(update);
+    }
+
+    private void cancelSpeakerEnrollment() {
+        pendingSpeakerEnrollment = false;
+        speakerEnrollmentMode = false;
+        listeningForCommand = false;
+        commandHandled = false;
+        stopRecorder();
+        SpeakerVerifier.cancelEnrollment(this);
+        if (speechManager != null) speechManager.resetRecognizer();
+        broadcastEnrollment("ثبت صدا لغو شد. نمونه قبلی، در صورت وجود، حفظ شد.", 0, true);
+        if (serviceRunning) beginCommandListening();
+    }
+
     private void startSpeakerEnrollment() {
         if (!serviceRunning || !pendingSpeakerEnrollment) return;
         if (!modelsLoaded || speechManager == null) {
@@ -179,6 +211,7 @@ public class VoiceService extends Service {
             pendingSpeakerEnrollment = false;
             SpeakerVerifier.cancelEnrollment(this);
             updateNotification("مدل تشخیص گوینده آماده نیست؛ دانلود یا بارگذاری آن ناموفق بود");
+            broadcastEnrollment("مدل تشخیص گوینده آماده نیست. ابتدا مدل گفتار را دانلود کن.", 0, true);
             raniTTS.speak("مدل تشخیص صدای گوینده آماده نیست. اتصال اینترنت و فضای خالی گوشی را بررسی کن و دوباره تلاش کن.");
             return;
         }
@@ -192,6 +225,7 @@ public class VoiceService extends Service {
         speechDetectedDuringCommand = false;
         if (speechManager != null) speechManager.resetRecognizer();
         updateNotification("ثبت صدای صاحب رانی آماده شروع است؛ جمله اول را بخوان");
+        broadcastEnrollment("برای شروع، جمله اول را واضح و با صدای معمولی بخوان.", 0, false);
         raniTTS.speak("ثبت صدای تو شروع شد. سه جمله روی صفحه و با صدای رانی بهت گفته می‌شه. جمله اول رو واضح و طبیعی بخون: " + ENROLLMENT_SENTENCES[0], () ->
                 mainHandler.post(() -> {
                     if (!serviceRunning || !speakerEnrollmentMode) return;
@@ -200,10 +234,12 @@ public class VoiceService extends Service {
                     commandHandled = false;
                     speechDetectedDuringCommand = false;
                     updateNotification("جمله ۱ از ۳: " + ENROLLMENT_SENTENCES[0]);
+                    broadcastEnrollment("در حال ضبط جمله ۱ از ۳", 0, false);
                     if (!startRecorder()) {
                         listeningForCommand = false;
                         updateNotification("میکروفون برای ثبت صدا فعال نشد؛ اجازه میکروفون را بررسی کن");
                         speakerEnrollmentMode = false;
+                        broadcastEnrollment("میکروفون فعال نشد؛ اجازه میکروفون را بررسی کن.", 0, true);
                     }
                 }));
     }
@@ -247,6 +283,7 @@ public class VoiceService extends Service {
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
         if (speakerEnrollmentMode) {
+            broadcastEnrollment("صدای کافی یا واضح دریافت نشد؛ همین جمله را دوباره بخوان.", SpeakerVerifier.enrollmentCount(this), false);
             respondAndResume("این جمله واضح ثبت نشد. دوباره همین جمله رو بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount(this)));
         } else {
             respondAndResume("متوجه نشدم؛ یک بار دیگر بگو.");
@@ -272,11 +309,14 @@ public class VoiceService extends Service {
         if (speakerEnrollmentMode) {
             int count = SpeakerVerifier.addEnrollmentSample(this, speakerVector);
             if (count < 0) {
+                broadcastEnrollment("نمونه صدا کیفیت کافی نداشت؛ لطفاً همین جمله را دوباره بخوان.", SpeakerVerifier.enrollmentCount(this), false);
                 respondAndResume("صدای کافی ثبت نشد. یک بار دیگه همین جمله رو واضح و با صدای طبیعی بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount(this)));
             } else if (count >= 3) {
                 speakerEnrollmentMode = false;
+                broadcastEnrollment("امضای صوتی با موفقیت ذخیره شد.", 3, true);
                 respondAndResume("صدای صاحب رانی ثبت شد. از این به بعد فرمان‌ها با اثرانگشت صوتی مقایسه می‌شوند.");
             } else {
+                broadcastEnrollment("جمله " + count + " از ۳ ثبت شد؛ برای جمله بعدی آماده شو.", count, false);
                 respondAndResume("جمله " + count + " از ۳ ثبت شد. حالا جمله بعدی رو بخون: " + enrollmentSentence(count));
             }
             return;
