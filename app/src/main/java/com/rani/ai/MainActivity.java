@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
         note.setPadding(0, dp(7), 0, dp(10));
         offlineSection.addView(note);
         speechModelButton = actionButton(
-                HybridSpeechManager.isModelDownloaded(this) ? "مدل گفتار شنوا ریزه آماده است" : "دانلود مدل گفتار فارسی شنوا ریزه • حدود ۷۰ مگابایت",
+                HybridSpeechManager.isModelDownloaded(this) ? "مدل گفتار شنوا ریزه آماده است" : "دانلود مدل گفتار فارسی شنوا ریزه • حدود ۱۰۰ مگابایت",
                 Color.rgb(38, 166, 154), Color.WHITE);
         speechModelButton.setOnClickListener(v -> downloadSpeechModel());
         offlineSection.addView(speechModelButton, params(-1, dp(44), 0, 5, 0, 8));
@@ -441,7 +441,7 @@ public class MainActivity extends Activity {
         }
         speechModelButton.setEnabled(false);
         speechModelButton.setText("در حال دانلود مدل گفتار...");
-        addMessage("دانلود مدل شنوا ریزه حدود ۷۰ مگابایت است. بهتره با وای‌فای انجامش بدی. فایل‌ها فقط روی گوشی ذخیره می‌شوند.", false);
+        addMessage("دانلود مدل شنوا ریزه حدود ۱۰۰ مگابایت است. بهتره با وای‌فای انجامش بدی. فایل‌ها فقط روی گوشی ذخیره می‌شوند.", false);
         HybridSpeechManager.downloadModel(this, new HybridSpeechManager.DownloadListener() {
             @Override public void onProgress(int percent) {
                 runOnUiThread(() -> speechModelButton.setText("دانلود مدل گفتار: " + percent + "%"));
