@@ -205,3 +205,40 @@ For every new request, record:
 
 ---
 **Standing rule:** This file is the canonical requirements record. The current repository code and device tests determine implementation truth. Both must be checked before every development decision.
+
+
+## 10. User feedback: current assistant feels limited (2026-12-27)
+
+The user reports that the installed app feels very weak and in practice only performs a small number of simple commands (examples: flashlight on/off, opening Messages or WhatsApp). This is a product-level gap, not an acceptable final result.
+
+### Required product direction
+- RANI must not be merely a collection of hard-coded phrase matches or an app launcher.
+- The user should be able to speak naturally in Persian, describe goals in their own words, ask general questions, ask follow-up questions, and request multi-step help.
+- RANI must interpret intent and select from a broad, extensible set of safe phone capabilities, rather than requiring exact prewritten command phrases.
+- The AI reasoning layer and the phone-action layer must be connected through a structured, validated tool/action interface. The language model must not directly execute arbitrary code or bypass Android permission boundaries.
+- Expand supported phone tasks incrementally (settings, volume, alarms/timers, contacts, calls/messages with confirmation, notifications, app navigation, accessibility-assisted UI interaction where permitted, calendar, files, and other feasible Android APIs).
+- For actions that Android cannot perform silently or that are sensitive/destructive, explain the limitation and ask for confirmation or guide the user through the system UI.
+- When a task is not supported, RANI should explain what is missing and offer a useful next step; it must not simply answer «نمی‌توانم» without context.
+- Preserve all existing wake-word, live in-app transcript, separate assistant reply, separate service and speech controls, explicit permission, and POCO F3 requirements.
+
+### Repository audit observations on 2026-12-27 (code inspection only; not device verification)
+- The repository contains `OfflineBrain.java`, `LocalLanguageEngine.kt`, `OpenRouterClient.java`, `SmartCommandEngine.java`, `CommandExecutor.java`, `DeviceActions.java`, and `RaniAccessibilityService.java`. Their presence does not prove that the full assistant experience works.
+- `OfflineBrain.respond()` routes commands first through `CommandExecutor.execute()`, then through a small set of deterministic conversational/knowledge responses, then to `OpenRouterClient.respond()`, then to `LocalLanguageEngine.respond()`.
+- The online brain is optional and requires both a saved API key and the `online_brain_enabled` setting. If it is not configured/enabled or the request fails, RANI falls back to the local language model.
+- The local language model is separately downloadable (the UI describes it as approximately 329 MB). If it is not downloaded/loaded and no online brain is available, open-ended requests reach the generic failure response.
+- The deterministic command engine normalizes colloquial phrases, while `CommandExecutor` and `DeviceActions` implement a finite set of device operations. This architecture explains why the user can experience the app as a small set of fixed commands even though several AI-related classes exist.
+- `VoiceService.handleCommand()` currently calls `OfflineBrain.respond()`; therefore the voice path depends on the above routing and configuration.
+- Exact current device configuration (whether online key is configured/enabled, local model downloaded, permissions granted, and which actions work on POCO F3) is **Unknown / must be checked with the user or device tests**. Do not assume these are configured.
+
+### Mandatory next engineering task
+Perform a focused audit and redesign plan before adding more isolated phrases:
+1. Trace the full request path from microphone final transcript through `VoiceService`, `OfflineBrain`, online/local model selection, structured decision parsing, and action execution.
+2. Verify whether the user's current installation has the local language model downloaded and whether the online brain is configured/enabled; explain the actual state in plain Persian.
+3. Identify why natural-language requests fail, including model prompt/output schema, network/API availability, model loading, routing order, and action registry coverage.
+4. Design a robust intent/tool architecture: model returns typed structured intents/actions; validate arguments and permissions; request confirmation when needed; execute through a safe action registry; return truthful execution results to the model for user-facing completion.
+5. Keep general conversation separate from device-action execution. Never interpret a plain conversational answer as an executable action.
+6. Build a capability matrix with each action marked Requested / Implemented / Build-tested / POCO-F3-tested / Accepted.
+7. Test realistic Persian utterances with different wording, colloquialisms, ASR errors, follow-up context, and multi-step tasks.
+8. Do not claim RANI is advanced merely because an LLM client or local model class exists. The user must experience reliable natural-language reasoning and useful action coverage.
+
+**Acceptance standard:** RANI should understand varied natural Persian requests and either complete the supported task safely, ask one relevant clarification/confirmation, or clearly explain the specific limitation. A handful of exact phrase triggers is not sufficient.
