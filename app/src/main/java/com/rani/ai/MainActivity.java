@@ -171,8 +171,11 @@ public class MainActivity extends Activity {
     }
 
     private void buildSettings(LinearLayout root) {
+        ScrollView settingsScroll = new ScrollView(this);
+        settingsScroll.setFillViewport(true);
+        settingsScroll.setVisibility(View.GONE);
         LinearLayout settings = panel();
-        settings.setVisibility(View.GONE);
+        settingsScroll.addView(settings);
         settings.addView(text("موتور آفلاین رانی", 16, Color.WHITE, true));
         TextView note = text("تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.", 13, Color.rgb(190, 205, 224), false);
         note.setPadding(0, dp(7), 0, dp(10));
@@ -235,6 +238,28 @@ public class MainActivity extends Activity {
         });
         settings.addView(saveOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
 
+        Button testOnlineButton = actionButton("آزمایش اتصال هوشی", Color.rgb(38, 166, 154), Color.WHITE);
+        testOnlineButton.setOnClickListener(v -> {
+            if (!OpenRouterClient.hasApiKey(this)) {
+                addMessage("اول کلید API هوشی را وارد و ذخیره کن.", false);
+                return;
+            }
+            testOnlineButton.setEnabled(false);
+            testOnlineButton.setText("در حال آزمایش اتصال...");
+            new Thread(() -> {
+                String result = OpenRouterClient.testConnection(this);
+                String error = OpenRouterClient.getLastError();
+                runOnUiThread(() -> {
+                    testOnlineButton.setEnabled(true);
+                    testOnlineButton.setText("آزمایش دوباره اتصال هوشی");
+                    addMessage(result != null
+                            ? "اتصال هوشی موفق بود. پاسخ آزمایشی: " + result
+                            : "اتصال هوشی ناموفق بود: " + (error == null ? "علت مشخص نشد" : error), false);
+                });
+            }, "RaniHooshiConnectionTest").start();
+        });
+        settings.addView(testOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
+
         onlineToggleButton = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
         onlineToggleButton.setOnClickListener(v -> {
             if (!OpenRouterClient.hasApiKey(this)) {
@@ -289,8 +314,8 @@ public class MainActivity extends Activity {
         addOfflineButton(settings, "ساعت", "ساعت چنده؟");
         addOfflineButton(settings, "تست محاسبه", "۱۲ ضربدر ۸");
         addOfflineButton(settings, "بستن", null);
-        root.addView(settings, params(-1, -2, 0, 8, 0, 0));
-        settings.setTag("settings");
+        root.addView(settingsScroll, params(-1, 0, 0, 8, 0, 0));
+        settingsScroll.setTag("settings");
     }
 
     private void updateOnlineToggleLabel() {
