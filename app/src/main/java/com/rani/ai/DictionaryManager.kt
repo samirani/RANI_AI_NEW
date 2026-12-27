@@ -4,6 +4,7 @@ import android.content.Context
 import java.io.BufferedReader
 import java.io.File
 import java.io.InputStreamReader
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
@@ -54,7 +55,7 @@ object DictionaryManager {
                 val total = if (connection.contentLengthLong > 0) connection.contentLengthLong + if (append) existing else 0L else EXPECTED_BYTES
                 if (!append && partial.exists()) partial.delete()
                 connection.inputStream.use { input ->
-                    partial.outputStream().buffered().use { output ->
+                    FileOutputStream(partial, append).buffered().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         var count: Int
                         var downloaded = if (append) existing else 0L
@@ -75,7 +76,7 @@ object DictionaryManager {
                 if (stopRequested) {
                     listener.onComplete(false, "دانلود متوقف شد؛ فایل نیمه‌کاره برای ادامه نگه داشته شد.")
                 } else {
-                    if (partial.length() < EXPECTED_BYTES) throw IllegalStateException("فایل ناقص دریافت شد (\${partial.length()} بایت). دوباره ادامه بده.")
+                    if (partial.length() < EXPECTED_BYTES) throw IllegalStateException("فایل ناقص دریافت شد (${partial.length()} بایت). دوباره ادامه بده.")
                     val target = File(context.filesDir, FILE_NAME)
                     if (target.exists()) target.delete()
                     if (!partial.renameTo(target)) { partial.copyTo(target, overwrite = true); partial.delete() }
@@ -83,7 +84,7 @@ object DictionaryManager {
                     listener.onComplete(true, "دیکشنری نصب شد؛ جست‌وجو از این پس بدون اینترنت انجام می‌شود.")
                 }
             } catch (e: Exception) {
-                listener.onComplete(false, "دانلود ناموفق بود: \${e.message ?: "خطای نامشخص"}")
+                listener.onComplete(false, "دانلود ناموفق بود: ${e.message ?: "خطای نامشخص"}")
             } finally {
                 connection?.disconnect()
                 synchronized(lock) { downloading = false }
