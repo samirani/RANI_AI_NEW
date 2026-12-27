@@ -298,6 +298,42 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("تنظیمات دسترس‌پذیری باز نشد؛ از تنظیمات گوشی وارد دسترس‌پذیری شو.", false); }
         });
         settings.addView(accessibilityButton, params(-1, dp(42), 0, 3, 0, 7));
+        settings.addView(text("مدیریت دسترسی‌های گوشی", 17, Color.WHITE, true), params(-1, -2, 0, 12, 0, 4));
+        TextView accessNote = text("هر دسترسی فقط با انتخاب تو درخواست می‌شود. بعضی کنترل‌ها مثل GPS و وای‌فای به محدودیت اندروید وابسته‌اند. برای لغو هر مجوز از تنظیمات برنامه استفاده کن.", 12, Color.rgb(190,205,224), false);
+        accessNote.setPadding(0, dp(4), 0, dp(8));
+        settings.addView(accessNote);
+        addPermissionButton(settings, "مخاطبین • خواندن و ویرایش", new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS});
+        addPermissionButton(settings, "تماس • شماره‌گیری و وضعیت تماس", new String[]{Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE});
+        addPermissionButton(settings, "پیامک • خواندن و ارسال", new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS});
+        addPermissionButton(settings, "مکان • تقریبی و دقیق", new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
+        addPermissionButton(settings, "دوربین", new String[]{Manifest.permission.CAMERA});
+        if (Build.VERSION.SDK_INT >= 33) {
+            addPermissionButton(settings, "عکس، ویدئو و صوت", new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO});
+        } else {
+            addPermissionButton(settings, "رسانه و حافظه", new String[]{Manifest.permission.READ_EXTERNAL_STORAGE});
+        }
+        addPermissionButton(settings, "تقویم • خواندن و ویرایش", new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR});
+        if (Build.VERSION.SDK_INT >= 31) addPermissionButton(settings, "بلوتوث و دستگاه‌های نزدیک", new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN});
+        Button appSettingsButton = actionButton("مدیریت همه مجوزها و لغو دسترسی‌ها", Color.rgb(145, 65, 65), Color.WHITE);
+        appSettingsButton.setOnClickListener(v -> {
+            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { addMessage("تنظیمات برنامه باز نشد؛ از تنظیمات گوشی وارد برنامه‌ها و RANI AI شو.", false); }
+        });
+        settings.addView(appSettingsButton, params(-1, dp(42), 0, 4, 0, 7));
+        Button notificationAccessButton = actionButton("دسترسی خواندن اعلان‌ها (اختیاری)", Color.rgb(38, 125, 95), Color.WHITE);
+        notificationAccessButton.setOnClickListener(v -> {
+            try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
+            catch (Exception e) { addMessage("تنظیمات دسترسی اعلان‌ها باز نشد.", false); }
+        });
+        settings.addView(notificationAccessButton, params(-1, dp(42), 0, 4, 0, 7));
+        Button overlayButton = actionButton("اجازه نمایش روی برنامه‌های دیگر", Color.rgb(38, 125, 95), Color.WHITE);
+        overlayButton.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT >= 23) {
+                try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+                catch (Exception e) { addMessage("تنظیمات نمایش روی برنامه‌ها باز نشد.", false); }
+            }
+        });
+        settings.addView(overlayButton, params(-1, dp(42), 0, 4, 0, 7));
         enrollVoiceButton = actionButton(
                 SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده",
                 Color.rgb(38, 125, 95), Color.WHITE);
@@ -513,6 +549,22 @@ public class MainActivity extends Activity {
             catch (Exception ignored) { addMessage("تنظیمات باتری گوشی رو دستی باز کن و محدودیت رانی رو بردار.", false); }
         }
     }
+    private void addPermissionButton(LinearLayout parent, String title, String[] permissions) {
+        Button b = actionButton(title + " • درخواست دسترسی", Color.rgb(38, 51, 75), Color.WHITE);
+        b.setOnClickListener(v -> {
+            java.util.ArrayList<String> missing = new java.util.ArrayList<>();
+            for (String permission : permissions) {
+                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+            }
+            if (missing.isEmpty()) {
+                addMessage("دسترسی «" + title + "» از قبل فعال است. برای لغو آن وارد مدیریت مجوزهای برنامه شو.", false);
+            } else {
+                requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
+            }
+        });
+        parent.addView(b, params(-1, dp(42), 0, 4, 0, 2));
+    }
+
     private void requestPermissionsIfNeeded() {
         java.util.ArrayList<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
