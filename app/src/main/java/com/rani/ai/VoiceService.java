@@ -19,7 +19,7 @@ public class VoiceService extends Service {
     private static final String CHANNEL_ID = "rani_voice_channel";
     private static final int NOTIFICATION_ID = 101;
 
-    private VoskManager voskManager;
+    private HybridSpeechManager voskManager;
     private AudioRecorder audioRecorder;
     private WakeWordManager wakeWordManager;
     private NotificationManager notificationManager;
@@ -69,7 +69,7 @@ public class VoiceService extends Service {
             serviceRunning = true;
             new Thread(() -> {
                 try {
-                    voskManager = new VoskManager();
+                    voskManager = new HybridSpeechManager();
                     updateNotification("در حال بارگذاری مدل گفتار فارسی...");
                     boolean loaded = voskManager.loadModel(getApplicationContext());
                     if (!serviceRunning) return;
