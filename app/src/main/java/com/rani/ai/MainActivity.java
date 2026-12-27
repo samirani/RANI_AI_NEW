@@ -410,7 +410,7 @@ public class MainActivity extends Activity {
     private void updateOnlineToggleLabel() {
         if (onlineToggleButton == null) return;
         boolean enabled = OpenRouterClient.isEnabled(this);
-        onlineToggleButton.setText(enabled ? "مغز آنلاین روشن است • خاموش کردن" : "مغز آنلاین خاموش است • روشن کردن");
+        onlineToggleButton.setText(enabled ? (isEnglishUi() ? "Online AI is ON • Turn off" : "مغز آنلاین روشن است • خاموش کردن") : (isEnglishUi() ? "Online AI is OFF • Turn on" : "مغز آنلاین خاموش است • روشن کردن"));
         onlineToggleButton.setBackground(round(enabled ? Color.rgb(25, 155, 92) : Color.rgb(145, 65, 65), 14));
     }
 
@@ -538,6 +538,41 @@ public class MainActivity extends Activity {
         addMessage(answer, false);
     }
 
+    private String uiText(String value) {
+        if (!isEnglishUi() || value == null) return value;
+        switch (value) {
+            case "🧠  تنظیمات آفلاین": return "🧠 Offline settings";
+            case "مدل گفتار و مغز محلی؛ بدون نیاز به کلید آنلاین": return "Local speech and AI models; no online key required";
+            case "🌐  تنظیمات آنلاین": return "🌐 Online settings";
+            case "کلید هوشی، مدل، آزمایش اتصال و روشن/خاموش کردن مغز آنلاین": return "API key, model, connection test and online AI switch";
+            case "🎙  امضای صدا": return "🎙 Voice identity";
+            case "ثبت، بررسی و پاک‌کردن صدای صاحب رانی": return "Enroll, verify and clear the owner's voice";
+            case "📱  دسترسی‌ها و کنترل گوشی": return "📱 Phone access and controls";
+            case "مجوزها و قابلیت‌های اتصال به امکانات اندروید": return "Permissions and Android integrations";
+            case "راهنمای قابلیت‌ها": return "Feature guide";
+            case "درصد باتری": return "Battery level";
+            case "ساعت": return "Clock";
+            case "تست محاسبه": return "Calculation test";
+            case "بستن": return "Close";
+            case "موتور آفلاین رانی": return "RANI offline engine";
+            case "تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.": return "Persian speech recognition and core commands run on-device. No internet or API key is needed.";
+            case "مغز هوشمند آنلاین (اختیاری)": return "Online AI (optional)";
+            case "در صورت فعال بودن اینترنت و دسترسی سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. اگر سرویس در دسترس نباشد، رانی به مغز آفلاین برمی‌گردد. کلید با رمزگذاری Android Keystore روی گوشی ذخیره می‌شود.": return "When internet and the service are available, general questions are answered online. RANI falls back to its offline engine if unavailable. The key is encrypted on-device.";
+            case "ذخیره تنظیمات مغز آنلاین": return "Save online AI settings";
+            case "آزمایش اتصال هوشی": return "Test AI connection";
+            case "مدیریت دسترسی‌های گوشی": return "Manage phone permissions";
+            case "فعال‌سازی فعالیت پس‌زمینه": return "Enable background operation";
+            case "فعال‌سازی کنترل صفحه و دکمه‌ها": return "Enable screen and button control";
+            case "مدیریت همه مجوزها و لغو دسترسی‌ها": return "Manage and revoke permissions";
+            case "ثبت دوباره صدای صاحب رانی": return "Re-enroll RANI owner's voice";
+            case "ثبت صدای خودم برای تشخیص گوینده": return "Enroll my voice";
+            case "پاک کردن نمونه صدای ثبت‌شده": return "Delete enrolled voice sample";
+            case "پاک کردن کلید آنلاین از گوشی": return "Remove online API key";
+            case "فعال‌سازی دسترسی اعلان‌ها": return "Enable notification access";
+            default: return value;
+        }
+    }
+
     private boolean isEnglishUi() { return prefs != null && prefs.getBoolean("ui_english", false); }
 
     private void refreshState() {
@@ -636,7 +671,7 @@ public class MainActivity extends Activity {
     }
     private EditText field(String hint) {
         EditText e = new EditText(this); e.setSingleLine(true); e.setTextSize(13);
-        e.setTextColor(Color.WHITE); e.setHintTextColor(Color.GRAY); e.setHint(hint);
+        e.setTextColor(Color.WHITE); e.setHintTextColor(Color.GRAY); e.setHint(uiText(hint));
         e.setPadding(dp(10), dp(5), dp(10), dp(5)); e.setBackground(round(Color.rgb(38,51,75), 10));
         return e;
     }
@@ -644,11 +679,11 @@ public class MainActivity extends Activity {
         TextView t = text(value, 12, Color.rgb(180,200,220), false); t.setPadding(0, dp(8), 0, dp(4)); return t;
     }
     private Button actionButton(String value, int bg, int fg) {
-        Button b = new Button(this); b.setText(value); b.setTextSize(12); b.setTextColor(fg);
+        Button b = new Button(this); b.setText(uiText(value)); b.setTextSize(12); b.setTextColor(fg);
         b.setAllCaps(false); b.setBackground(round(bg, 14)); return b;
     }
     private TextView text(String value, int size, int color, boolean bold) {
-        TextView t = new TextView(this); t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        TextView t = new TextView(this); t.setText(uiText(value)); t.setTextSize(size); t.setTextColor(color);
         if (bold) t.setTypeface(null, Typeface.BOLD); return t;
     }
     private GradientDrawable round(int color, int radius) {
