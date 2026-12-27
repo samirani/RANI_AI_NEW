@@ -44,6 +44,7 @@ jobs:
           set -euo pipefail
           if [[ -z "$RANI_KEYSTORE_BASE64" ]]; then
             echo "::warning::Persistent signing key is not configured. Building a test APK with the standard Android debug key; it may require uninstalling an older differently-signed RANI APK first."
+            echo "RANI_PERSISTENT_SIGNING=false" >> "$GITHUB_ENV"
             exit 0
           fi
           test -n "$RANI_KEYSTORE_PASSWORD" || { echo "Missing GitHub Actions secret: RANI_KEYSTORE_PASSWORD"; exit 1; }
@@ -54,6 +55,7 @@ jobs:
           echo "RANI_KEYSTORE_PASSWORD=$RANI_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
           echo "RANI_KEY_ALIAS=$RANI_KEY_ALIAS" >> "$GITHUB_ENV"
           echo "RANI_KEY_PASSWORD=$RANI_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "RANI_PERSISTENT_SIGNING=true" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
@@ -76,7 +78,11 @@ jobs:
           SIGNATURE_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
           echo "$SIGNATURE_OUTPUT"
           grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$SIGNATURE_OUTPUT"
-          grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true' <<< "$SIGNATURE_OUTPUT"
+          if [[ "${RANI_PERSISTENT_SIGNING:-false}" == "true" ]]; then
+            grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true' <<< "$SIGNATURE_OUTPUT"
+          else
+            echo "Debug/test signing detected: valid V2 signature is accepted; V3 is optional."
+          fi
 
           echo "=== APK package metadata ==="
           "$AAPT" dump badging "$APK" | head -n 12
@@ -102,6 +108,7 @@ jobs:
           name: RANI-AI-APK
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
 
       - name: Publish APK to GitHub Releases
         if: github.ref == 'refs/heads/main'
@@ -111,4 +118,4 @@ jobs:
           TAG="v0.1.0-build${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" app/build/outputs/apk/debug/*.apk \
             --title "RANI AI ${TAG}" \
-            --notes "ARM64 Android APK. V2/V3 signatures, package metadata, ABI inventory, ZIP alignment and archive integrity are verified. Installation on the Poco F3 still needs device-side confirmation."
+            --notes "ARM64 Android APK. Signature verification, package metadata, ABI inventory, ZIP alignment and archive integrity are checked. Installation on the Poco F3 still needs device-side confirmation."
