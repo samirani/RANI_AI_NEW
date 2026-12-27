@@ -57,6 +57,7 @@
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>
 
         <activity android:name=".DictionaryActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".VoiceEnrollmentActivity" android:exported="false" android:screenOrientation="portrait" />
 
         <activity
             android:name=".MainActivity"
