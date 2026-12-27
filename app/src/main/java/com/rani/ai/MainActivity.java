@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     private ScrollView chatScroll;
     private EditText messageInput;
     private TextView statusText, micState, settingsPanel;
-    private Button voiceButton, speechButton, modelButton, enrollVoiceButton;
+    private Button voiceButton, speechButton, modelButton, speechModelButton, enrollVoiceButton;
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
@@ -175,6 +175,11 @@ public class MainActivity extends Activity {
         TextView note = text("تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.", 13, Color.rgb(190, 205, 224), false);
         note.setPadding(0, dp(7), 0, dp(10));
         settings.addView(note);
+        speechModelButton = actionButton(
+                HybridSpeechManager.isModelDownloaded(this) ? "مدل گفتار شنوا ریزه آماده است" : "دانلود مدل گفتار فارسی شنوا ریزه • حدود ۷۰ مگابایت",
+                Color.rgb(38, 166, 154), Color.WHITE);
+        speechModelButton.setOnClickListener(v -> downloadSpeechModel());
+        settings.addView(speechModelButton, params(-1, dp(44), 0, 5, 0, 8));
         modelButton = actionButton(
                 LocalLanguageEngine.isModelDownloaded(this) ? "موتور هوشمند دانلود شده" : "دانلود مغز هوشمند آفلاین • حدود ۳۲۹ مگابایت",
                 Color.rgb(38, 125, 95), Color.WHITE);
@@ -231,6 +236,28 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             addMessage("شروع ثبت صدا ناموفق بود. اجازه میکروفون و اعلان‌های رانی را بررسی کن.", false);
         }
+    }
+
+    private void downloadSpeechModel() {
+        if (HybridSpeechManager.isModelDownloaded(this)) {
+            addMessage("مدل شنوا ریزه از قبل دانلود شده است. رانی را خاموش و روشن کن تا موتور جدید بارگذاری شود.", false);
+            return;
+        }
+        speechModelButton.setEnabled(false);
+        speechModelButton.setText("در حال دانلود مدل گفتار...");
+        addMessage("دانلود مدل شنوا ریزه حدود ۷۰ مگابایت است. بهتره با وای‌فای انجامش بدی. فایل‌ها فقط روی گوشی ذخیره می‌شوند.", false);
+        HybridSpeechManager.downloadModel(this, new HybridSpeechManager.DownloadListener() {
+            @Override public void onProgress(int percent) {
+                runOnUiThread(() -> speechModelButton.setText("دانلود مدل گفتار: " + percent + "%"));
+            }
+            @Override public void onComplete(boolean success, String message) {
+                runOnUiThread(() -> {
+                    speechModelButton.setEnabled(true);
+                    speechModelButton.setText(success ? "مدل گفتار آماده است • رانی را دوباره روشن کن" : "تلاش دوباره برای دانلود مدل گفتار");
+                    addMessage(message, false);
+                });
+            }
+        });
     }
 
     private void downloadLanguageModel() {
