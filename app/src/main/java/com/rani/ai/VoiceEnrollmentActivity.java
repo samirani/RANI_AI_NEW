@@ -117,7 +117,7 @@ public class VoiceEnrollmentActivity extends Activity {
         statusPanel.addView(savedState);
         root.addView(statusPanel, margin(-1, -2, 0, 0, 0, 14));
 
-        startButton = button("شروع ثبت سه جمله", TEAL, BG);
+        startButton = button(SpeakerVerifier.isEnrolled(this) ? "ثبت مجدد امضای صوتی" : "شروع ثبت سه جمله", TEAL, BG);
         startButton.setOnClickListener(v -> beginEnrollment());
         root.addView(startButton, margin(-1, dp(50), 0, 0, 0, 8));
 
@@ -179,7 +179,7 @@ public class VoiceEnrollmentActivity extends Activity {
 
     private void updateSteps(int count) {
         for (int i = 0; i < stepViews.length; i++) {
-            boolean complete = i < count || (count >= 3 && SpeakerVerifier.isEnrolled(this));
+            boolean complete = i < count || SpeakerVerifier.isEnrolled(this);
             stepViews[i].setBackground(round(complete ? Color.rgb(24, 95, 78) : Color.rgb(37, 49, 72), 12));
             stepViews[i].setTypeface(complete ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         }
@@ -187,9 +187,13 @@ public class VoiceEnrollmentActivity extends Activity {
 
     private void updateSavedState() {
         if (savedState == null) return;
-        savedState.setText(SpeakerVerifier.isEnrolled(this)
+        boolean enrolled = SpeakerVerifier.isEnrolled(this);
+        savedState.setText(enrolled
                 ? "امضای صوتی ذخیره شده است ✓"
                 : "هنوز امضای صوتی کاملی ذخیره نشده است.");
+        if (startButton != null && startButton.isEnabled()) {
+            startButton.setText(enrolled ? "ثبت مجدد امضای صوتی" : "شروع ثبت سه جمله");
+        }
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
