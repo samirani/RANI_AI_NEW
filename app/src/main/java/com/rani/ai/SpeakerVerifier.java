@@ -6,7 +6,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Local Vosk x-vector enrollment and comparison.
+ * Local Sherpa-ONNX speaker-embedding enrollment and comparison.
  * This is a similarity gate, not liveness detection; recorded/replayed voices
  * may still pass and thresholds need device/user calibration.
  */
