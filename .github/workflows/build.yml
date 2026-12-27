@@ -36,18 +36,37 @@ jobs:
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Verify APK signature and package
+      - name: Verify APK for Android 13 ARM64 device
         shell: bash
         run: |
           set -euo pipefail
           APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
           test -n "$APK"
-          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT="$BUILD_TOOLS/aapt"
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
           test -x "$APKSIGNER"
+          test -x "$AAPT"
+          test -x "$ZIPALIGN"
+
+          echo "=== APK signature ==="
           "$APKSIGNER" verify --verbose --print-certs "$APK"
-          echo "APK size:"
+
+          echo "=== APK package metadata ==="
+          "$AAPT" dump badging "$APK" | head -n 12
+
+          echo "=== Native ABI inventory ==="
+          unzip -Z1 "$APK" | grep '^lib/' | cut -d/ -f2 | sort -u || true
+
+          echo "=== Native library files ==="
+          unzip -Z1 "$APK" | grep '^lib/.*\.so$' | sort || true
+
+          echo "=== ZIP alignment ==="
+          "$ZIPALIGN" -c -v 4 "$APK"
+
+          echo "=== APK size and archive integrity ==="
           stat -c '%s bytes' "$APK"
-          echo "APK archive integrity:"
           unzip -t "$APK" | tail -n 2
 
       - name: Upload APK artifact
@@ -65,4 +84,4 @@ jobs:
           TAG="v0.1.0-build${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" app/build/outputs/apk/debug/*.apk \
             --title "RANI AI ${TAG}" \
-            --notes "Automated Android APK build. Signature verification and ZIP integrity checks passed in CI; target-device installation still requires confirmation."
+            --notes "ARM64 Android APK. CI checks include signature, package metadata, native ABI inventory, ZIP alignment, and archive integrity. Installation on the Poco F3 still needs device-side confirmation."
