@@ -17,7 +17,7 @@ public final class SmartCommandEngine {
         String s = PersianLanguage.normalize(raw)
                 .toLowerCase(Locale.ROOT)
                 .replace('ي', 'ی').replace('ك', 'ک')
-                .replace('‌', ' ')
+                .replace('‌', ' ').replace('-', ' ').replace('_', ' ')
                 .replaceAll("[،؛؟?!,.]", " ")
                 .replaceAll("\\s+", " ").trim();
 
