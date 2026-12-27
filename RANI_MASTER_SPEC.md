@@ -308,3 +308,11 @@ Next step:
 
 Status: turn-taking requirement **Requested**; voice-profile meaning **Needs clarification**; persistent voice retention **Not authorized**.
 
+### Diagnostic result update — HTTP 401 invalid_api_key (2026-12-27)
+- The user ran the Hooshi connection test and provided this response: HTTP 401 with error type/code `invalid_api_key`; server message states that the key is missing or invalid and expects an `hk-…` key.
+- This confirms that the request reached the Hooshi endpoint and authentication was rejected. It does **not** establish whether the key is absent, malformed, revoked, copied incorrectly, from another provider, or otherwise unauthorized for this endpoint.
+- Current diagnosis: provider authentication failure, not evidence of a Vosk / speech-recognition failure. Do not change the speech-recognition implementation based on this error.
+- Safe next steps: ask the user to verify in the Hooshi account/dashboard that the key is an active Hooshi API key; confirm it begins with `hk-`; re-enter it carefully in the app without leading/trailing spaces; save and rerun the connection test. Never ask the user to paste the full key into chat, screenshots, logs, or the public repository.
+- If a valid active `hk-` key still returns 401, investigate the Hooshi account's key status/permissions and the app's key persistence/header construction. Keep the actual secret redacted in all diagnostics.
+- Status: HTTP failure identified as **authentication rejection**; exact underlying reason for key rejection remains **Unknown / needs verification**.
+
