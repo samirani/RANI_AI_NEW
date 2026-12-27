@@ -7,6 +7,7 @@ on:
       - rani-v2-clean
       - rani-v2-real-assistant
       - feature/speaker-verification-spike
+      - fix/direct-voice-enrollment
   workflow_dispatch:
 
 permissions:

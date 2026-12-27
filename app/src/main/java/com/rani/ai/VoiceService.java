@@ -15,6 +15,7 @@ import org.json.JSONObject;
 
 public class VoiceService extends Service {
     private static final String TAG = "RANI_AI";
+    public static final String ACTION_START_SPEAKER_ENROLLMENT = "com.rani.ai.action.START_SPEAKER_ENROLLMENT";
     private static final String CHANNEL_ID = "rani_voice_channel";
     private static final int NOTIFICATION_ID = 101;
 
@@ -31,6 +32,8 @@ public class VoiceService extends Service {
     private volatile boolean commandHandled = false;
     private volatile boolean speechDetectedDuringCommand = false;
     private volatile boolean speakerEnrollmentMode = false;
+    private volatile boolean pendingSpeakerEnrollment = false;
+    private volatile boolean modelsLoaded = false;
     private long lastNotificationUpdate = 0;
     private final Runnable unrecognizedSpeechTimeout = () -> {
         if (serviceRunning && wakeWordDetected && listeningForCommand && !commandHandled && speechDetectedDuringCommand) {
@@ -49,7 +52,11 @@ public class VoiceService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(NOTIFICATION_ID, createNotification("در حال آماده‌سازی رانی آفلاین..."));
+        boolean enrollmentAction = intent != null
+                && ACTION_START_SPEAKER_ENROLLMENT.equals(intent.getAction());
+        if (enrollmentAction) pendingSpeakerEnrollment = true;
+        startForeground(NOTIFICATION_ID, createNotification(enrollmentAction
+                ? "درخواست ثبت مستقیم صدای صاحب رانی..." : "در حال آماده‌سازی رانی آفلاین..."));
         acquireWakeLock();
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", true).apply();
         if (!serviceRunning) {
@@ -65,6 +72,7 @@ public class VoiceService extends Service {
                         stopSelf();
                         return;
                     }
+                    modelsLoaded = true;
                     audioRecorder = new AudioRecorder();
                     if (!startRecorder()) {
                         updateNotification("میکروفون فعال نشد؛ مجوز را بررسی کن");
@@ -73,13 +81,16 @@ public class VoiceService extends Service {
                     }
                     updateNotification(voskManager.isSpeakerReady()
                             ? "رانی آماده است؛ تشخیص صدای گوینده هم فعال شد"
-                            : "رانی آماده است؛ مدل تشخیص گوینده هنوز دانلود نشده");
+                            : "رانی آماده است؛ مدل تشخیص گوینده هنوز آماده نیست");
+                    if (pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
                 } catch (Exception e) {
                     Log.e(TAG, "Voice service error", e);
                     updateNotification("خطا در راه‌اندازی سرویس آفلاین رانی");
                     stopSelf();
                 }
             }, "RaniOfflineStartup").start();
+        } else if (enrollmentAction) {
+            mainHandler.post(this::startSpeakerEnrollment);
         }
         return START_STICKY;
     }
@@ -102,7 +113,7 @@ public class VoiceService extends Service {
     private boolean startRecorder() {
         if (!serviceRunning || voskManager == null) return false;
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
-        return audioRecorder.start((data, length) -> {
+        boolean started = audioRecorder.start((data, length) -> {
             if (!serviceRunning || voskManager == null) return;
             if (wakeWordDetected && listeningForCommand && !commandHandled) {
                 if (hasSpeechEnergy(data, length)) {
@@ -142,6 +153,48 @@ public class VoiceService extends Service {
                 }
             }
         });
+        if (started && pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
+        return started;
+    }
+
+    private void startSpeakerEnrollment() {
+        if (!serviceRunning || !pendingSpeakerEnrollment) return;
+        if (!modelsLoaded || voskManager == null) {
+            updateNotification("در حال آماده‌سازی مدل تشخیص گوینده برای ثبت صدا...");
+            return;
+        }
+        if (!voskManager.isSpeakerReady()) {
+            pendingSpeakerEnrollment = false;
+            SpeakerVerifier.cancelEnrollment(this);
+            updateNotification("مدل تشخیص گوینده آماده نیست؛ دانلود یا بارگذاری آن ناموفق بود");
+            raniTTS.speak("مدل تشخیص صدای گوینده آماده نیست. اتصال اینترنت و فضای خالی گوشی را بررسی کن و دوباره تلاش کن.");
+            return;
+        }
+
+        pendingSpeakerEnrollment = false;
+        stopRecorder();
+        SpeakerVerifier.beginEnrollment(this);
+        speakerEnrollmentMode = true;
+        wakeWordDetected = true;
+        listeningForCommand = false;
+        commandHandled = false;
+        speechDetectedDuringCommand = false;
+        if (voskManager != null) voskManager.resetRecognizer();
+        updateNotification("ثبت صدای صاحب رانی آماده شروع است؛ جمله اول را بگو");
+        raniTTS.speak("ثبت صدای تو شروع شد. لطفاً جمله اول را واضح و با صدای طبیعی بگو.", () ->
+                mainHandler.post(() -> {
+                    if (!serviceRunning || !speakerEnrollmentMode) return;
+                    if (voskManager != null) voskManager.resetRecognizer();
+                    listeningForCommand = true;
+                    commandHandled = false;
+                    speechDetectedDuringCommand = false;
+                    updateNotification("در حال ضبط نمونه اول از سه نمونه صدا...");
+                    if (!startRecorder()) {
+                        listeningForCommand = false;
+                        updateNotification("میکروفون برای ثبت صدا فعال نشد؛ اجازه میکروفون را بررسی کن");
+                        speakerEnrollmentMode = false;
+                    }
+                }));
     }
 
     private void beginCommandListening() {
@@ -182,7 +235,11 @@ public class VoiceService extends Service {
         listeningForCommand = false;
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
-        respondAndResume("نمی‌توانم.");
+        if (speakerEnrollmentMode) {
+            respondAndResume("جمله کامل تشخیص داده نشد. کمی شمرده‌تر و واضح‌تر بگو تا نمونه صدا ثبت شود.");
+        } else {
+            respondAndResume("متوجه نشدم؛ یک بار دیگر بگو.");
+        }
     }
 
     private void handleCommand(String command, String resultJson) {
@@ -216,8 +273,12 @@ public class VoiceService extends Service {
         }
 
         if (SpeakerVerifier.isEnrolled(this)) {
+            if (speakerVector == null) {
+                respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ یک جمله کامل‌تر و واضح‌تر بگو.");
+                return;
+            }
             if (voskManager == null || !voskManager.isSpeakerReady() || !SpeakerVerifier.verify(this, speakerVector)) {
-                respondAndResume("نمی‌توانم.");
+                respondAndResume("این صدا با نمونه صدای ثبت‌شده مطابقت کافی ندارد.");
                 return;
             }
         }
@@ -311,8 +372,12 @@ public class VoiceService extends Service {
 
     @Override public void onDestroy() {
         serviceRunning = false;
+        modelsLoaded = false;
         wakeWordDetected = false;
         listeningForCommand = false;
+        pendingSpeakerEnrollment = false;
+        speakerEnrollmentMode = false;
+        SpeakerVerifier.cancelEnrollment(this);
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", false).apply();
         mainHandler.removeCallbacksAndMessages(null);
         stopRecorder();

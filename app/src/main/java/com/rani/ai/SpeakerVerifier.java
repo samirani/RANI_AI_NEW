@@ -24,13 +24,21 @@ public final class SpeakerVerifier {
             JSONArray array = obj.optJSONArray("spk");
             if (array == null || array.length() < 32) return null;
             float[] vector = new float[array.length()];
-            for (int i = 0; i < array.length(); i++) vector[i] = (float) array.getDouble(i);
+            double normSquared = 0;
+            for (int i = 0; i < array.length(); i++) {
+                double value = array.getDouble(i);
+                if (Double.isNaN(value) || Double.isInfinite(value)) return null;
+                vector[i] = (float) value;
+                normSquared += value * value;
+            }
+            if (normSquared < 1e-12) return null;
             return normalize(vector);
         } catch (Exception e) { return null; }
     }
 
     public static synchronized int addEnrollmentSample(Context context, float[] vector) {
-        if (vector == null || vector.length == 0) return -1;
+        if (vector == null || vector.length < 32) return -1;
+        for (float value : vector) if (Float.isNaN(value) || Float.isInfinite(value)) return -1;
         SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String encoded = p.getString("pending_sum", "");
         int count = p.getInt(KEY_ENROLL_COUNT, 0);
@@ -51,7 +59,14 @@ public final class SpeakerVerifier {
 
     public static synchronized void beginEnrollment(Context context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove("pending_sum").putInt(KEY_ENROLL_COUNT, 0).putBoolean("enroll_requested", true).apply();
+                .remove("pending_sum").putInt(KEY_ENROLL_COUNT, 0)
+                .putBoolean("enroll_requested", false).apply();
+    }
+
+    public static synchronized void cancelEnrollment(Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .remove("pending_sum").putInt(KEY_ENROLL_COUNT, 0)
+                .putBoolean("enroll_requested", false).apply();
     }
 
     public static boolean consumeEnrollmentRequest(Context context) {
