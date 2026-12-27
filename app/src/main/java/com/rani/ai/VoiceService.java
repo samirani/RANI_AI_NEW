@@ -15,6 +15,12 @@ import org.json.JSONObject;
 
 public class VoiceService extends Service {
     private static final String TAG = "RANI_AI";
+    // Three fixed, varied Persian phrases make the owner's voice profile more consistent.
+    private static final String[] ENROLLMENT_SENTENCES = {
+            "سلام رانی، امروز می‌خوام صدای خودم رو برای شناسایی ثبت کنم.",
+            "وقتی هوا آرامه، صدای من رو واضح و طبیعی می‌شنوی.",
+            "من صاحب این گوشی هستم و اجازه می‌دم رانی صدای من رو تشخیص بده."
+    };
     public static final String ACTION_START_SPEAKER_ENROLLMENT = "com.rani.ai.action.START_SPEAKER_ENROLLMENT";
     private static final String CHANNEL_ID = "rani_voice_channel";
     private static final int NOTIFICATION_ID = 101;
@@ -185,15 +191,15 @@ public class VoiceService extends Service {
         commandHandled = false;
         speechDetectedDuringCommand = false;
         if (voskManager != null) voskManager.resetRecognizer();
-        updateNotification("ثبت صدای صاحب رانی آماده شروع است؛ جمله اول را بگو");
-        raniTTS.speak("ثبت صدای تو شروع شد. لطفاً جمله اول را واضح و با صدای طبیعی بگو.", () ->
+        updateNotification("ثبت صدای صاحب رانی آماده شروع است؛ جمله اول را بخوان");
+        raniTTS.speak("ثبت صدای تو شروع شد. سه جمله روی صفحه و با صدای رانی بهت گفته می‌شه. جمله اول رو واضح و طبیعی بخون: " + ENROLLMENT_SENTENCES[0], () ->
                 mainHandler.post(() -> {
                     if (!serviceRunning || !speakerEnrollmentMode) return;
                     if (voskManager != null) voskManager.resetRecognizer();
                     listeningForCommand = true;
                     commandHandled = false;
                     speechDetectedDuringCommand = false;
-                    updateNotification("در حال ضبط نمونه اول از سه نمونه صدا...");
+                    updateNotification("جمله ۱ از ۳: " + ENROLLMENT_SENTENCES[0]);
                     if (!startRecorder()) {
                         listeningForCommand = false;
                         updateNotification("میکروفون برای ثبت صدا فعال نشد؛ اجازه میکروفون را بررسی کن");
@@ -241,7 +247,7 @@ public class VoiceService extends Service {
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
         if (speakerEnrollmentMode) {
-            respondAndResume("جمله کامل تشخیص داده نشد. کمی شمرده‌تر و واضح‌تر بگو تا نمونه صدا ثبت شود.");
+            respondAndResume("این جمله واضح ثبت نشد. دوباره همین جمله رو بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount()));
         } else {
             respondAndResume("متوجه نشدم؛ یک بار دیگر بگو.");
         }
@@ -266,12 +272,12 @@ public class VoiceService extends Service {
         if (speakerEnrollmentMode) {
             int count = SpeakerVerifier.addEnrollmentSample(this, speakerVector);
             if (count < 0) {
-                respondAndResume("صدای کافی برای ثبت نشد؛ جمله را واضح‌تر و کمی طولانی‌تر بگو.");
+                respondAndResume("صدای کافی ثبت نشد. یک بار دیگه همین جمله رو واضح و با صدای طبیعی بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount()));
             } else if (count >= 3) {
                 speakerEnrollmentMode = false;
                 respondAndResume("صدای صاحب رانی ثبت شد. از این به بعد فرمان‌ها با اثرانگشت صوتی مقایسه می‌شوند.");
             } else {
-                respondAndResume("نمونه " + count + " از ۳ ثبت شد؛ یک جمله دیگر بگو.");
+                respondAndResume("جمله " + count + " از ۳ ثبت شد. حالا جمله بعدی رو بخون: " + enrollmentSentence(count));
             }
             return;
         }
@@ -297,6 +303,11 @@ public class VoiceService extends Service {
                 if (serviceRunning) respondAndResume(answer);
             });
         }, "RaniVoiceBrain").start();
+    }
+
+    private String enrollmentSentence(int completedSamples) {
+        int index = Math.max(0, Math.min(ENROLLMENT_SENTENCES.length - 1, completedSamples));
+        return ENROLLMENT_SENTENCES[index];
     }
 
     private void respondAndResume(String answer) {
