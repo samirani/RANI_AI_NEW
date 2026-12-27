@@ -247,7 +247,7 @@ public class VoiceService extends Service {
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
         if (speakerEnrollmentMode) {
-            respondAndResume("این جمله واضح ثبت نشد. دوباره همین جمله رو بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount()));
+            respondAndResume("این جمله واضح ثبت نشد. دوباره همین جمله رو بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount(this)));
         } else {
             respondAndResume("متوجه نشدم؛ یک بار دیگر بگو.");
         }
@@ -272,7 +272,7 @@ public class VoiceService extends Service {
         if (speakerEnrollmentMode) {
             int count = SpeakerVerifier.addEnrollmentSample(this, speakerVector);
             if (count < 0) {
-                respondAndResume("صدای کافی ثبت نشد. یک بار دیگه همین جمله رو واضح و با صدای طبیعی بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount()));
+                respondAndResume("صدای کافی ثبت نشد. یک بار دیگه همین جمله رو واضح و با صدای طبیعی بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount(this)));
             } else if (count >= 3) {
                 speakerEnrollmentMode = false;
                 respondAndResume("صدای صاحب رانی ثبت شد. از این به بعد فرمان‌ها با اثرانگشت صوتی مقایسه می‌شوند.");
