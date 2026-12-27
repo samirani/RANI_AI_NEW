@@ -48,7 +48,7 @@ class HybridSpeechManager {
                 val dir = modelDir(context)
                 val modelConfig = OnlineModelConfig(
                     transducer = OnlineTransducerModelConfig(
-                        encoder = File(dir, "encoder.int8.onnx").absolutePath,
+                        encoder = File(dir, "streaming_encoder.int8.onnx").absolutePath,
                         decoder = File(dir, "decoder.int8.onnx").absolutePath,
                         joiner = File(dir, "joiner.int8.onnx").absolutePath
                     ),
