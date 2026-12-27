@@ -21,7 +21,7 @@ import java.net.URL
  * Fully Vosk-free, on-device speech pipeline.
  *
  * ASR: Shenava Rizeh v1.6 streaming Zipformer2 (Persian + English), Sherpa-ONNX.
- * Speaker identity: 3D-Speaker ERes2Net embeddings through Sherpa-ONNX.
+ * Speaker identity: 3D-Speaker CAM++ embeddings through Sherpa-ONNX.
  * Audio and speaker vectors are processed and stored locally on this device.
  */
 class HybridSpeechManager {
@@ -191,7 +191,7 @@ class HybridSpeechManager {
         private const val MODEL_REPO =
             "https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6-sherpa-onnx/resolve/main/"
         private const val SPEAKER_MODEL_FILE =
-            "3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx"
+            "3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx"
         private const val SPEAKER_MODEL_URL =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/$SPEAKER_MODEL_FILE"
 
