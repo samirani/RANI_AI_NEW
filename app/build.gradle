@@ -35,7 +35,11 @@ android {
 
     buildTypes {
         debug {
-            signingConfig signingConfigs.release
+            // Use the persistent release key when configured. Otherwise Gradle
+            // uses its standard debug key for a first test build.
+            if (System.getenv('RANI_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
