@@ -23,14 +23,14 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * Optional OpenRouter chat client. The API key is encrypted with an Android Keystore AES-GCM key.
+ * Optional Hooshi unified chat client. The API key is encrypted with an Android Keystore AES-GCM key.
  * Online answers are plain text only; phone commands remain handled by the local command engine.
  */
 public final class OpenRouterClient {
     private static final String PREFS = "rani_settings";
-    private static final String KEY_ALIAS = "RANI_OPENROUTER_AES";
-    private static final String API_URL = "https://openrouter.ai/api/v1/chat/completions";
-    private static final String DEFAULT_MODEL = "openrouter/free";
+    private static final String KEY_ALIAS = "RANI_HOOSHI_AES";
+    private static final String API_URL = "https://api.hooshi.ai/v1/chat/completions";
+    private static final String DEFAULT_MODEL = "gemini/gemini-3.6-flash";
 
     private OpenRouterClient() {}
 
@@ -43,8 +43,8 @@ public final class OpenRouterClient {
             byte[] encrypted = cipher.doFinal(apiKey.trim().getBytes(StandardCharsets.UTF_8));
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             prefs.edit()
-                    .putString("openrouter_key_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
-                    .putString("openrouter_key_cipher", Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                    .putString("online_key_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
+                    .putString("online_key_cipher", Base64.encodeToString(encrypted, Base64.NO_WRAP))
                     .apply();
             return true;
         } catch (Exception e) {
@@ -69,7 +69,7 @@ public final class OpenRouterClient {
 
     public static String getModel(Context context) {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString("openrouter_model", DEFAULT_MODEL);
+                .getString("online_model", DEFAULT_MODEL);
     }
 
     public static void setModel(Context context, String model) {
@@ -114,8 +114,7 @@ public final class OpenRouterClient {
             connection.setDoOutput(true);
             connection.setRequestProperty("Authorization", "Bearer " + apiKey);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            connection.setRequestProperty("HTTP-Referer", "https://github.com/samirani/RANI_AI_NEW");
-            connection.setRequestProperty("X-Title", "RANI AI");
+            connection.setRequestProperty("X-Client-Name", "RANI AI Android");
             byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(payload.length);
             try (OutputStream output = connection.getOutputStream()) {
