@@ -126,10 +126,8 @@ public class VoiceService extends Service {
                     speechDetectedDuringCommand = true;
                     mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
                 } else if (speechDetectedDuringCommand) {
-                    // Vosk emits partial results while the user is still speaking.
-                    // Wait for a pause before reporting an unrecognized utterance.
                     mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-                    mainHandler.postDelayed(unrecognizedSpeechTimeout, 1400);
+                    mainHandler.postDelayed(unrecognizedSpeechTimeout, 1100);
                 }
             }
             String result = voskManager.processAudio(data, length);
@@ -151,9 +149,6 @@ public class VoiceService extends Service {
                 }
             } else if (listeningForCommand && !commandHandled) {
                 String finalText = extractFinalText(result);
-                // During owner enrollment, Vosk may produce a valid speaker vector
-                // even when its Persian transcript is empty. Do not discard that
-                // audio: enrollment needs the x-vector, not recognized words.
                 boolean enrollmentVectorReady = speakerEnrollmentMode
                         && SpeakerVerifier.extractVector(result) != null;
                 if (!finalText.isEmpty() || enrollmentVectorReady) {
@@ -181,7 +176,6 @@ public class VoiceService extends Service {
             raniTTS.speak("مدل تشخیص صدای گوینده آماده نیست. اتصال اینترنت و فضای خالی گوشی را بررسی کن و دوباره تلاش کن.");
             return;
         }
-
         pendingSpeakerEnrollment = false;
         stopRecorder();
         SpeakerVerifier.beginEnrollment(this);
@@ -238,7 +232,7 @@ public class VoiceService extends Service {
         }
         if (samples == 0) return false;
         double rms = Math.sqrt((double) sum / samples);
-        return rms > 500.0;
+        return rms > 350.0;
     }
 
     private void handleUnrecognizedSpeech() {
@@ -259,7 +253,6 @@ public class VoiceService extends Service {
         stopRecorder();
         if (voskManager != null) voskManager.resetRecognizer();
         Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
-
         if (!speakerEnrollmentMode && SpeakerVerifier.consumeEnrollmentRequest(this)) {
             if (voskManager != null && voskManager.isSpeakerReady()) {
                 speakerEnrollmentMode = true;
@@ -282,7 +275,6 @@ public class VoiceService extends Service {
             }
             return;
         }
-
         if (SpeakerVerifier.isEnrolled(this)) {
             if (speakerVector == null) {
                 respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ یک جمله کامل‌تر و واضح‌تر بگو.");
@@ -342,7 +334,6 @@ public class VoiceService extends Service {
         try { return new JSONObject(json).optString("text", "").trim(); }
         catch (Exception e) { return ""; }
     }
-
     private String extractRecognizedText(String json) {
         try {
             JSONObject object = new JSONObject(json);
@@ -351,18 +342,15 @@ public class VoiceService extends Service {
             return text.trim();
         } catch (Exception e) { return ""; }
     }
-
     private void stopRecorder() {
         if (audioRecorder != null) {
             audioRecorder.stop();
             audioRecorder = null;
         }
     }
-
     private void updateNotification(String message) {
         if (notificationManager != null) notificationManager.notify(NOTIFICATION_ID, createNotification(message));
     }
-
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "RANI AI Voice Service", NotificationManager.IMPORTANCE_LOW);
@@ -370,7 +358,6 @@ public class VoiceService extends Service {
             notificationManager.createNotificationChannel(channel);
         }
     }
-
     private Notification createNotification(String message) {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
@@ -380,7 +367,6 @@ public class VoiceService extends Service {
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setOngoing(true).build();
     }
-
     @Override public void onDestroy() {
         serviceRunning = false;
         modelsLoaded = false;
@@ -397,6 +383,5 @@ public class VoiceService extends Service {
         if (voskManager != null) { voskManager.close(); voskManager = null; }
         super.onDestroy();
     }
-
     @Override public IBinder onBind(Intent intent) { return null; }
 }
