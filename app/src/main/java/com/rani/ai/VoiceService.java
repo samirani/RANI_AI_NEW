@@ -37,9 +37,16 @@ public class VoiceService extends Service {
     private long lastNotificationUpdate = 0;
     private final Runnable unrecognizedSpeechTimeout = () -> {
         if (serviceRunning && wakeWordDetected && listeningForCommand && !commandHandled && speechDetectedDuringCommand) {
+            String finalResult = voskManager == null ? "" : voskManager.finishAudio();
+            String finalText = extractFinalText(finalResult);
             commandHandled = true;
             speechDetectedDuringCommand = false;
-            handleUnrecognizedSpeech();
+            if (!finalText.isEmpty()) {
+                mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+                handleCommand(finalText, finalResult);
+            } else {
+                handleUnrecognizedSpeech();
+            }
         }
     };
 
