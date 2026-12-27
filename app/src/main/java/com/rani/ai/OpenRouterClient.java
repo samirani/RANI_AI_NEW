@@ -54,12 +54,12 @@ public final class OpenRouterClient {
 
     public static boolean hasApiKey(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return prefs.contains("openrouter_key_iv") && prefs.contains("openrouter_key_cipher");
+        return prefs.contains("online_key_iv") && prefs.contains("online_key_cipher");
     }
 
     public static void clearApiKey(Context context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove("openrouter_key_iv").remove("openrouter_key_cipher").apply();
+                .remove("online_key_iv").remove("online_key_cipher").apply();
         try {
             KeyStore store = KeyStore.getInstance("AndroidKeyStore");
             store.load(null);
@@ -76,7 +76,7 @@ public final class OpenRouterClient {
         String value = model == null ? "" : model.trim();
         if (value.isEmpty()) value = DEFAULT_MODEL;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putString("openrouter_model", value).apply();
+                .putString("online_model", value).apply();
     }
 
     public static boolean isEnabled(Context context) {
@@ -144,8 +144,8 @@ public final class OpenRouterClient {
 
     private static String readApiKey(Context context) throws Exception {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String ivText = prefs.getString("openrouter_key_iv", null);
-        String cipherText = prefs.getString("openrouter_key_cipher", null);
+        String ivText = prefs.getString("online_key_iv", null);
+        String cipherText = prefs.getString("online_key_cipher", null);
         if (ivText == null || cipherText == null) return null;
         Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(),
