@@ -242,3 +242,20 @@ Perform a focused audit and redesign plan before adding more isolated phrases:
 8. Do not claim RANI is advanced merely because an LLM client or local model class exists. The user must experience reliable natural-language reasoning and useful action coverage.
 
 **Acceptance standard:** RANI should understand varied natural Persian requests and either complete the supported task safely, ask one relevant clarification/confirmation, or clearly explain the specific limitation. A handful of exact phrase triggers is not sufficient.
+
+
+## 11. Additional user report: repeated generic refusal and discoverability (2026-12-27)
+
+The user reports that when asking RANI to do things, it frequently replies «نمی‌تونم» / «نمی‌توانم». The user is unsure whether RANI supports only a few actions or whether they do not know the right way to phrase requests. Treat this as a usability and core-functionality defect; do not blame the user's phrasing.
+
+Requirements:
+- RANI must accept ordinary, varied Persian phrasing and common colloquial expressions; the user should not need to memorize exact command syntax.
+- RANI must expose a truthful, organized capability/help screen grouped by categories, with example phrases and clear labels for actions that require permissions, confirmation, internet, or manual system interaction.
+- Replace generic «نمی‌توانم» failures with actionable explanations: identify whether the blocker is missing model, disabled online brain, missing API configuration, network/API failure, missing Android permission, unsupported Android operation, ambiguous request, or an unimplemented feature.
+- When ambiguous, ask one concise clarification instead of refusing.
+- For unsupported requests, explain what part is unsupported and whether RANI can open the relevant app/settings screen as an alternative.
+- Add a diagnostics screen/status report showing online brain enabled/configured, local model present/loadable, network reachability, and relevant permissions (without exposing API secrets).
+- Test a Persian request suite with multiple paraphrases per task; verify the same intent is understood even when wording differs.
+- User-facing documentation must make clear what RANI can do now versus what is planned; never advertise unimplemented actions as current capabilities.
+
+Next diagnostic question for the user: determine whether the generic refusal also occurs for ordinary knowledge/conversation questions (e.g. «چرا آسمان آبیه؟») or mainly for device-control requests. This helps isolate the AI response path from the action execution path.
