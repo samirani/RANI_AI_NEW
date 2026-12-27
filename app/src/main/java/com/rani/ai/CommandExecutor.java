@@ -20,14 +20,16 @@ import java.util.regex.Pattern;
 
 public final class CommandExecutor {
     private static boolean torchOn = false;
-    // Last device target lets short follow-ups such as "خاموش" keep their context.
-    private static String lastToggleTarget = null;
+    // Context for natural follow-up commands (e.g. "خاموش", "بیشتر", "بازش کن").
+    private static String lastContextTarget = null;
+    private static long lastContextAt = 0L;
     private CommandExecutor() {}
 
     public static String execute(Context context, String raw) {
-        String command = normalize(raw);
+        String command = applyConversationContext(normalize(raw));
+        rememberCommandTarget(command);
         try {
-            String deviceAction = DeviceActions.execute(context, raw);
+            String deviceAction = DeviceActions.execute(context, command);
             if (deviceAction != null) return deviceAction;
             Boolean screenAction = RaniAccessibilityService.execute(command);
             if (screenAction != null) return screenAction ? "کنترل صفحه انجام شد." : "نمی‌توانم.";
@@ -106,26 +108,9 @@ public final class CommandExecutor {
             boolean namesTorch = has(command, "چراغ قوه", "چراغ", "فلش", "فلاش", "نور پشت گوشی", "چراغ گوشی");
             boolean asksOn = has(command, "روشن کن", "روشنش کن", "روشن", "بزن روشن");
             boolean asksOff = has(command, "خاموش کن", "خاموشش کن", "خاموش", "بزن خاموش");
-            if (namesTorch && asksOn) {
-                lastToggleTarget = "torch";
-                return setTorch(context, true);
-            }
-            if (namesTorch && asksOff) {
-                lastToggleTarget = "torch";
-                return setTorch(context, false);
-            }
-            if (namesTorch && !asksOn && !asksOff) {
-                lastToggleTarget = "torch";
-                return setTorch(context, !torchOn);
-            }
-            if (lastToggleTarget != null && (command.equals("روشن") || command.equals("روشن کن")
-                    || command.equals("خاموش") || command.equals("خاموش کن")
-                    || command.equals("روشنش کن") || command.equals("خاموشش کن"))) {
-                if ("torch".equals(lastToggleTarget)) {
-                    boolean enabled = command.startsWith("روشن");
-                    return setTorch(context, enabled);
-                }
-            }
+            if (namesTorch && asksOn) return setTorch(context, true);
+            if (namesTorch && asksOff) return setTorch(context, false);
+            if (namesTorch && !asksOn && !asksOff) return setTorch(context, !torchOn);
 
             if (has(command, "صدای گوشی رو زیاد کن", "صدا رو زیاد کن", "ولوم زیاد", "صدا را زیاد کن", "صدای رسانه رو زیاد کن")) {
                 adjustVolume(context, AudioManager.ADJUST_RAISE); return "صدای رسانه رو بیشتر کردم.";
@@ -220,6 +205,49 @@ public final class CommandExecutor {
             return "نتونستم این فرمان رو اجرا کنم؛ ممکنه برنامه یا قابلیت موردنظر روی گوشی موجود نباشه.";
         }
         return null;
+    }
+
+    /**
+     * Resolve very short follow-ups using the last explicit command target.
+     * Context expires after 45 seconds and is cleared by unrelated speech.
+     */
+    private static String applyConversationContext(String command) {
+        if (command == null || command.isEmpty()) return command;
+        boolean shortFollowUp = command.matches("(روشن|روشن کن|روشنش کن|خاموش|خاموش کن|خاموشش کن|بیشتر|بیشتر کن|زیاد کن|کمتر|کمتر کن|کم کن|قطع|قطع کن|وصل|وصل کن|باز کن|بازش کن|همونو باز کن|همونو روشن کن|همونو خاموش کن)");
+        if (!shortFollowUp) return command;
+        if (lastContextTarget == null || System.currentTimeMillis() - lastContextAt > 45000L) {
+            lastContextTarget = null;
+            return command;
+        }
+        String action = command.replace("همونو", "").trim();
+        if (action.isEmpty()) action = command;
+        return lastContextTarget + " " + action;
+    }
+
+    private static void rememberCommandTarget(String command) {
+        String target = null;
+        if (has(command, "چراغ قوه", "چراغ گوشی", "فلش", "فلاش")) target = "چراغ قوه";
+        else if (has(command, "وای فای", "وایفای")) target = "وای فای";
+        else if (has(command, "بلوتوث")) target = "بلوتوث";
+        else if (has(command, "حالت پرواز", "پرواز")) target = "حالت پرواز";
+        else if (has(command, "هات اسپات", "نقطه اتصال", "اشتراک اینترنت")) target = "هات اسپات";
+        else if (has(command, "دیتای موبایل", "اینترنت همراه", "داده تلفن همراه")) target = "اینترنت همراه";
+        else if (has(command, "مزاحم نشو", "عدم مزاحمت")) target = "مزاحم نشو";
+        else if (has(command, "چرخش خودکار", "چرخش صفحه")) target = "چرخش خودکار";
+        else if (has(command, "روشنایی", "نور صفحه", "نور نمایشگر")) target = "روشنایی";
+        else if (has(command, "مکان", "لوکیشن", "موقعیت مکانی")) target = "مکان";
+        else if (has(command, "صدا", "ولوم", "بلندی صدا")) target = "صدا";
+        else {
+            String app = packageFor(command);
+            if (app != null) target = command;
+        }
+        if (target != null) {
+            lastContextTarget = target;
+            lastContextAt = System.currentTimeMillis();
+        } else if (!command.matches("(روشن|روشن کن|روشنش کن|خاموش|خاموش کن|خاموشش کن|بیشتر|بیشتر کن|زیاد کن|کمتر|کمتر کن|کم کن|قطع|قطع کن|وصل|وصل کن|باز کن|بازش کن)")) {
+            lastContextTarget = null;
+            lastContextAt = 0L;
+        }
     }
 
     /** تشخیص پاسخ‌های خطا تا موفقیت فقط پس از اجرای واقعی اعلام شود. */
