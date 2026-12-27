@@ -35,13 +35,19 @@ public final class OpenRouterClient {
 
     private OpenRouterClient() {}
 
+    /** API keys are single-line tokens; remove all pasted whitespace before storage/use. */
+    private static String normalizeApiKey(String value) {
+        return value == null ? "" : value.replaceAll("\\s+", "");
+    }
+
     public static boolean saveApiKey(Context context, String apiKey) {
-        if (apiKey == null || apiKey.trim().isEmpty()) return false;
+        String normalizedKey = normalizeApiKey(apiKey);
+        if (normalizedKey.isEmpty()) return false;
         try {
             SecretKey key = getOrCreateKey();
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(Cipher.ENCRYPT_MODE, key);
-            byte[] encrypted = cipher.doFinal(apiKey.trim().getBytes(StandardCharsets.UTF_8));
+            byte[] encrypted = cipher.doFinal(normalizedKey.getBytes(StandardCharsets.UTF_8));
             SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             prefs.edit()
                     .putString("online_key_iv", Base64.encodeToString(cipher.getIV(), Base64.NO_WRAP))
@@ -108,8 +114,11 @@ public final class OpenRouterClient {
     private static String request(Context context, String userText) {
         HttpURLConnection connection = null;
         try {
-            String apiKey = readApiKey(context);
-            if (apiKey == null || apiKey.isEmpty()) return null;
+            String apiKey = normalizeApiKey(readApiKey(context));
+            if (apiKey.isEmpty()) {
+                lastError = "کلید API خالی است. کلید را دوباره وارد کن.";
+                return null;
+            }
 
             JSONObject body = new JSONObject();
             body.put("model", getModel(context));
@@ -173,7 +182,7 @@ public final class OpenRouterClient {
         cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(),
                 new GCMParameterSpec(128, Base64.decode(ivText, Base64.NO_WRAP)));
         byte[] plain = cipher.doFinal(Base64.decode(cipherText, Base64.NO_WRAP));
-        return new String(plain, StandardCharsets.UTF_8);
+        return normalizeApiKey(new String(plain, StandardCharsets.UTF_8));
     }
 
     private static SecretKey getOrCreateKey() throws Exception {
