@@ -33,6 +33,25 @@ jobs:
           gradle-version: '8.14.3'
           cache-provider: basic
 
+      - name: Prepare persistent signing key
+        env:
+          RANI_KEYSTORE_BASE64: ${{ secrets.RANI_KEYSTORE_BASE64 }}
+          RANI_KEYSTORE_PASSWORD: ${{ secrets.RANI_KEYSTORE_PASSWORD }}
+          RANI_KEY_ALIAS: ${{ secrets.RANI_KEY_ALIAS }}
+          RANI_KEY_PASSWORD: ${{ secrets.RANI_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$RANI_KEYSTORE_BASE64" || { echo "Missing GitHub Actions secret: RANI_KEYSTORE_BASE64"; exit 1; }
+          test -n "$RANI_KEYSTORE_PASSWORD" || { echo "Missing GitHub Actions secret: RANI_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$RANI_KEY_ALIAS" || { echo "Missing GitHub Actions secret: RANI_KEY_ALIAS"; exit 1; }
+          test -n "$RANI_KEY_PASSWORD" || { echo "Missing GitHub Actions secret: RANI_KEY_PASSWORD"; exit 1; }
+          printf '%s' "$RANI_KEYSTORE_BASE64" | base64 --decode > app/rani-release.jks
+          echo "RANI_KEYSTORE_PATH=$GITHUB_WORKSPACE/app/rani-release.jks" >> "$GITHUB_ENV"
+          echo "RANI_KEYSTORE_PASSWORD=$RANI_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "RANI_KEY_ALIAS=$RANI_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "RANI_KEY_PASSWORD=$RANI_KEY_PASSWORD" >> "$GITHUB_ENV"
+
       - name: Build APK
         run: gradle --no-daemon :app:assembleDebug
 
