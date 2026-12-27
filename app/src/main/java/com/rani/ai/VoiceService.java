@@ -42,7 +42,6 @@ public class VoiceService extends Service {
             commandHandled = true;
             speechDetectedDuringCommand = false;
             if (!finalText.isEmpty()) {
-                mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
                 handleCommand(finalText, finalResult);
             } else {
                 handleUnrecognizedSpeech();
