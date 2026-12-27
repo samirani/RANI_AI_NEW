@@ -25,6 +25,8 @@ public final class CommandExecutor {
     public static String execute(Context context, String raw) {
         String command = normalize(raw);
         try {
+            String deviceAction = DeviceActions.execute(context, raw);
+            if (deviceAction != null) return deviceAction;
             Boolean screenAction = RaniAccessibilityService.execute(command);
             if (screenAction != null) return screenAction ? "کنترل صفحه انجام شد." : "نمی‌توانم.";
             if (has(command, "تنظیمات گوشی", "تنظیمات رو باز کن", "تنظیمات را باز کن")) {
