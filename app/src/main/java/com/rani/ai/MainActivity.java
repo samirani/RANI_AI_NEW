@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
     private ScrollView chatScroll;
     private EditText messageInput;
     private TextView statusText, micState, settingsPanel;
-    private Button voiceButton, speechButton, modelButton;
+    private Button voiceButton, speechButton, modelButton, enrollVoiceButton;
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
@@ -193,17 +193,10 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("تنظیمات دسترس‌پذیری باز نشد؛ از تنظیمات گوشی وارد دسترس‌پذیری شو.", false); }
         });
         settings.addView(accessibilityButton, params(-1, dp(42), 0, 3, 0, 7));
-        Button enrollVoiceButton = actionButton(
+        enrollVoiceButton = actionButton(
                 SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده",
                 Color.rgb(38, 125, 95), Color.WHITE);
-        enrollVoiceButton.setOnClickListener(v -> {
-            if (!assistantEnabled) {
-                addMessage("اول دکمه روشن کردن شنیدن را بزن؛ بعد دوباره ثبت صدا را انتخاب کن.", false);
-                return;
-            }
-            SpeakerVerifier.beginEnrollment(this);
-            addMessage("ثبت صدا شروع شد. سه جمله جداگانه و با صدای طبیعی بگو؛ بهتره در محیط نسبتاً ساکت باشی. تا پایان ثبت، فرمان‌های دیگر اجرا نمی‌شوند.", false);
-        });
+        enrollVoiceButton.setOnClickListener(v -> startVoiceEnrollment());
         settings.addView(enrollVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
         Button clearVoiceButton = actionButton("پاک کردن نمونه صدای ثبت‌شده", Color.rgb(145, 65, 65), Color.WHITE);
         clearVoiceButton.setOnClickListener(v -> {
@@ -218,6 +211,26 @@ public class MainActivity extends Activity {
         addOfflineButton(settings, "بستن", null);
         root.addView(settings, params(-1, -2, 0, 8, 0, 0));
         settings.setTag("settings");
+    }
+
+    private void startVoiceEnrollment() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            addMessage("برای ثبت صدای تو، اجازه میکروفون لازم است. اجازه را تأیید کن و دوباره دکمه ثبت صدا را بزن.", false);
+            requestPermissionsIfNeeded();
+            return;
+        }
+        Intent intent = new Intent(this, VoiceService.class);
+        intent.setAction(VoiceService.ACTION_START_SPEAKER_ENROLLMENT);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent);
+            else startService(intent);
+            assistantEnabled = true;
+            prefs.edit().putBoolean("assistant_enabled", true).apply();
+            refreshState();
+            addMessage("درخواست ثبت مستقیم صدا ارسال شد. لازم نیست اول «سلام رانی» بگویی؛ بعد از پیام رانی، جمله اول را بگو.", false);
+        } catch (Exception e) {
+            addMessage("شروع ثبت صدا ناموفق بود. اجازه میکروفون و اعلان‌های رانی را بررسی کن.", false);
+        }
     }
 
     private void downloadLanguageModel() {
@@ -369,7 +382,6 @@ public class MainActivity extends Activity {
     private void requestPermissionsIfNeeded() {
         java.util.ArrayList<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.CAMERA);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.POST_NOTIFICATIONS);
         if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
     }
@@ -407,7 +419,12 @@ public class MainActivity extends Activity {
     }
     private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
 
-    @Override protected void onResume() { super.onResume(); if (statusText != null) refreshState(); }
+    @Override protected void onResume() {
+        super.onResume();
+        if (statusText != null) refreshState();
+        if (enrollVoiceButton != null) enrollVoiceButton.setText(
+                SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده");
+    }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == REQUEST_PERMISSIONS && statusText != null) refreshState();
