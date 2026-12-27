@@ -48,6 +48,7 @@ public class DictionaryActivity extends Activity {
         setContentView(root); updateDirection();
     }
     private void updateDirection() {
+        setTtsLanguage();
         directionButton.setText(reverse?"فارسی به انگلیسی  ⇄  Persian → English":"انگلیسی به فارسی  ⇄  English → Persian");
         queryInput.setHint(reverse?"کلمه یا عبارت فارسی را وارد کن":"Enter an English word or phrase");
     }
