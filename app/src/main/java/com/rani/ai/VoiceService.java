@@ -25,7 +25,7 @@ public class VoiceService extends Service {
     private static final String CHANNEL_ID = "rani_voice_channel";
     private static final int NOTIFICATION_ID = 101;
 
-    private HybridSpeechManager voskManager;
+    private HybridSpeechManager speechManager;
     private AudioRecorder audioRecorder;
     private WakeWordManager wakeWordManager;
     private NotificationManager notificationManager;
@@ -43,7 +43,7 @@ public class VoiceService extends Service {
     private long lastNotificationUpdate = 0;
     private final Runnable unrecognizedSpeechTimeout = () -> {
         if (serviceRunning && wakeWordDetected && listeningForCommand && !commandHandled && speechDetectedDuringCommand) {
-            String finalResult = voskManager == null ? "" : voskManager.finishAudio();
+            String finalResult = speechManager == null ? "" : speechManager.finishAudio();
             String finalText = extractFinalText(finalResult);
             commandHandled = true;
             speechDetectedDuringCommand = false;
@@ -75,12 +75,12 @@ public class VoiceService extends Service {
             serviceRunning = true;
             new Thread(() -> {
                 try {
-                    voskManager = new HybridSpeechManager();
-                    updateNotification("در حال بارگذاری مدل گفتار فارسی...");
-                    boolean loaded = voskManager.loadModel(getApplicationContext());
+                    speechManager = new HybridSpeechManager();
+                    updateNotification("در حال بارگذاری موتور شنوا ریزه و تشخیص گوینده...");
+                    boolean loaded = speechManager.loadModel(getApplicationContext());
                     if (!serviceRunning) return;
                     if (!loaded) {
-                        updateNotification("مدل گفتار فارسی بارگذاری نشد");
+                        updateNotification("مدل گفتار شنوا ریزه بارگذاری نشد");
                         stopSelf();
                         return;
                     }
@@ -91,7 +91,7 @@ public class VoiceService extends Service {
                         stopSelf();
                         return;
                     }
-                    updateNotification(voskManager.isSpeakerReady()
+                    updateNotification(speechManager.isSpeakerReady()
                             ? "رانی آماده است؛ تشخیص صدای گوینده هم فعال شد"
                             : "رانی آماده است؛ مدل تشخیص گوینده هنوز آماده نیست");
                     if (pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
@@ -123,10 +123,10 @@ public class VoiceService extends Service {
         wakeLock = null;
     }
     private boolean startRecorder() {
-        if (!serviceRunning || voskManager == null) return false;
+        if (!serviceRunning || speechManager == null) return false;
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
         boolean started = audioRecorder.start((data, length) -> {
-            if (!serviceRunning || voskManager == null) return;
+            if (!serviceRunning || speechManager == null) return;
             if (wakeWordDetected && listeningForCommand && !commandHandled) {
                 if (hasSpeechEnergy(data, length)) {
                     speechDetectedDuringCommand = true;
@@ -136,7 +136,7 @@ public class VoiceService extends Service {
                     mainHandler.postDelayed(unrecognizedSpeechTimeout, 1100);
                 }
             }
-            String result = voskManager.processAudio(data, length);
+            String result = speechManager.processAudio(data, length);
             if (result == null || result.isEmpty()) return;
 
             if (!wakeWordDetected) {
@@ -171,11 +171,11 @@ public class VoiceService extends Service {
 
     private void startSpeakerEnrollment() {
         if (!serviceRunning || !pendingSpeakerEnrollment) return;
-        if (!modelsLoaded || voskManager == null) {
-            updateNotification("در حال آماده‌سازی مدل تشخیص گوینده برای ثبت صدا...");
+        if (!modelsLoaded || speechManager == null) {
+            updateNotification("در حال آماده‌سازی موتور تشخیص گوینده برای ثبت صدا...");
             return;
         }
-        if (!voskManager.isSpeakerReady()) {
+        if (!speechManager.isSpeakerReady()) {
             pendingSpeakerEnrollment = false;
             SpeakerVerifier.cancelEnrollment(this);
             updateNotification("مدل تشخیص گوینده آماده نیست؛ دانلود یا بارگذاری آن ناموفق بود");
@@ -190,12 +190,12 @@ public class VoiceService extends Service {
         listeningForCommand = false;
         commandHandled = false;
         speechDetectedDuringCommand = false;
-        if (voskManager != null) voskManager.resetRecognizer();
+        if (speechManager != null) speechManager.resetRecognizer();
         updateNotification("ثبت صدای صاحب رانی آماده شروع است؛ جمله اول را بخوان");
         raniTTS.speak("ثبت صدای تو شروع شد. سه جمله روی صفحه و با صدای رانی بهت گفته می‌شه. جمله اول رو واضح و طبیعی بخون: " + ENROLLMENT_SENTENCES[0], () ->
                 mainHandler.post(() -> {
                     if (!serviceRunning || !speakerEnrollmentMode) return;
-                    if (voskManager != null) voskManager.resetRecognizer();
+                    if (speechManager != null) speechManager.resetRecognizer();
                     listeningForCommand = true;
                     commandHandled = false;
                     speechDetectedDuringCommand = false;
@@ -212,11 +212,11 @@ public class VoiceService extends Service {
         if (!serviceRunning) return;
         listeningForCommand = false;
         stopRecorder();
-        if (voskManager != null) voskManager.resetRecognizer();
+        if (speechManager != null) speechManager.resetRecognizer();
         updateNotification("رانی: جانم، بگو ❤️");
         raniTTS.speak("جانم، بگو", () -> mainHandler.post(() -> {
             if (!serviceRunning) return;
-            if (voskManager != null) voskManager.resetRecognizer();
+            if (speechManager != null) speechManager.resetRecognizer();
             updateNotification("رانی منتظر فرمان توست...");
             listeningForCommand = true;
             commandHandled = false;
@@ -245,7 +245,7 @@ public class VoiceService extends Service {
         if (!serviceRunning) return;
         listeningForCommand = false;
         stopRecorder();
-        if (voskManager != null) voskManager.resetRecognizer();
+        if (speechManager != null) speechManager.resetRecognizer();
         if (speakerEnrollmentMode) {
             respondAndResume("این جمله واضح ثبت نشد. دوباره همین جمله رو بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount(this)));
         } else {
@@ -257,10 +257,10 @@ public class VoiceService extends Service {
         if (!serviceRunning) return;
         listeningForCommand = false;
         stopRecorder();
-        if (voskManager != null) voskManager.resetRecognizer();
+        if (speechManager != null) speechManager.resetRecognizer();
         Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
         if (!speakerEnrollmentMode && SpeakerVerifier.consumeEnrollmentRequest(this)) {
-            if (voskManager != null && voskManager.isSpeakerReady()) {
+            if (speechManager != null && speechManager.isSpeakerReady()) {
                 speakerEnrollmentMode = true;
                 updateNotification("ثبت صدای صاحب رانی شروع شد؛ سه جمله با صدای طبیعی بگو");
             } else {
@@ -286,7 +286,7 @@ public class VoiceService extends Service {
                 respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ یک جمله کامل‌تر و واضح‌تر بگو.");
                 return;
             }
-            if (voskManager == null || !voskManager.isSpeakerReady() || !SpeakerVerifier.verify(this, speakerVector)) {
+            if (speechManager == null || !speechManager.isSpeakerReady() || !SpeakerVerifier.verify(this, speakerVector)) {
                 respondAndResume("این صدا با نمونه صدای ثبت‌شده مطابقت کافی ندارد.");
                 return;
             }
@@ -316,7 +316,7 @@ public class VoiceService extends Service {
         updateNotification(answer);
         raniTTS.speak(answer, () -> mainHandler.post(() -> {
             if (!serviceRunning) return;
-            if (voskManager != null) voskManager.resetRecognizer();
+            if (speechManager != null) speechManager.resetRecognizer();
             listeningForCommand = true;
             commandHandled = false;
             updateNotification("رانی گوش می‌ده؛ دستور بعدی رو بگو...");
@@ -330,13 +330,13 @@ public class VoiceService extends Service {
         wakeWordDetected = false;
         listeningForCommand = false;
         commandHandled = false;
-        if (voskManager != null) voskManager.resetRecognizer();
+        if (speechManager != null) speechManager.resetRecognizer();
         wakeWordManager.reset();
         updateNotification("رانی: چشم، هر وقت گفتی «سلام رانی» برمی‌گردم.");
         raniTTS.speak("چشم کاکو، فعلاً می‌رم به حالت انتظار. هر وقت گفتی سلام رانی، دوباره بیدار می‌شم.", () ->
                 mainHandler.post(() -> {
                     if (!serviceRunning) return;
-                    if (voskManager != null) voskManager.resetRecognizer();
+                    if (speechManager != null) speechManager.resetRecognizer();
                     updateNotification("رانی در حالت انتظار است؛ بگو «سلام رانی»");
                     if (!startRecorder()) updateNotification("میکروفون برای انتظار دوباره فعال نشد");
                 }));
@@ -391,7 +391,7 @@ public class VoiceService extends Service {
         stopRecorder();
         releaseWakeLock();
         if (raniTTS != null) { raniTTS.shutdown(); raniTTS = null; }
-        if (voskManager != null) { voskManager.close(); voskManager = null; }
+        if (speechManager != null) { speechManager.close(); speechManager = null; }
         super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent) { return null; }
