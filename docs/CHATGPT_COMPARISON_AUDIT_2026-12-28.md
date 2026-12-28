@@ -58,3 +58,11 @@ Source edits have not been compiled. No lint, tests, APK build, GitHub Actions d
 - Online fallback: investigate the official Android speech-recognition/Google voice-typing route as an optional online assist when available and authorized. Gboard's microphone appearance alone does not prove which recognition provider is active, whether it is exposed to third-party apps, or whether it works offline. Keep the local ASR path fully usable without Google services or internet.
 - Acceptance: compare the offline ASR with and without Persian lexicon/context support on representative standard and colloquial Persian speech, noisy environments, names and numbers; measure word error rate, latency, memory, battery and false corrections on POCO F3. Verify licensing and offline availability. No engine is accepted based on perceived quality alone.
 - Status: Requested / design and research required. No lexicon has been selected or integrated; no code, model, build, test, APK or device status changes are implied.
+
+
+### Urgent remediation track — Persian speech understanding (2026-12-28)
+- User asked to prioritize implementation of a powerful offline Persian lexicon and accurate recognition of spoken Persian.
+- Current gap confirmed in source: Nava Nano streaming results pass through without a Persian lexicon or correction layer. Existing `IntentNormalizer` is a small command-only vocabulary/fuzzy matcher, not a general language dictionary.
+- sherpa-onnx v2.0.4 has a hotword API, but the official docs require transducer + modified beam search and the correct tokenizer configuration; BPE specifically needs `bpeVocab`. The app currently has no separate BPE vocabulary asset, and Nava's exact compatibility is not yet verified. Do not wire in speculative hotword support.
+- Immediate next work is tokenizer verification and Persian lexicon selection, followed by user-custom hotwords if supported, safe transcript normalization, and a measured correction layer. Preserve the original transcript and avoid silently changing names, numbers or rare words.
+- This is now a high-priority implementation track, ahead of lower-impact polish. No code/model asset changed yet because the model's tokenizer contract is the blocker to safe integration. No build/test/device validation; no-build hold remains.
