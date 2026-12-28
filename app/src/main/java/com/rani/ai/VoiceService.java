@@ -45,7 +45,8 @@ public class VoiceService extends Service {
     private PowerManager.WakeLock wakeLock;
     private RaniTTS raniTTS;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private volatile boolean serviceRunning = false;
+    private static volatile boolean serviceRunning = false;
+    public static boolean isRunning() { return serviceRunning; }
     private volatile boolean wakeWordDetected = false;
     private volatile boolean listeningForCommand = false;
     private volatile boolean commandHandled = false;
@@ -121,13 +122,13 @@ public class VoiceService extends Service {
         startForeground(NOTIFICATION_ID, createNotification(enrollmentAction
                 ? "درخواست ثبت مستقیم صدای صاحب رانی..." : "در حال آماده‌سازی رانی آفلاین..."));
         acquireWakeLock();
+        serviceRunning = true;
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
                 .putBoolean("assistant_enabled", true)
                 .putBoolean("speech_engine_loaded", false)
                 .putBoolean("speaker_engine_loaded", false)
                 .apply();
         broadcastServiceState();
-        serviceRunning = true;
         new Thread(() -> {
                 try {
                     speechManager = new HybridSpeechManager();
