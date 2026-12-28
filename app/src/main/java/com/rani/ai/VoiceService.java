@@ -55,6 +55,7 @@ public class VoiceService extends Service {
     private volatile boolean speakerEnrollmentMode = false;
     private volatile boolean pendingSpeakerEnrollment = false;
     private volatile boolean modelsLoaded = false;
+    private volatile int audioRecoveryAttempts = 0;
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
@@ -200,51 +201,90 @@ public class VoiceService extends Service {
     private boolean startRecorder() {
         if (!serviceRunning || speechManager == null) return false;
         if (audioRecorder == null) audioRecorder = new AudioRecorder(this);
-        boolean started = audioRecorder.start((data, length) -> {
-            if (!serviceRunning || speechManager == null) return;
-            if (wakeWordDetected && listeningForCommand && !commandHandled) {
-                if (hasSpeechEnergy(data, length)) {
-                    speechDetectedDuringCommand = true;
-                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-                } else if (speechDetectedDuringCommand) {
-                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-                    mainHandler.postDelayed(unrecognizedSpeechTimeout, 1100);
-                }
+        boolean started = audioRecorder.start(new AudioRecorder.AudioCallback() {
+            @Override public void onAudioData(byte[] data, int length) {
+                processAudioChunk(data, length);
             }
-            String result = speechManager.processAudio(data, length);
-            if (result == null || result.isEmpty()) return;
 
-            if (!wakeWordDetected) {
-                if (wakeWordManager.processResult(result)) {
-                    String wakeRemainder = extractAfterWakeWord(result);
-                    wakeWordDetected = true;
-                    listeningForCommand = false;
-                    commandHandled = false;
-                    ChatMessageStore.append(this, "user", "سلام رانی");
-                    mainHandler.post(() -> beginCommandListening(wakeRemainder));
-                    return;
-                }
-            } else if (listeningForCommand && !commandHandled) {
-                String partialText = extractPartialText(result);
-                if (!partialText.isEmpty() && !speakerEnrollmentMode) {
-                    currentPartialText = partialText;
-                    broadcastChatPartial(combineTurnText(partialText));
-                }
-                String finalText = extractFinalText(result);
-                boolean enrollmentVectorReady = speakerEnrollmentMode && SpeakerVerifier.extractVector(result) != null;
-                if (!finalText.isEmpty() || enrollmentVectorReady) {
-                    commandHandled = true;
-                    speechDetectedDuringCommand = false;
-                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-                    mainHandler.post(() -> {
-                        if (speakerEnrollmentMode) handleCommand(finalText, result);
-                        else acceptSpeechSegment(finalText, result);
-                    });
-                }
+            @Override public void onError(int errorCode) {
+                handleAudioRecorderError(errorCode);
             }
         });
         if (started && pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
         return started;
+    }
+
+    private void processAudioChunk(byte[] data, int length) {
+        if (!serviceRunning || speechManager == null || data == null || length <= 0) return;
+        audioRecoveryAttempts = 0;
+        if (wakeWordDetected && listeningForCommand && !commandHandled) {
+            if (hasSpeechEnergy(data, length)) {
+                speechDetectedDuringCommand = true;
+                mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+            } else if (speechDetectedDuringCommand) {
+                mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+                mainHandler.postDelayed(unrecognizedSpeechTimeout, 1100);
+            }
+        }
+        String result = speechManager.processAudio(data, length);
+        if (result == null || result.isEmpty()) return;
+
+        if (!wakeWordDetected) {
+            if (wakeWordManager.processResult(result)) {
+                String wakeRemainder = extractAfterWakeWord(result);
+                wakeWordDetected = true;
+                listeningForCommand = false;
+                commandHandled = false;
+                ChatMessageStore.append(this, "user", "سلام رانی");
+                mainHandler.post(() -> beginCommandListening(wakeRemainder));
+                return;
+            }
+        } else if (listeningForCommand && !commandHandled) {
+            String partialText = extractPartialText(result);
+            if (!partialText.isEmpty() && !speakerEnrollmentMode) {
+                currentPartialText = partialText;
+                broadcastChatPartial(combineTurnText(partialText));
+            }
+            String finalText = extractFinalText(result);
+            boolean enrollmentVectorReady = speakerEnrollmentMode
+                    && SpeakerVerifier.extractVector(result) != null;
+            if (!finalText.isEmpty() || enrollmentVectorReady) {
+                commandHandled = true;
+                speechDetectedDuringCommand = false;
+                mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+                mainHandler.post(() -> {
+                    if (speakerEnrollmentMode) handleCommand(finalText, result);
+                    else acceptSpeechSegment(finalText, result);
+                });
+            }
+        }
+    }
+
+    private void handleAudioRecorderError(int errorCode) {
+        boolean resumeCommandListening = listeningForCommand;
+        mainHandler.post(() -> {
+            if (!serviceRunning) return;
+            listeningForCommand = false;
+            if (audioRecoveryAttempts >= 2) {
+                updateNotification("میکروفون چند بار قطع شد؛ اجازه میکروفون و تنظیمات باتری گوشی را بررسی کن.");
+                return;
+            }
+            audioRecoveryAttempts++;
+            updateNotification("اتصال میکروفون قطع شد؛ رانی در حال تلاش برای بازیابی است...");
+            mainHandler.postDelayed(() -> {
+                if (!serviceRunning) return;
+                if (speechManager != null) speechManager.resetRecognizer();
+                if (startRecorder()) {
+                    listeningForCommand = resumeCommandListening;
+                    updateNotification(wakeWordDetected
+                            ? (resumeCommandListening ? "شنیدن گفتار دوباره فعال شد" : "در انتظار گفتار")
+                            : "در انتظار عبارت بیدارباش");
+                } else {
+                    listeningForCommand = false;
+                    updateNotification("میکروفون فعال نشد؛ اجازه میکروفون و تنظیمات MIUI را بررسی کن.");
+                }
+            }, 800);
+        });
     }
 
     private void broadcastServiceState() {
