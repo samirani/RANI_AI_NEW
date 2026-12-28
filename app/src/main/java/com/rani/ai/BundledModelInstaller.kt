@@ -22,7 +22,7 @@ object BundledModelInstaller {
     private const val QWEN_FILE = "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
     private const val QWEN_SHA256 =
         "96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9"
-    private const val QWEN_MIN_BYTES = 300L * 1024L * 1024L
+    private const val QWEN_MIN_BYTES = 344_686_592L
     private const val SPEAKER_FILE = "campplus.onnx"
     private const val SPEAKER_SHA256 =
         "aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2"
