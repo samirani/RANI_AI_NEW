@@ -125,10 +125,12 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
         List<String> terms = terms(question);
         if (terms.isEmpty()) return "";
         if (terms.size() > MAX_QUERY_TERMS) terms = terms.subList(0, MAX_QUERY_TERMS);
+        String normalizedQuestion = normalize(question);
+        List<String> searchTerms = expandSearchTerms(terms);
         StringBuilder match = new StringBuilder();
-        for (String term : terms) {
+        for (String term : searchTerms) {
             if (match.length() > 0) match.append(" OR ");
-            match.append('"').append(term.replace("\"", "")).append('"');
+            match.append('"').append(term.replace("\\"", "")).append('"');
         }
         List<Hit> hits = new ArrayList<>();
         SQLiteDatabase db = null;
@@ -141,11 +143,26 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
                 while (c.moveToNext()) {
                     String title=c.getString(1), body=c.getString(2), keywords=c.getString(3);
                     String titleText=normalize(title);
-                    String searchable=normalize(title+" "+body+" "+keywords);
+                    String bodyText=normalize(body);
+                    String keywordText=normalize(keywords);
+                    String searchable=titleText+" "+bodyText+" "+keywordText;
                     int score=0;
+                    int matched=0;
                     for(String term:terms) {
-                        if(titleText.contains(term)) score+=5;
-                        if(searchable.contains(term)) score++;
+                        boolean found=searchable.contains(term);
+                        if(found) matched++;
+                        if(titleText.contains(term)) score+=8;
+                        if(keywordText.contains(term)) score+=6;
+                        if(bodyText.contains(term)) score+=2;
+                    }
+                    if(!normalizedQuestion.isEmpty() && titleText.contains(normalizedQuestion)) score+=24;
+                    else if(!normalizedQuestion.isEmpty() && bodyText.contains(normalizedQuestion)) score+=10;
+                    if(!terms.isEmpty()) score+=(matched*6)/terms.size();
+                    for(String expanded:searchTerms) {
+                        if(terms.contains(expanded)) continue;
+                        if(titleText.contains(expanded)) score+=3;
+                        else if(keywordText.contains(expanded)) score+=2;
+                        else if(bodyText.contains(expanded)) score++;
                     }
                     hits.add(new Hit(c.getString(0),title,body,c.getString(4),c.getString(5),c.getString(6),score));
                 }
@@ -193,6 +210,52 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
         Matcher m = Pattern.compile("[\\p{L}\\p{N}]{2,}").matcher(normalize(text));
         while(m.find()) result.add(m.group());
         return new ArrayList<>(result);
+    }
+
+    /**
+     * Expands common Persian wording variants locally. Original query terms
+     * remain the strongest ranking signals; expansion is only a recall aid.
+     */
+    private static List<String> expandSearchTerms(List<String> original) {
+        Set<String> expanded = new LinkedHashSet<>(original);
+        for (String term : original) {
+            for (String alias : aliasesFor(term)) {
+                if (expanded.size() >= 24) break;
+                if (alias != null && alias.length() >= 2) expanded.add(normalize(alias));
+            }
+        }
+        return new ArrayList<>(expanded);
+    }
+
+    private static String[] aliasesFor(String term) {
+        switch (term) {
+            case "گوشی": case "موبایل": return new String[]{"تلفن", "همراه"};
+            case "تلفن": case "همراه": return new String[]{"گوشی", "موبایل"};
+            case "رم": return new String[]{"ram", "حافظه"};
+            case "حافظه": return new String[]{"رم", "ذخیره سازی"};
+            case "ماشین": case "اتومبیل": return new String[]{"خودرو"};
+            case "خودرو": return new String[]{"ماشین", "اتومبیل"};
+            case "درصد": case "درصدی": return new String[]{"نسبت"};
+            case "پول": return new String[]{"هزینه", "قیمت", "مبلغ"};
+            case "قیمت": return new String[]{"هزینه", "مبلغ"};
+            case "هوا": return new String[]{"هواشناسی", "اقلیم"};
+            case "نور": return new String[]{"روشنایی"};
+            case "روشنایی": return new String[]{"نور"};
+            case "امنیت": return new String[]{"ایمنی", "حفاظت"};
+            case "ایمنی": return new String[]{"امنیت", "حفاظت"};
+            case "پسورد": return new String[]{"گذرواژه", "رمز"};
+            case "گذرواژه": return new String[]{"پسورد", "رمز عبور"};
+            case "رمز": return new String[]{"گذرواژه", "پسورد"};
+            case "میانگین": return new String[]{"متوسط"};
+            case "متوسط": return new String[]{"میانگین"};
+            case "گیاه": return new String[]{"فتوسنتز", "گیاهان"};
+            case "اتم": return new String[]{"پروتون", "نوترون", "الکترون"};
+            case "باتری": return new String[]{"شارژ"};
+            case "شارژ": return new String[]{"باتری"};
+            case "موتور": return new String[]{"پیشرانه"};
+            case "روغن": return new String[]{"روانکار"};
+            default: return new String[0];
+        }
     }
 
     private static String sha256(String value) {
