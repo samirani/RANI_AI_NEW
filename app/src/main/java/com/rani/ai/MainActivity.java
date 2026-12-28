@@ -763,7 +763,7 @@ public class MainActivity extends Activity {
                 : "اجازه تماس تلفنی";
         boolean previouslyRequested = prefs.getBoolean("requested_permission_" + permission, false);
         if (previouslyRequested && !shouldShowRequestPermissionRationale(permission)) {
-            new AlertDialog.Builder(this)
+            AlertDialog.Builder settingsDialog = new AlertDialog.Builder(this)
                     .setTitle(title)
                     .setMessage("این مجوز قبلاً رد شده است. برای فعال‌کردن آن، تنظیمات مجوزهای برنامه را باز کن.")
                     .setPositiveButton("باز کردن تنظیمات", (dialog, which) -> {
@@ -771,8 +771,12 @@ public class MainActivity extends Activity {
                                 Uri.parse("package:" + getPackageName()));
                         startActivity(settings);
                     })
-                    .setNegativeButton("فعلاً نه", null)
-                    .show();
+                    .setNegativeButton("فعلاً نه", null);
+            if (Manifest.permission.CALL_PHONE.equals(permission)) {
+                settingsDialog.setNeutralButton("شماره‌گیر دستی", (dialog, which) ->
+                        addMessage(DeviceActions.openPendingCallInDialer(this), false));
+            }
+            settingsDialog.show();
             return;
         }
         AlertDialog.Builder requestDialog = new AlertDialog.Builder(this)
