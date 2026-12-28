@@ -563,3 +563,5 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Build-time asset staging is network-dependent. Transitive dependency license inventory remains required before public distribution.
 - GitHub Actions remains hard-disabled. No compile, lint, Gradle test, APK build, install or device test was run.
 
+
+- Clarified that the selected male-voice label is heuristic metadata supplied by the TTS engine, not a guaranteed gender property; the UI/status no longer overstates certainty (commit `df109356636ef874a0a43267652abcc1b68d3b6a`).
