@@ -2,22 +2,43 @@ package com.rani.ai;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.util.Base64;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.nio.charset.StandardCharsets;
+import java.security.KeyStore;
+import java.util.Arrays;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+
 /**
  * Local Sherpa-ONNX speaker-embedding enrollment and comparison.
- * This is a similarity gate, not liveness detection; recorded/replayed voices
- * may still pass and thresholds need device/user calibration.
+ * The stored speaker profile is encrypted with an Android Keystore AES-GCM key.
+ * This is a similarity gate, not liveness detection or strong authentication.
  */
 public final class SpeakerVerifier {
     private static final String PREFS = "rani_speaker_profile";
     private static final String KEY_VECTOR = "owner_xvector";
     private static final String KEY_ENROLL_COUNT = "enroll_count";
+    private static final String KEY_ALIAS = "rani_speaker_profile_aes";
+    private static final String ENCRYPTED_PREFIX = "enc:";
     private static final int REQUIRED_SAMPLES = 3;
-    // Initial CAM++ threshold; calibrate with clean and noisy samples on the target phone.
     private static final double MIN_COSINE = 0.50;
+
+    private static float[] pendingSum;
+    private static int pendingCount;
+    private static volatile String lastError;
+
     private SpeakerVerifier() {}
+
+    public static String getLastError() { return lastError; }
 
     public static float[] extractVector(String resultJson) {
         try {
@@ -37,36 +58,71 @@ public final class SpeakerVerifier {
         } catch (Exception e) { return null; }
     }
 
+    /** Returns 1..2 while collecting, 3 when saved, -1 for poor sample, -2 for secure-storage failure. */
     public static synchronized int addEnrollmentSample(Context context, float[] vector) {
+        lastError = null;
         if (vector == null || vector.length < 32) return -1;
         for (float value : vector) if (Float.isNaN(value) || Float.isInfinite(value)) return -1;
-        SharedPreferences p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String encoded = p.getString("pending_sum", "");
-        int count = p.getInt(KEY_ENROLL_COUNT, 0);
-        float[] sum = parse(encoded);
-        if (sum == null || sum.length != vector.length) { sum = new float[vector.length]; count = 0; }
-        for (int i = 0; i < vector.length; i++) sum[i] += vector[i];
-        count++;
-        if (count >= REQUIRED_SAMPLES) {
-            for (int i = 0; i < sum.length; i++) sum[i] /= count;
-            float[] profile = normalize(sum);
-            p.edit().putString(KEY_VECTOR, encode(profile)).remove("pending_sum")
-                    .putInt(KEY_ENROLL_COUNT, 0).putBoolean("enrolled", true).apply();
-            return REQUIRED_SAMPLES;
+
+        if (pendingSum == null || pendingSum.length != vector.length) {
+            pendingSum = new float[vector.length];
+            pendingCount = 0;
         }
-        p.edit().putString("pending_sum", encode(sum)).putInt(KEY_ENROLL_COUNT, count).apply();
-        return count;
+        for (int i = 0; i < vector.length; i++) pendingSum[i] += vector[i];
+        pendingCount++;
+
+        if (pendingCount < REQUIRED_SAMPLES) {
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putInt(KEY_ENROLL_COUNT, pendingCount).apply();
+            return pendingCount;
+        }
+
+        float[] average = pendingSum.clone();
+        for (int i = 0; i < average.length; i++) average[i] /= pendingCount;
+        float[] profile = normalize(average);
+        double norm = 0;
+        for (float value : profile) norm += value * value;
+        if (norm < 1e-12) {
+            pendingSum = null;
+            pendingCount = 0;
+            return -1;
+        }
+
+        try {
+            String encrypted = encrypt(encode(profile));
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putString(KEY_VECTOR, ENCRYPTED_PREFIX + encrypted)
+                    .putBoolean("enrolled", true)
+                    .remove(KEY_ENROLL_COUNT)
+                    .apply();
+            pendingSum = null;
+            pendingCount = 0;
+            lastError = null;
+            return REQUIRED_SAMPLES;
+        } catch (Exception e) {
+            pendingSum = null;
+            pendingCount = 0;
+            lastError = "ذخیره امن امضای صوتی در Android Keystore ناموفق بود.";
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .remove(KEY_ENROLL_COUNT).apply();
+            return -2;
+        }
     }
 
     public static synchronized void beginEnrollment(Context context) {
+        pendingSum = null;
+        pendingCount = 0;
+        lastError = null;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove("pending_sum").putInt(KEY_ENROLL_COUNT, 0)
+                .remove(KEY_ENROLL_COUNT)
                 .putBoolean("enroll_requested", false).apply();
     }
 
     public static synchronized void cancelEnrollment(Context context) {
+        pendingSum = null;
+        pendingCount = 0;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove("pending_sum").putInt(KEY_ENROLL_COUNT, 0)
+                .remove(KEY_ENROLL_COUNT)
                 .putBoolean("enroll_requested", false).apply();
     }
 
@@ -77,54 +133,131 @@ public final class SpeakerVerifier {
         return requested;
     }
 
-    public static int enrollmentCount(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_ENROLL_COUNT, 0);
+    public static synchronized int enrollmentCount(Context context) {
+        return pendingCount;
     }
 
     public static boolean isEnrolled(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enrolled", false)
-                && context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(KEY_VECTOR);
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        if (!prefs.getBoolean("enrolled", false)) return false;
+        return loadProfile(context) != null;
     }
 
     public static boolean verify(Context context, float[] candidate) {
         if (candidate == null) return false;
-        String saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_VECTOR, "");
-        float[] profile = parse(saved);
+        float[] profile = loadProfile(context);
         if (profile == null || profile.length != candidate.length) return false;
         double score = cosine(profile, normalize(candidate));
         return score >= MIN_COSINE;
     }
 
-    public static void clear(Context context) {
+    public static synchronized void clear(Context context) {
+        pendingSum = null;
+        pendingCount = 0;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(null);
+            if (keyStore.containsAlias(KEY_ALIAS)) keyStore.deleteEntry(KEY_ALIAS);
+        } catch (Exception ignored) { }
     }
 
-    private static float[] normalize(float[] v) {
-        double norm = 0;
-        for (float x : v) norm += x * x;
-        norm = Math.sqrt(norm);
-        if (norm < 1e-9) return v;
-        float[] out = v.clone();
-        for (int i = 0; i < out.length; i++) out[i] /= (float) norm;
-        return out;
+    private static float[] loadProfile(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String stored = prefs.getString(KEY_VECTOR, "");
+        if (stored == null || stored.isEmpty()) return null;
+        try {
+            String plain;
+            if (stored.startsWith(ENCRYPTED_PREFIX)) {
+                plain = decrypt(stored.substring(ENCRYPTED_PREFIX.length()));
+            } else {
+                // One-time migration of older unencrypted local profiles.
+                float[] legacy = parse(stored);
+                if (legacy == null) return null;
+                plain = encode(legacy);
+                String encrypted = encrypt(plain);
+                prefs.edit().putString(KEY_VECTOR, ENCRYPTED_PREFIX + encrypted).apply();
+                return legacy;
+            }
+            return parse(plain);
+        } catch (Exception e) {
+            lastError = "امضای صوتی ذخیره‌شده قابل رمزگشایی نیست؛ ممکن است کلید امن گوشی تغییر کرده باشد.";
+            return null;
+        }
     }
+
+    private static SecretKey getOrCreateKey() throws Exception {
+        KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+        keyStore.load(null);
+        if (keyStore.containsAlias(KEY_ALIAS)) {
+            return (SecretKey) keyStore.getKey(KEY_ALIAS, null);
+        }
+        KeyGenerator generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        generator.init(new KeyGenParameterSpec.Builder(KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build());
+        return generator.generateKey();
+    }
+
+    private static String encrypt(String plainText) throws Exception {
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey());
+        byte[] iv = cipher.getIV();
+        byte[] encrypted = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
+        byte[] combined = new byte[iv.length + encrypted.length];
+        System.arraycopy(iv, 0, combined, 0, iv.length);
+        System.arraycopy(encrypted, 0, combined, iv.length, encrypted.length);
+        return Base64.encodeToString(combined, Base64.NO_WRAP);
+    }
+
+    private static String decrypt(String encoded) throws Exception {
+        byte[] combined = Base64.decode(encoded, Base64.NO_WRAP);
+        if (combined.length <= 12) throw new IllegalArgumentException("Invalid encrypted profile");
+        byte[] iv = Arrays.copyOfRange(combined, 0, 12);
+        byte[] encrypted = Arrays.copyOfRange(combined, 12, combined.length);
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), new GCMParameterSpec(128, iv));
+        return new String(cipher.doFinal(encrypted), StandardCharsets.UTF_8);
+    }
+
+    private static float[] normalize(float[] vector) {
+        double norm = 0;
+        for (float value : vector) norm += value * value;
+        norm = Math.sqrt(norm);
+        if (norm < 1e-9) return vector.clone();
+        float[] output = vector.clone();
+        for (int i = 0; i < output.length; i++) output[i] /= (float) norm;
+        return output;
+    }
+
     private static double cosine(float[] a, float[] b) {
         double dot = 0;
         for (int i = 0; i < a.length; i++) dot += a[i] * b[i];
         return dot;
     }
-    private static String encode(float[] v) {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < v.length; i++) { if (i > 0) b.append(','); b.append(v[i]); }
-        return b.toString();
+
+    private static String encode(float[] vector) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < vector.length; i++) {
+            if (i > 0) out.append(',');
+            out.append(vector[i]);
+        }
+        return out.toString();
     }
-    private static float[] parse(String s) {
-        if (s == null || s.isEmpty()) return null;
+
+    private static float[] parse(String value) {
+        if (value == null || value.isEmpty()) return null;
         try {
-            String[] parts = s.split(",");
-            float[] v = new float[parts.length];
-            for (int i = 0; i < parts.length; i++) v[i] = Float.parseFloat(parts[i]);
-            return v;
+            String[] parts = value.split(",");
+            float[] vector = new float[parts.length];
+            for (int i = 0; i < parts.length; i++) {
+                vector[i] = Float.parseFloat(parts[i]);
+                if (Float.isNaN(vector[i]) || Float.isInfinite(vector[i])) return null;
+            }
+            return vector;
         } catch (Exception e) { return null; }
     }
 }
