@@ -549,6 +549,9 @@ public class MainActivity extends Activity {
             case "فعال‌سازی فعالیت پس‌زمینه": return "Enable background operation";
             case "فعال‌سازی کنترل صفحه و دکمه‌ها": return "Enable screen and button control";
             case "مدیریت همه مجوزها و لغو دسترسی‌ها": return "Manage and revoke permissions";
+            case "فعال‌سازی اعلان وضعیت رانی (اختیاری)": return "Enable RANI status notifications (optional)";
+            case "تنظیم موتور گفتار اندروید (AvaCore)": return "Android speech engine settings (AvaCore)";
+            case "برای صدای فارسی آفلاین، یک موتور سازگار مثل AvaCore باید در تنظیمات گفتار اندروید انتخاب شده و صدای فارسی آفلاین آن نصب باشد.": return "For offline Persian speech, choose a compatible engine such as AvaCore in Android TTS settings and install its offline Persian voice.";
             case "فعال‌سازی دسترسی اعلان‌ها": return "Enable notification access";
             default: return value;
         }

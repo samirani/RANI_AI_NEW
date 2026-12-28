@@ -1463,3 +1463,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Added a voice-settings note explaining that RANI uses the Android system TTS engine and requires an installed offline Persian voice; AvaCore is an example, not an embedded dependency.
 - Added a button that opens Android Text-to-Speech settings so the user can select/configure AvaCore or another compatible engine. TTS output still remains disabled if no selectable offline Persian voice is exposed.
 - No device test or build performed.
+
+
+### 14.55 — Translate new TTS and notification settings
+
+- Added missing English translations for the AvaCore/Android TTS settings shortcut and its offline-voice requirement, plus the optional status-notification permission control.

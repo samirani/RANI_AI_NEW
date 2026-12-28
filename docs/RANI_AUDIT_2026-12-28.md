@@ -709,3 +709,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.18. TTS setup guidance
 
 - Added a direct Android Text-to-Speech settings shortcut and offline Persian voice requirement note, including AvaCore as an example provider. No device test/build.
+
+
+### 12.19. Settings translation follow-up
+
+- Added English translations for the TTS provider guidance and optional status-notification control.
