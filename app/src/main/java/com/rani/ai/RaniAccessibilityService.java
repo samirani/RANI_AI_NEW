@@ -3,7 +3,6 @@ package com.rani.ai;
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
 import android.graphics.Path;
-import android.os.Build;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -46,7 +45,6 @@ public class RaniAccessibilityService extends AccessibilityService {
     }
 
     private boolean swipe(String direction) {
-        if (Build.VERSION.SDK_INT < 24) return false;
         float w = getResources().getDisplayMetrics().widthPixels;
         float h = getResources().getDisplayMetrics().heightPixels;
         float x1=w/2f, y1=h/2f, x2=x1, y2=y1;
