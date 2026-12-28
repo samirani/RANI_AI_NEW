@@ -348,7 +348,10 @@ public class VoiceService extends Service {
             broadcastEnrollment("صدای کافی یا واضح دریافت نشد؛ همین جمله را دوباره بخوان.", SpeakerVerifier.enrollmentCount(this), false);
             respondAndResume("این جمله واضح ثبت نشد. دوباره همین جمله رو بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount(this)));
         } else {
-            respondAndResume("متوجه نشدم؛ یک بار دیگر بگو.");
+            if (pendingTurn.length() == 0) {
+                ChatMessageStore.append(this, "user", "[گفتار دریافت شد، اما متن قابل تشخیص نبود]");
+            }
+            respondAndResume("متوجه نشدم؛ واضح‌تر ادامه بده یا اگر صحبتت تمام شده بگو «تموم شد».");
         }
     }
 
