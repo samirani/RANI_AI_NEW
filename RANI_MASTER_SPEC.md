@@ -1683,3 +1683,16 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 **Next gate:** before asking the user to install, obtain/inspect the APK artifact where possible and check signing continuity against any existing installation if evidence is available. If this cannot be verified remotely, explain the remaining install/update risk accurately and ask for the user's explicit approval before giving installation steps. Do not claim that device installation or functional testing has occurred.
 
 **Files changed in this documentation-only checkpoint:** `RANI_MASTER_SPEC.md` and `docs/RANI_AUDIT_2026-12-28.md`. No application source or workflow file was changed in this checkpoint.
+
+
+## 2026-12-28T23:14:28.782+03:30 — Successful manual build and GitHub Release publication, run #273
+
+**User request:** record the verified build and publication result in both canonical project documents.
+
+**Verified workflow:** GitHub Actions run [#273](https://github.com/samirani/RANI_AI_NEW/actions/runs/52370815590), run ID `52370815590`, was triggered manually (`workflow_dispatch`) from commit `0e580b25d066125bdd255e48d5ecf71479d2d39b`. The run completed with conclusion `success`. Its build job completed all reported steps successfully, including Java/Gradle setup, persistent signing-key preparation, APK build, Android 13 / ARM64 APK verification, workflow-artifact upload, and GitHub Release publication.
+
+**Artifact record:** workflow artifact `RANI-AI-APK`, artifact ID `18081571828`; archive size 389,454,829 bytes; SHA-256 `2d9c2e36a0513b83956fde59568acf29f65bd8db34ac9bfb9bc1866d2c667098`. Created at `2026-12-28T19:41:44Z`; expiry reported by GitHub: `2027-01-11T19:41:30Z`. Artifact page: https://github.com/samirani/RANI_AI_NEW/actions/runs/52370815590/artifacts/18081571828. Latest Release page: https://github.com/samirani/RANI_AI_NEW/releases/latest.
+
+**Outcome and qualification:** automated CI build, APK verification, artifact upload, and release-publication steps passed. This is a successful build/publication result, not evidence that the APK has been installed or that voice recognition, wake phrase, offline model inference, Persian TTS, phone calls, permissions, or other runtime behavior has been tested on the POCO F3. Signing compatibility with any previously installed copy also remains unverified. Do not treat this record as approval to install or as device acceptance.
+
+**Files changed by this documentation update:** `RANI_MASTER_SPEC.md` and `docs/RANI_AUDIT_2026-12-28.md` only. No application source or workflow file was changed. The entry is being committed to both documents together.
