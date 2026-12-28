@@ -9,7 +9,7 @@
 - Android application ID / namespace: `com.rani.ai`
 - Primary user/device: Xiaomi POCO F3, Android 13.
 - Development workflow: phone-only; user does not have practical access to a laptop/desktop or Android Studio. Prefer GitHub-based editing/build automation and instructions that can be completed on the phone.
-- Product goal: a capable Persian voice-first Android assistant that can be called with «سلام رانی», converse naturally, answer general questions, speak responses, and perform permitted phone actions only with the user's informed consent.
+- Product goal: a capable Persian voice-first Android assistant that can be called with «سلام رانی», converse naturally using on-device intelligence, speak responses, and perform permitted phone actions only with the user's informed consent. Runtime architecture is offline-only; no online AI provider or app network access.
 - The user calls the assistant «رانی». Persian is the primary interaction language. A Shirazi conversational flavor may be used when appropriate, without sacrificing clarity.
 
 ## 2. Non-negotiable product requirements
@@ -45,11 +45,11 @@
 - The user must be able to manually turn the assistant off and on.
 
 ### 2.5 Intelligence / assistant brain
-- RANI must do more than speech-to-text: it must interpret intent and answer questions naturally.
-- Provide a conversational AI layer for general questions and multi-turn context.
-- Plan for hybrid online/offline operation: local capabilities for supported offline tasks and an online AI route when connectivity is available. Do not promise full offline general intelligence unless an actual local model is integrated and tested.
-- Clearly handle network loss, API failure, timeouts, and unsupported requests; keep the user informed.
-- Do not hard-code every possible user phrase as the only way to interact. Use intent understanding with a safe command/action layer.
+- RANI is **offline-only** at runtime. The online AI brain, Hooshi/OpenRouter client, API-key controls, online-history transfer, network fallback, and runtime network permissions are removed and must not be reintroduced.
+- General questions and multi-turn conversation use the bundled local LiteRT-LM/Qwen3 engine, supported deterministic local knowledge, and local command understanding.
+- Keep the recent conversation context available to the local model on every turn, within bounded local context. Never transmit chat history or user text to an online AI provider.
+- Clearly disclose limits: no live web/current information, no cloud fallback, and compact on-device models may be unable to answer some complex questions. When uncertain or unsupported, say so rather than inventing facts or actions.
+- Do not hard-code every possible user phrase as the only way to interact. Use local intent understanding with a safe command/action layer.
 
 ### 2.6 Phone control and permissions
 - RANI should control the phone to the maximum extent Android legitimately permits and the user explicitly authorizes.
@@ -68,21 +68,17 @@
 - The user has previously encountered installation conflicts between APK builds. Preserve package identity and signing continuity; diagnose update/signature conflicts before asking the user to uninstall an existing app. Do not tell the user to delete a working installation without a backup/clear reason.
 - Build/install success is not proof of feature correctness. Every feature needs an explicit functional test on the POCO F3.
 
-## 4. Known technical baseline (historical; re-verify against current repository before coding)
-
-The following values were reported during project work and must be checked against the current default branch before relying on them:
-- Application ID / namespace: `com.rani.ai`
-- Android compile SDK / target SDK: 35
-- Minimum SDK: 23 (some earlier project notes mention 24; inspect Gradle before changing)
-- Java: 17
-- Historical speech-recognition implementation included Vosk `0.3.47` and `VoskManager.java`; this is legacy information only, not an approved target dependency.
-- Existing Java source files previously identified include `MainActivity.java`, `VoiceService.java`, and `AudioRecorder.java`; inspect the live tree to identify and retire all Vosk-specific classes, imports, dependencies, assets, initialization paths, and documentation.
-- Persian resources and Android manifest existed in earlier project inspection.
-- **Vosk is explicitly rejected as the target speech engine and must not be restored or retained in the final architecture.**
-- Earlier Gradle constraints noted: JVM max heap 1536m, metaspace 512m, parallel=false, caching=true, AndroidX and non-transitive R enabled.
-- GitHub Actions was introduced/planned for building debug APKs. Verify current workflow and most recent run before relying on it.
-- A prior successful workflow artifact was named `RANI-AI-APK` and was about 64.3 MB; this is historical and must not be treated as the latest build without checking.
-- A previous wake-word implementation/build was reported, but prior reviews also found wake-word behavior and the real service toggle incomplete. Treat both as unverified until tested on device.
+## 4. Current technical baseline (verified from repository source; runtime still untested)
+- Repository: `samirani/RANI_AI_NEW`, default branch `main`.
+- Android application ID / namespace: `com.rani.ai`.
+- `compileSdk 35`, `targetSdk 35`, `minSdk 24`; Java/Kotlin target 17; ABI filter `arm64-v8a`.
+- Speech: Sherpa-ONNX Android v2.0.4, Nava Nano v1 Q8 streaming Zipformer2 assets pinned by revision and SHA-256, staged at build time and bundled in the APK.
+- Local language model: Qwen3-0.6B LiteRT-LM 0.20.0, pinned and staged at build time, then extracted and hash-verified in app-private storage.
+- TTS: Android system TextToSpeech. A Persian voice is considered ready only when the engine exposes a non-network Persian voice and accepts it through `setVoice()`. The voice itself is not bundled by RANI; offline Persian speech still depends on a compatible installed engine/voice.
+- Runtime manifest has no `INTERNET` or `ACCESS_NETWORK_STATE` permission. Gradle may use network during build-time model/license staging; this is not app runtime networking or an online AI feature.
+- Legacy online credentials are removed on app startup migration: old Hooshi ciphertext/IV/model/history preferences and the `RANI_HOOSHI_AES` Android Keystore alias are cleared if present.
+- The GitHub Actions build workflow remains hard-disabled. No build, lint, test, APK, installation, or POCO F3 device test has been performed for the latest source changes. Do not build until the user separately authorizes it.
+- Earlier Vosk and Shenava references are historical only. Vosk must not be restored; the current source uses Nava Nano Q8.
 
 ## 5. Confirmed UI and interaction decisions
 
@@ -115,16 +111,14 @@ Statuses: **Not verified** means no claim of completion until tested on the targ
 - Acceptance: repeatedly start/stop, navigate away, lock screen, reopen app, and verify state and notification on device.
 
 ### Phase C — Speech recognition and wake phrase
-- [x] Current main-branch source audit found no active Vosk dependency, manager class, model asset, ZIP part, or extraction workflow. [ ] Fresh clean build and POCO F3 speech regression test remain required before the Vosk-removal acceptance gate is fully closed.
-- [ ] Integrate the selected Sherpa-ONNX runtime with the selected Persian ASR model (preferred candidate: Shenava Rizeh v1.6); verify model/runtime compatibility and required companion files.
-- [ ] Benchmark the previously discussed Nava Nano v1 Q8 candidate against Shenava Rizeh v1.6 on accuracy, latency, memory, licensing, and POCO F3 compatibility before locking the final model. Do not bundle both by default.
-- [ ] Verify microphone capture and streaming recognition through the replacement engine.
-- [ ] Verify partial transcript events are delivered to the chat screen in real time.
-- [ ] Verify final transcript creates exactly one user message.
-- [ ] Implement and test «سلام رانی» wake phrase.
-- [ ] After activation, allow multi-turn conversation without repeating wake phrase according to the agreed listening/session policy.
-- [ ] Verify behavior under screen-off/background conditions and document Android/OEM limitations.
-- Acceptance: Persian speech test on POCO F3; partial text visibly changes in chat; final text is correct enough for intended use; wake phrase activates reliably in supported states.
+- [x] Current source uses Sherpa-ONNX v2.0.4 with pinned Nava Nano v1 Q8 streaming Zipformer2 assets.
+- [x] Model assets are staged at build time, bundled in the APK, copied to private storage, and checked against pinned SHA-256 hashes.
+- [x] Wake phrase manager recognizes «سلام رانی» from streaming ASR results; transcript after the phrase is extracted without rewriting the user's words.
+- [x] Live partial transcript is broadcast to the main chat screen; final segments accumulate until explicit «تموم شد» / equivalent end phrase.
+- [x] End-of-turn matching now spans multiple ASR endpoint segments, so a pause between «تموم» and «شد» is handled by the accumulated transcript logic.
+- [ ] Verify microphone capture, ASR accuracy, endpoint behavior, and wake phrase on the actual POCO F3.
+- [ ] Verify continuous multi-turn conversation, background/screen-off behavior, battery use, false activations, and Android/OEM restrictions.
+- Acceptance: target-device speech test with reliable wake phrase, legible live transcript, correct final user message, and no duplicate turns.
 
 ### Phase D — Chat experience
 - [ ] Conversation history and message roles (user/assistant) are distinct.
@@ -140,13 +134,15 @@ Statuses: **Not verified** means no claim of completion until tested on the targ
 - [ ] Text fallback always works.
 - Acceptance: assistant reply is audible in Persian when enabled; mute affects only speech output.
 
-### Phase F — AI conversation brain
-- [ ] Define a provider abstraction so the AI backend can be changed without rewriting the chat UI.
-- [ ] Integrate a suitable online AI backend only after endpoint, credentials, cost, privacy, and connectivity handling are designed.
-- [ ] Maintain multi-turn context appropriately.
-- [ ] Add offline fallback for supported local commands and informational functions; distinguish it from online general AI.
-- [ ] Never embed private API keys in public source code or APK assets.
-- Acceptance: ask varied Persian questions; verify coherent responses, context continuity, offline/network error behavior, and no fabricated action success.
+### Phase F — Offline AI conversation brain
+- [x] Removed the online AI provider/client, API-key controls, online-history opt-in, connection test, online toggle, network fallback, and online-specific diagnostics.
+- [x] Removed runtime INTERNET and ACCESS_NETWORK_STATE permissions.
+- [x] Added cleanup of legacy encrypted Hooshi credentials and preferences on app startup.
+- [x] Local Qwen conversation history is refreshed for each model turn instead of being cached only at first initialization.
+- [ ] Verify Qwen3 model staging, extraction, initialization, response generation, RAM, latency, heat, and battery impact on POCO F3.
+- [ ] Evaluate local Persian conversational quality and expand offline knowledge/lexicon only with licensed resources and reproducible evaluation.
+- [ ] Ensure unsupported/current/live questions receive an honest offline limitation response; never invent live information or claim cloud capability.
+- Acceptance: varied Persian multi-turn questions answered locally when supported; no runtime network requests; graceful, truthful fallback when model resources or memory are unavailable.
 
 ### Phase G — Phone action engine
 - [ ] Create an explicit registry of supported actions and required Android permissions.
@@ -157,8 +153,8 @@ Statuses: **Not verified** means no claim of completion until tested on the targ
 - Acceptance: test each action individually on POCO F3, with granted and denied permissions.
 
 ### Phase H — Reliability, privacy, and release
-- [ ] Handle process death, microphone contention, battery optimization, network changes, and permission revocation.
-- [ ] Minimize collected/stored data; explain what is processed locally versus sent online.
+- [ ] Handle process death, microphone contention, battery optimization, and permission revocation. No online network changes or provider state are part of the runtime architecture.
+- [ ] Minimize collected/stored data and explain that supported speech, model inference, commands, and chat context remain on-device.
 - [ ] Add clear controls for microphone/service state and data handling.
 - [ ] Run regression tests after every change.
 - [ ] Produce a release checklist and versioned APK only after acceptance tests pass.
@@ -1396,3 +1392,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Found a turn-boundary edge case: `appendTurnSegment()` checked only the newest ASR endpoint. If Nava split the spoken phrase `تموم شد` across two endpoint results (`تموم` then `شد`), the explicit end phrase was not recognized and the turn could remain open.
 - Changed end detection to check the accumulated transcript plus the newest segment, and strip only a matching terminal phrase before finalizing. Ordinary transcript text remains unchanged.
 - No ASR runtime test or build; behavior remains unverified on device.
+
+
+## 14.44 — Reconcile active master requirements with offline-only decision (2026-12-28)
+
+- Updated the active product goal, intelligence requirements, technical baseline, speech roadmap, AI roadmap, and reliability/privacy requirements so they no longer direct future work toward hybrid/online operation.
+- Earlier Hooshi/OpenRouter/hybrid notes remain in historical audit entries only; they are explicitly superseded by the offline-only architecture decision. Do not use historical notes as current implementation requirements.
+- Recorded current source versions, model choices, runtime permission state, and the no-build/no-device-test hold.

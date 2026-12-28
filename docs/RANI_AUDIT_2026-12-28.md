@@ -650,3 +650,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.7. End-turn segmentation fix
 
 - End-of-turn phrase matching now spans accumulated ASR segments, so a pause/endpoint between `تموم` and `شد` no longer necessarily prevents finalization. This is source-level logic only and still needs ASR device testing.
+
+
+### 12.8. Master specification reconciliation
+
+- Updated active top-level product requirements and roadmap to offline-only architecture; historical Hooshi/hybrid notes are now explicitly superseded and must not guide future implementation.
+- Current baseline recorded: compile/target SDK 35, min SDK 24, Java/Kotlin 17, Sherpa-ONNX 2.0.4 + Nava Nano Q8, LiteRT-LM 0.20.0 + Qwen3-0.6B, Android system TTS, no runtime internet permission, build workflow hard-disabled.
