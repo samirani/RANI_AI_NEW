@@ -971,3 +971,9 @@ The earlier user-approved requirement in §14.6 still requires a dedicated voice
 - Known gaps versus ChatGPT: no general web search/tool ecosystem, no large-model reasoning parity, no guaranteed durable semantic memory, chat history remains app-private but unencrypted at rest, and no complete automated test/device-validation suite. Keep these limitations visible and do not fabricate tool results.
 - Source remediations in this comparison pass: removed the unvalidated CAM++ asset from build staging; moved persisted conversation history out of the system instruction into a bounded JSON context in the first user message to reduce history-based prompt injection; retained that context if inference throws.
 - These source changes are not compiled or tested. No APK, install, Actions dispatch or device test. Existing no-build hold remains active.
+
+### Comparison-pass follow-up — action safety and source syntax (2026-12-28)
+- DeviceActions.java: direct-call confirmation no longer accepts generic acknowledgements such as bare «بله»، «آره»، «اوکی» or «باشه». It now requires explicit call-specific wording (for example «بله تماس بگیر» or «تأیید تماس»), reducing the chance that an unrelated acknowledgement starts a phone call.
+- CommandExecutor.java: fixed a missing Java semicolon in the flashlight SecurityException handler, a source-level compile blocker found during the comparison audit.
+- Static content checks confirm CAM++ is absent from the Gradle asset list/manifest/notices; local history is no longer appended to systemInstruction; generic call acknowledgements are absent; and the flashlight return now terminates correctly.
+- These checks are text-level inspections only, not compilation. No build, test, APK, Actions dispatch, installation or device test was run. No-build hold remains active.
