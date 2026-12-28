@@ -582,7 +582,7 @@ public class VoiceService extends Service {
         pendingTurnSnapshot = "";
         speakerVectorSum = null;
         speakerVectorCount = 0;
-        ChatMessageStore.clearDraft(this);
+        clearChatDraft();
         stopRecorder();
         releaseWakeLock();
         if (raniTTS != null) { raniTTS.shutdown(); raniTTS = null; }
