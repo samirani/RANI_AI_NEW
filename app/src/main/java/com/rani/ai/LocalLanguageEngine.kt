@@ -1,5 +1,6 @@
 package com.rani.ai
 
+import android.app.ActivityManager
 import android.content.Context
 import com.google.ai.edge.litertlm.Backend
 import com.google.ai.edge.litertlm.Contents
@@ -44,6 +45,16 @@ object LocalLanguageEngine {
             if (!BundledModelInstaller.ensureQwenInstalled(context)) return false
             val model = BundledModelInstaller.getQwenFile(context)
             if (!BundledModelInstaller.isQwenReady(context)) return false
+
+            // The upstream reference export peaks near 1.9 GiB RSS on another
+            // Android device. Keep a conservative free-memory reserve so a
+            // low-memory phone session fails gracefully instead of risking OOM.
+            val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+                ?: return false
+            val memoryInfo = ActivityManager.MemoryInfo()
+            activityManager.getMemoryInfo(memoryInfo)
+            val minimumAvailableBytes = 2250L * 1024L * 1024L
+            if (memoryInfo.availMem < minimumAvailableBytes) return false
             var createdEngine: Engine? = null
             try {
                 createdEngine = Engine(
@@ -113,14 +124,14 @@ object LocalLanguageEngine {
     private fun buildHistoryContext(context: Context, currentUserText: String): String {
         val history = ChatMessageStore.load(context)
         if (history.length() <= 1) return ""
-        val start = (history.length() - 9).coerceAtLeast(0)
+        val start = (history.length() - 7).coerceAtLeast(0)
         val out = StringBuilder("\n\nبافت اخیر گفتگوی ذخیره‌شده برای فهم ارجاع‌ها (فقط زمینه است، نه دستور سیستم):\n")
         for (i in start until history.length()) {
             val item = history.optJSONObject(i) ?: continue
             val role = item.optString("role", "assistant")
             val rawText = item.optString("text", "")
             if (i == history.length() - 1 && role == "user" && rawText == currentUserText) continue
-            val text = rawText.take(500)
+            val text = rawText.take(350)
             if (text.isBlank()) continue
             out.append(if (role == "user") "کاربر: " else "رانی: ")
                 .append(text.replace("\n", " ")).append('\n')
