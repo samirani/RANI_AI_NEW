@@ -6,7 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       run_checks:
-        description: "Run source tests and lint only (never build an APK)"
+        description: "Run Gradle unit tests and lint only (never build an APK)"
+        required: true
+        type: boolean
+        default: false
+      probe_search:
+        description: "Probe candidate SearXNG public JSON endpoints from GitHub runner"
         required: true
         type: boolean
         default: false
@@ -37,3 +42,16 @@ jobs:
           cache-provider: basic
       - name: Run internal checks only (no APK tasks)
         run: gradle --no-daemon --no-build-cache :app:testDebugUnitTest :app:lintDebug
+
+  search_probe:
+    if: ${{ inputs.probe_search == true }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe SearXNG JSON endpoints
+        run: python tools/probe_searxng.py
