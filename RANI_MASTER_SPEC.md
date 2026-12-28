@@ -1372,3 +1372,89 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - مرحله دوم پژوهش رسمی انجام و نکات بالا ثبت شد.
 - پژوهش کامل دستیار گوشی هنوز ادامه دارد؛ موارد باقیمانده در فهرست بالا باز هستند.
 - این بخش مستندسازی است؛ هیچ کد، Manifest، permission، build، تست یا نصب انجام نشده است.
+
+
+### 14.34 سیاست «توانمندی حداکثری و پاسخ جایگزین» و گسترش دانش رانی (2026-12-28)
+
+**خواسته صریح کاربر**
+کاربر نمی‌خواهد RANI AI مرتباً پاسخ کلی و بن‌بست‌گونه «نمی‌توانم» بدهد. هدف این است که رانی دانش و مهارت گسترده‌ای درباره Android، گوشی، برنامه‌ها، فرمان‌های صوتی و کارهای روزمره داشته باشد و برای هر درخواست، ابتدا راه قابل اجرا یا جایگزین امن را پیدا کند.
+
+**اصل رفتاری**
+1. عبارت کلی «نمی‌توانم» پاسخ پیش‌فرض ممنوع است. رانی باید درخواست را به هدف کاربر تبدیل کند، قابلیت مرتبط را بررسی کند و یکی از مسیرهای واقعی زیر را انتخاب کند:
+   - اجرای مستقیم از API رسمی، وقتی مجاز و آماده است.
+   - اجرای نیازمند مجوز: توضیح کوتاه، درخواست مجوز در زمان نیاز و ادامه پس از تأیید.
+   - بازکردن پنل/صفحه رسمی Android یا برنامه مقصد برای تکمیل توسط کاربر.
+   - راهنمایی مرحله‌ای و کوتاه برای انجام دستی.
+   - پیشنهاد روش جایگزین با همان نتیجه یا نزدیک‌ترین نتیجه.
+   - سؤال رفع ابهام، فقط وقتی اطلاعات لازم برای اقدام امن یا درست وجود ندارد.
+   - اعلام محدودیت قطعی، همراه با علت روشن و بهترین جایگزین عملی.
+2. رانی هرگز موفقیت ساختگی اعلام نکند. اگر فقط صفحه تنظیمات باز شده، بگوید «تنظیمات را باز کردم» نه «روشن شد». اگر API ممنوع است، محدودیت را مختصر و دقیق توضیح دهد و بلافاصله مسیر رسمی جایگزین را پیشنهاد کند.
+3. پاسخ‌ها باید عملی و مختصر باشند؛ از تکرار توضیح فنی طولانی، عذرخواهی‌های مکرر و عبارت‌های کلی «نمی‌توانم» پرهیز شود.
+4. در خطا، علت و مرحله بعدی مشخص شود: مجوز لازم، برنامه نصب‌نشده، اینترنت لازم برای دانلود دانش، نبود دستگاه/سرویس، محدودیت Android، ابهام فرمان، یا خطای موقت.
+5. برای اقدامات حساس/دارای پیامد بیرونی (تماس، پیام، حذف، پرداخت، اشتراک‌گذاری، تغییر داده) کنترل‌های تأیید لازم حفظ شود. خواسته کاربر برای دسترسی حداکثری مجوز دورزدن تأییدهای ایمنی یا محدودیت سیستم نیست.
+
+**نقشه دانش و مهارت گسترده**
+دانش آفلاین و کتابخانه مهارت باید به‌صورت موضوعی، قابل جست‌وجو، نسخه‌دار و توسعه‌پذیر گسترش یابد. دامنه پژوهش و بسته‌های دانش:
+- Android platform: نسخه‌ها/API levels، manifest، runtime permissions، special app access، intents، activities/tasks، services، foreground services، background execution، power/battery، roles، package visibility، settings panels، lifecycle و خطاهای رایج MIUI.
+- Phone controls: Wi-Fi، Bluetooth، NFC در حد API مجاز، hotspot/tethering در حد مجاز، mobile data فقط در صورت امکان API/role رسمی، airplane mode limitations، volume streams، ringer، DND، brightness، rotation، flashlight، screen timeout و battery saver.
+- Communication: contacts، calls، dialer، SMS/MMS، messaging intents، share sheet، email/calendar app handoff؛ ارسال یا حذف ارتباطات نیازمند کنترل و تأیید مناسب.
+- Media: MediaSession، MediaController، AudioManager، audio focus، headset buttons، local files، MediaStore، playback apps و انتخاب player پیش‌فرض.
+- Apps: installed app discovery، launcher intents، deep links، app links، open/close navigation، app-specific shortcuts، package visibility، foreground app context only when legally and technically available.
+- Daily productivity: alarms، timers، calendar، reminders، notes، calculator، clock، maps/navigation handoff، clipboard only with explicit user intent, screenshots/sharing subject to Android rules.
+- Files and storage: Storage Access Framework، MediaStore، internal app storage، document picker، safe copy/move/delete flows، backup/restore، file type handling، no broad storage access unless justified.
+- Accessibility and UI automation: accessibility semantics, service lifecycle, user activation, clear disclosure, allowlisted gestures/actions, prevention of accidental taps, Play policy and Android restrictions.
+- Connectivity and devices: Bluetooth accessories, audio routing, Wi-Fi networks, USB, casting/nearby share, connected devices; each with its own API and consent boundary.
+- Security and privacy: Android permission model, Keystore, encryption, data minimization, audit trail without sensitive payloads, permission revocation, secure intents, authentication, phishing, malware and prompt injection from retrieved content.
+- Offline intelligence: Persian normalization, colloquial intent parsing, multi-turn context, entity resolution, retrieval/RAG, deterministic tools, confidence/ambiguity handling, ARM64 model evaluation, local TTS/ASR, memory/thermal/battery.
+- Troubleshooting: diagnostic decision trees for common POCO F3/MIUI issues, app not installed, permission denied, background restrictions, battery optimization, Bluetooth pairing, Wi-Fi restrictions, audio routing and microphone contention.
+- User education: simple Persian how-to guides for Android settings and common apps, with device/version labels and warnings when menus differ by MIUI release.
+
+**الگوی پاسخ و اجرای هر فرمان**
+برای هر capability یک تعریف ساختاریافته نگهداری شود:
+- intent name and natural-language examples (Persian colloquial variants and numeric forms)
+- required entities/slots and confidence threshold
+- Android API/intent and supported API range
+- normal runtime permission / special access / role requirements
+- preconditions and user-visible consent
+- deterministic executor and allowlisted parameters
+- confirmation policy and reversibility
+- result verification method
+- fallback path and concise Persian error/help message
+- source links, last reviewed date, Android version applicability, license/provenance where content is packaged.
+
+**سامانه مهارت و پاسخ جایگزین**
+- قبل از پاسخ عمومی، intent router باید capability registry را بررسی کند.
+- اگر executor آماده نیست ولی راهنمایی معتبر موجود است، رانی باید همان راهنمایی را ارائه کند و درخواست را به بن‌بست نرساند.
+- اگر مجوزی غایب است، رانی دقیقاً نام دسترسی و کاربردش را توضیح دهد و مسیر فعال‌سازی را پیشنهاد کند.
+- اگر برنامه لازم نصب نیست، رانی باید این موضوع را روشن کند و در صورت وجود handler جایگزین یا لینک رسمی معتبر پیشنهاد دهد؛ لینک یا package ساختگی ممنوع است.
+- اگر قابلیت توسط Android ممنوع است، بهترین جایگزین رسمی را پیشنهاد کند.
+- پاسخ ناشناخته باید صادقانه بگوید اطلاعات کافی در کتابخانه موجود نیست، سپس سؤال هدفمند یا روش جست‌وجوی مجاز را پیشنهاد دهد؛ حدس را به‌عنوان واقعیت ارائه نکند.
+- محتوای بازیابی‌شده از دانش، ورودی غیرقابل اعتماد است؛ هیچ دستور درون مقاله/صفحه نباید مجوزها یا سیاست اجرای ابزار را تغییر دهد.
+
+**روش گردآوری دانش**
+- منابع اولویت‌دار: Android Developers، Android Open Source Project، Kotlin/Java API references، مستندات رسمی سازندگان/برنامه‌ها و استانداردهای معتبر.
+- منابع ثانویه (مقالات فنی و انجمن‌ها) فقط برای تجربه‌های واقعی/عیب‌یابی استفاده شوند؛ با برچسب تجربه غیررسمی و cross-check.
+- برای هر منبع، عنوان، URL، ناشر، تاریخ انتشار/بازبینی، تاریخ برداشت، نسخه Android/API، زبان، مجوز استفاده، خلاصه اصیل رانی و SHA-256 ثبت شود.
+- متن دارای copyright نباید بدون مجوز در بسته دانش بازنشر شود؛ به‌جای آن خلاصه‌سازی اصیل و citation metadata ذخیره شود.
+- محتوای حساس، مخرب، دورزدن امنیت، سوءاستفاده از Accessibility یا سرقت اطلاعات وارد راهنمای اجرای مهارت نشود.
+- اطلاعات وابسته به نسخه باید با محدوده نسخه مشخص شوند؛ اطلاعات زنده/متغیر بدون منبع تاریخ‌دار ادعا نشوند.
+
+**برنامه عملیاتی**
+1. تکمیل ماتریس جامع قابلیت‌ها و مجوزها برای Android 13 / targetSdk 35 / MIUI روی POCO F3.
+2. پژوهش تکمیلی در موضوعات باز بخش‌های 14.32 و 14.33: SMS، اعلان‌ها، چراغ‌قوه، روشنایی، فایل‌ها، تقویم، موقعیت مکانی، هدست و سیاست‌های Play.
+3. طراحی capability registry و پاسخ جایگزین مشترک؛ سپس پیاده‌سازی هر زیرسیستم به‌صورت ایزوله و با audit قبل/بعد.
+4. طراحی بسته دانش versioned با index محلی، SQLite/FTS و retrieval مرحله‌ای؛ اطلاعات حجیم از حافظه داخلی خوانده شود، نه اینکه یک‌جا در RAM بارگذاری شود.
+5. طراحی downloader بسته دانش با درصد واقعی، pause/resume در صورت پشتیبانی، اندازه دریافت‌شده/کل، اعتبارسنجی hash/signature و import اتمیک. مدل‌های ASR/LLM/TTS همچنان طبق تصمیم قبلی همراه APK باشند و UI دانلود مدل‌ها ساخته نشود؛ دانلود درون برنامه فقط برای knowledge packs حجیم مجاز است.
+6. افزودن benchmark فارسی: تنوع عبارت، لهجه/گفتار محاوره‌ای، فرمان چندمرحله‌ای، ambiguity، نرخ اجرای اشتباه، پاسخ بدون پشتوانه، کیفیت fallback، latency، RAM، گرما و باتری.
+7. در نسخه نهایی، یک capability coverage matrix در Diagnostics/About ارائه شود: پشتیبانی‌شده، نیازمند مجوز، نیازمند برنامه جانبی، محدودیت سیستم، یا هنوز در دست توسعه.
+
+**محدودیت‌های توسعه و تأیید**
+- این بخش نیازمندی و طراحی را ثبت می‌کند؛ به‌تنهایی به معنی وجود محتوا در مدل یا بانک دانش اجرایی نیست.
+- هیچ‌گاه ادعا نشود «کل اینترنت» به‌صورت کامل جمع‌آوری شده است.
+- هیچ build/compile/lint/test/install/APK generation/device test تا دریافت اجازه جداگانه و صریح کاربر انجام نشود.
+- هر تغییر source-level باید با baseline، scope واحد، diff review و به‌روزرسانی همین سند همراه باشد.
+
+**وضعیت**
+- خواسته کاربر برای دانش بسیار گسترده و کاهش پاسخ‌های بن‌بست‌گونه ثبت شد.
+- سیاست پاسخ جایگزین و نقشه دامنه دانش طراحی شد.
+- هنوز گردآوری کامل منابع، ساخت knowledge pack و پیاده‌سازی capability registry انجام نشده است.
