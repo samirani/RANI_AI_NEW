@@ -46,6 +46,8 @@ public class VoiceService extends Service {
     private volatile boolean speechDetectedDuringCommand = false;
     private volatile boolean startupFailed = false;
     private volatile CountDownLatch firstAudioFrameLatch;
+    private static final java.util.regex.Pattern END_TURN_SUFFIX = java.util.regex.Pattern.compile(
+            "(?iu)(?:^|[\\\\s\\\\u200c])(?:(?:تموم|تمام)[\\\\s\\\\u200c،؛,.:!?؟-]+شد|تمومش[\\\\s\\\\u200c،؛,.:!?؟-]+کن|پایان[\\\\s\\\\u200c،؛,.:!?؟-]+صحبت)[\\\\s\\\\u200c\\\\p{Punct}،؛؟!,.]*$");
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
@@ -259,7 +261,7 @@ public class VoiceService extends Service {
     private void beginCommandListening(String initialText) {
         if (!serviceRunning) return;
         pendingTurn.setLength(0);
-        String initial = initialText == null ? "" : IntentNormalizer.normalize(initialText).trim();
+        String initial = initialText == null ? "" : initialText.trim();
         if (!initial.isEmpty()) pendingTurn.append(initial);
         pendingTurnSnapshot = pendingTurn.toString().trim();
 
@@ -326,12 +328,17 @@ public class VoiceService extends Service {
         // command-only and must not rewrite ordinary Persian conversation.
         // Use a narrow suffix check solely to detect the explicit end-of-turn phrase.
         String endCheck = PersianLanguage.normalize(value);
-        boolean end = endCheck.matches("(?s).*(?:^|\\s)(?:تموم\\s+شد|تمام\\s+شد|تمومش\\s+کن|پایان\\s+صحبت)$");
+        boolean end = endCheck.equals("تموم شد") || endCheck.endsWith(" تموم شد")
+                || endCheck.equals("تمام شد") || endCheck.endsWith(" تمام شد")
+                || endCheck.equals("تمومش کن") || endCheck.endsWith(" تمومش کن")
+                || endCheck.equals("پایان صحبت") || endCheck.endsWith(" پایان صحبت");
         String transcript = value;
         if (end) {
-            transcript = transcript.replaceFirst(
-                    "(?iu)(?:^|\\s)(?:تموم\\s+شد|تمام\\s+شد|تمومش\\s+کن|پایان\\s+صحبت)\\s*$", ""
-            ).trim();
+            java.util.regex.Matcher ending = END_TURN_SUFFIX.matcher(value);
+            if (ending.find()) {
+                transcript = value.substring(0, ending.start())
+                        .replaceFirst("[\\\\s،؛؟!,.]+$", "").trim();
+            }
         }
         if (!transcript.isEmpty()) {
             if (pendingTurn.length() > 0) pendingTurn.append(' ');
@@ -452,10 +459,7 @@ public class VoiceService extends Service {
             JSONObject object = new JSONObject(json);
             String text = object.optString("text", "");
             if (text.isEmpty()) text = object.optString("partial", "");
-            String normalized = IntentNormalizer.normalize(text);
-            int index = normalized.indexOf("رانی");
-            if (index < 0) return "";
-            return normalized.substring(index + "رانی".length()).trim();
+            return wakeWordManager == null ? "" : wakeWordManager.extractAfterWakePhrase(text);
         } catch (Exception e) {
             return "";
         }
