@@ -340,3 +340,11 @@ The user has instructed that project work be completed one item at a time. Do no
 - Verified spoken endings remain in `appendTurnSegment()`: «تموم شد», «تمام شد», «تمومش کن», «پایان صحبت».
 - README updated (commit `ac16ad696c08a4ca53543e104b3f56dd20170e98`). Static check found no visible-button/service-action references. No build/compile/test/APK/install/device test. No-build hold remains active.
 - Stage 4 source change complete. Next: Stage 5 voice-initiated calls, including contact resolution, permission and confirmation design.
+
+
+## 16. Stage 5 — voice-initiated calling inventory (2026-12-28)
+- Current phone-number call commands use `ACTION_DIAL`; contact calls also open the dialer and require a manual tap. There is no direct-call confirmation state yet.
+- Contact lookup exists through ContactsContract, with ambiguity detection, but missing READ_CONTACTS permission is currently reported like a missing contact.
+- Manifest declares CALL_PHONE and READ_PHONE_STATE; the existing UI requests both together. READ_PHONE_STATE is not required for the planned call flow.
+- Planned: centralize call parsing, Persian digit normalization, contact resolution, explicit spoken confirmation, point-of-use READ_CONTACTS/CALL_PHONE prompts, ACTION_CALL only after consent and permission, and safe dialer fallback. Preserve SMS behavior.
+- No source change in this inventory step; no build/test/device action. Stage 5 in progress.
