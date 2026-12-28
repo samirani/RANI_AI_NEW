@@ -128,9 +128,7 @@ object LocalLanguageEngine {
     }
 
     /**
-     * Returns a compact JSON decision:
-     * {"kind":"command","value":"..."} or {"kind":"reply","value":"..."}
-     * or {"kind":"clarify","value":"..."}.
+     * Returns a compact JSON decision: command, reply, clarify, or unsupported.
      */
     @JvmStatic
     fun respond(context: Context, userText: String): String? {
@@ -231,9 +229,10 @@ object LocalLanguageEngine {
         for (i in start until history.length()) {
             val item = history.optJSONObject(i) ?: continue
             val role = item.optString("role", "assistant")
-            val text = item.optString("text", "").take(500)
+            val rawText = item.optString("text", "")
+            if (i == history.length() - 1 && role == "user" && rawText == currentUserText) continue
+            val text = rawText.take(500)
             if (text.isBlank()) continue
-            if (i == history.length() - 1 && role == "user" && text == currentUserText) continue
             out.append(if (role == "user") "کاربر: " else "رانی: ")
                 .append(text.replace("\n", " ")).append('\n')
         }
