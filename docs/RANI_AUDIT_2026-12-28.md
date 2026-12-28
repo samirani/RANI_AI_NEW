@@ -122,3 +122,14 @@ The online AI removal is present in current source and the stale report has been
 ### Decision and next gate
 
 The source review checkpoint is recorded, but it does **not** close the build-readiness blockers. The workflow remains hard-disabled and no APK was created. The user has expressed intent to proceed toward a trial build; before dispatch, verify the manual workflow gate and persistent signing configuration, then run compile/lint/tests and APK integrity checks. Any source/build issue discovered must be fixed and logged in both this report and the master specification before the next build attempt. POCO F3 functional testing is still required after a successful build.
+
+
+## 10. 2026-12-28T21:14:50.182+03:30 — Signing confirmation and manual build gate
+
+The user confirmed that the persistent signing key has been configured in GitHub Actions Secrets. This is recorded as user-reported and is not independently verifiable through the available GitHub integration; no secret values were accessed or requested.
+
+The workflow job condition is now `inputs.allow_build == true`. The workflow remains manual-only: no push-triggered build is enabled, and a human must dispatch it with the explicit boolean approval. The available integration exposes workflow reads and run inspection but no workflow-dispatch operation, so no build was started by the assistant.
+
+**Files changed:** `.github/workflows/build.yml`, `RANI_MASTER_SPEC.md`, and this audit. **Result:** manual trial-build gate prepared. **Not performed:** build, Gradle tests/lint, model staging, APK signing verification, artifact download, install/update, or POCO F3 functional tests.
+
+**Next step:** manually run the workflow in GitHub Actions with `allow_build=true`, then review the run and artifact. Any failure must be corrected and logged before the APK is offered for installation.
