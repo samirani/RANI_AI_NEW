@@ -161,8 +161,11 @@ public final class DeviceActions {
             pendingCall = null;
             return "باشه، تماس لغو شد.";
         }
+        // A bare acknowledgement such as "باشه" can refer to unrelated conversation.
+        // Require an explicit call-specific confirmation before any direct dial attempt.
         if (has(command, "بله تماس بگیر", "آره تماس بگیر", "اره تماس بگیر",
-                "بله", "آره", "اره", "تأیید", "تایید", "اوکی", "باشه")) {
+                "تأیید تماس", "تایید تماس", "تماس رو برقرار کن", "تماس را برقرار کن",
+                "شروع تماس", "الان تماس بگیر")) {
             if (android.os.Build.VERSION.SDK_INT >= 23
                     && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
                 requestPermission(context, Manifest.permission.CALL_PHONE,
