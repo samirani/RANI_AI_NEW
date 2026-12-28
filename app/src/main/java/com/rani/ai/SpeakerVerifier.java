@@ -113,7 +113,6 @@ public final class SpeakerVerifier {
         pendingSum = null;
         pendingCount = 0;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove(KEY_ENROLL_COUNT)
                 .putBoolean("enroll_requested", false).apply();
     }
 
