@@ -15,8 +15,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Safe device actions for RANI. Sensitive actions open the system's own
- * confirmation/editor UI; this class never silently sends messages or places calls.
+ * Safe device actions for RANI. Calls are placed directly only after an explicit
+ * call command and Android's CALL_PHONE runtime permission has been granted.
+ * Messages continue to open the system composer for user review.
  */
 public final class DeviceActions {
     private DeviceActions() {}
@@ -72,8 +73,15 @@ public final class DeviceActions {
                 if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + contactName + "» پیدا شد؛ نام کامل‌تری بگو تا اشتباهی تماس یا پیامک باز نشود.";
                 String number = contact.number;
                 if (contactCall) {
+                    if (android.os.Build.VERSION.SDK_INT >= 23
+                            && context.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                        Intent call = new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(number)));
+                        if (!canResolve(context, call)) return "برنامه‌ای برای برقراری تماس روی گوشی پیدا نشد.";
+                        open(context, call);
+                        return "درخواست تماس مستقیم با «" + contactName + "» به گوشی داده شد.";
+                    }
                     open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
-                    return "صفحه شماره‌گیر برای «" + contactName + "» باز شد؛ تماس رو خودت تأیید کن.";
+                    return "برای تماس مستقیم، اجازه «تماس • شماره‌گیری و وضعیت تماس» رو از تنظیمات رانی فعال کن؛ فعلاً شماره‌گیر برای «" + contactName + "» باز شد تا خودت تماس رو بزنی.";
                 }
                 if (contactMessage) {
                     open(context, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number))));
@@ -131,7 +139,8 @@ public final class DeviceActions {
         if (name.startsWith("پیامک به ")) name = name.substring("پیامک به ".length()).trim();
         name = name.replaceAll("^(رو|را)\\s+", "").replaceAll("\\s+(رو|را)$", "").trim();
         if (name.isEmpty() || name.matches(".*[0-9+].*")
-                || has(name, "من", "خودم", "شماره", "مخاطب", "تماس", "زنگ", "پیام")) return "";
+                || has(name, "خودم", "شماره", "مخاطب", "تماس", "زنگ", "پیام")
+                || name.equals("من")) return "";
         return name;
     }
 
