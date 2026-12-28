@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-28  
 **Target device:** Xiaomi POCO F3 / Android 13 / ARM64  
-**Current source HEAD at this report:** `d2897ae3aa6cb4c76540aba65c1c63852ca1148c`  
+**Current source HEAD at this report:** `624fa95c3fde36d72c8d678a81e859865b04b629`  
 **Audit mode:** repository/source/history review only. **No APK was built, installed, or tested after the user's no-build instruction.**
 
 ## 1. Executive result
