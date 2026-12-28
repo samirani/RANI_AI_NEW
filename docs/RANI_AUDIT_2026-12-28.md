@@ -193,4 +193,6 @@ The user has instructed that project work be completed one item at a time. Do no
 - Master-spec commit: `e2088b9b0d4725d8d49a761866fa2dfd258f8330`.
 - This audit-log update records the same requirements and stage plan.
 - No application source code changed. No APK was built, installed, or device-tested.
-- Stage 1 remains **in progress** until the master spec and audit log have been checked for remaining contradictions.
+- Stage 1 is **complete (documentation reconciliation only)**. Both documents were re-fetched from main and checked for the sequential-work rule, bundled-model requirement, visible end-turn removal, and voice-call requirement. Older conflicting implementation notes are explicitly treated as historical source-state descriptions, not current requirements.
+- Final master-spec status commit: `69de9444342a310a60d53864a82f825a8c212c73`.
+- No application source code changed and no APK build/install/device test was run.
