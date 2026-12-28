@@ -6,10 +6,14 @@ import android.graphics.Path;
 import android.os.Build;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 
 /** صفحه‌خوان و کنترل‌کننده صفحه؛ فقط در پاسخ به فرمان صریح کاربر. */
 public class RaniAccessibilityService extends AccessibilityService {
     private static volatile RaniAccessibilityService instance;
+    private static volatile String lastActionError = null;
+
+    public static String getLastActionError() { return lastActionError; }
 
     @Override public void onServiceConnected() { super.onServiceConnected(); instance = this; }
     @Override public void onAccessibilityEvent(android.view.accessibility.AccessibilityEvent event) { }
@@ -20,6 +24,7 @@ public class RaniAccessibilityService extends AccessibilityService {
     public static Boolean execute(String raw) {
         RaniAccessibilityService s = instance;
         if (s == null || raw == null) return null;
+        lastActionError = null;
         String c = IntentNormalizer.normalize(raw);
         if (has(c, "برگرد", "برگرد عقب", "صفحه قبل")) return s.performGlobalAction(GLOBAL_ACTION_BACK);
         if (has(c, "برو صفحه اصلی", "صفحه اصلی", "هوم", "برو خانه")) return s.performGlobalAction(GLOBAL_ACTION_HOME);
@@ -88,26 +93,85 @@ public class RaniAccessibilityService extends AccessibilityService {
 
     private boolean clickText(String target) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
-        if (root == null) return false;
-        ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<>(); q.add(root);
-        String wanted=IntentNormalizer.normalize(target);
+        if (root == null) {
+            lastActionError = "صفحه فعلی برای بررسی در دسترس نیست.";
+            return false;
+        }
+        ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<>();
+        ArrayList<AccessibilityNodeInfo> exact = new ArrayList<>();
+        ArrayList<AccessibilityNodeInfo> partial = new ArrayList<>();
+        q.add(root);
+        String wanted = IntentNormalizer.normalize(target);
         try {
             while (!q.isEmpty()) {
-                AccessibilityNodeInfo n=q.removeFirst();
-                CharSequence t=n.getText(), d=n.getContentDescription();
-                String candidate=IntentNormalizer.normalize((t==null?"":t.toString())+" "+(d==null?"":d.toString()));
-                if (!candidate.trim().isEmpty() && (candidate.contains(wanted)||wanted.contains(candidate.trim()))) {
-                    AccessibilityNodeInfo clickable=n; int depth=0;
-                    while(clickable!=null&&!clickable.isClickable()&&depth++<5) clickable=clickable.getParent();
-                    boolean ok=clickable!=null&&clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-                    if(clickable!=null&&clickable!=n)clickable.recycle();
-                    if(n!=root)n.recycle(); recycle(q); return ok;
+                AccessibilityNodeInfo node = q.removeFirst();
+                String text = node.getText() == null ? "" : IntentNormalizer.normalize(node.getText().toString());
+                String description = node.getContentDescription() == null ? "" :
+                        IntentNormalizer.normalize(node.getContentDescription().toString());
+                boolean exactMatch = !wanted.isEmpty() && (wanted.equals(text) || wanted.equals(description));
+                boolean partialMatch = !exactMatch && wanted.length() >= 2 &&
+                        ((text.length() >= 2 && (text.contains(wanted) || wanted.contains(text))) ||
+                         (description.length() >= 2 && (description.contains(wanted) || wanted.contains(description))));
+                if (exactMatch || partialMatch) {
+                    AccessibilityNodeInfo clickable = clickableAncestor(node);
+                    if (clickable != null) addUnique(exactMatch ? exact : partial, clickable);
                 }
-                for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo child=n.getChild(i);if(child!=null)q.add(child);}
-                if(n!=root)n.recycle();
+                for (int i = 0; i < node.getChildCount(); i++) {
+                    AccessibilityNodeInfo child = node.getChild(i);
+                    if (child != null) q.add(child);
+                }
+                if (node != root) node.recycle();
             }
+        } finally {
+            recycle(q);
+            root.recycle();
+        }
+
+        ArrayList<AccessibilityNodeInfo> matches = !exact.isEmpty() ? exact : partial;
+        ArrayList<AccessibilityNodeInfo> unused = !exact.isEmpty() ? partial : exact;
+        recycleNodes(unused);
+        if (matches.size() != 1) {
+            recycleNodes(matches);
+            lastActionError = matches.isEmpty()
+                    ? "متن «" + target + "» در صفحه پیدا نشد."
+                    : "چند گزینه با نام «" + target + "» پیدا شد؛ دقیق‌تر بگو کدام گزینه را انتخاب کنم.";
             return false;
-        } finally { recycle(q); root.recycle(); }
+        }
+        AccessibilityNodeInfo selected = matches.get(0);
+        boolean success = false;
+        try { success = selected.performAction(AccessibilityNodeInfo.ACTION_CLICK); }
+        finally { selected.recycle(); }
+        if (!success) lastActionError = "گزینه پیدا شد، اما اندروید اجازه کلیک روی آن را نداد.";
+        return success;
+    }
+
+    private AccessibilityNodeInfo clickableAncestor(AccessibilityNodeInfo node) {
+        AccessibilityNodeInfo current = AccessibilityNodeInfo.obtain(node);
+        for (int depth = 0; current != null && depth <= 5; depth++) {
+            if (current.isClickable()) return current;
+            AccessibilityNodeInfo parent = current.getParent();
+            current.recycle();
+            current = parent;
+        }
+        if (current != null) current.recycle();
+        return null;
+    }
+
+    private static void addUnique(ArrayList<AccessibilityNodeInfo> nodes, AccessibilityNodeInfo candidate) {
+        for (AccessibilityNodeInfo existing : nodes) {
+            if (existing.equals(candidate)) {
+                candidate.recycle();
+                return;
+            }
+        }
+        nodes.add(candidate);
+    }
+
+    private static void recycleNodes(ArrayList<AccessibilityNodeInfo> nodes) {
+        for (AccessibilityNodeInfo node : nodes) {
+            try { node.recycle(); } catch (Exception ignored) { }
+        }
+        nodes.clear();
     }
 
     private static String target(String c) {
