@@ -389,10 +389,8 @@ public class MainActivity extends Activity {
         phoneSection.addView(notificationAccessButton, params(-1, dp(42), 0, 4, 0, 7));
         Button overlayButton = actionButton("اجازه نمایش روی برنامه‌های دیگر", Color.rgb(38, 125, 95), Color.WHITE);
         overlayButton.setOnClickListener(v -> {
-            if (Build.VERSION.SDK_INT >= 23) {
-                try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
-                catch (Exception e) { addMessage("تنظیمات نمایش روی برنامه‌ها باز نشد.", false); }
-            }
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+            catch (Exception e) { addMessage("تنظیمات نمایش روی برنامه‌ها باز نشد.", false); }
         });
         phoneSection.addView(overlayButton, params(-1, dp(42), 0, 4, 0, 7));
         voiceSection.addView(text("صدای پاسخ رانی", 16, Color.WHITE, true), params(-1, -2, 0, 5, 0, 4));
@@ -816,10 +814,6 @@ public class MainActivity extends Activity {
     }
 
     private void requestBackgroundPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            addMessage("این نسخه اندروید به این اجازه جداگانه نیاز نداره.", false);
-            return;
-        }
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         if (power != null && power.isIgnoringBatteryOptimizations(getPackageName())) {
             addMessage("اجازه فعالیت بدون محدودیت باتری از قبل فعاله.", false);
@@ -838,7 +832,7 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> {
             java.util.ArrayList<String> missing = new java.util.ArrayList<>();
             for (String permission : permissions) {
-                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+                if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
             }
             if (missing.isEmpty()) {
                 addMessage("دسترسی «" + title + "» از قبل فعال است. برای لغو آن وارد مدیریت مجوزهای برنامه شو.", false);
