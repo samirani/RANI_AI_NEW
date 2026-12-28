@@ -1095,3 +1095,24 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - Added a conservative extractive fallback that returns one directly retrieved entry with its source metadata when the local LLM is unavailable; it does not claim a synthesized answer: `b9b8d7db54c8220a21ca8296630fb738349501d1`.
 - Wired that fallback into the core brain before the legacy online fallback: `126f970f91fb184aaa69f0e7fbf1ebcbae30a0a6`.
 - This does not complete the offline-only migration; OpenRouter/Hooshi remains as a legacy fallback for questions not answered by the local model or current seed library.
+
+### 14.27 In-app expandable knowledge-pack download with live progress (2026-12-28)
+
+**User-approved product requirement**
+- The user explicitly changed the earlier no-download-UI preference for the offline knowledge corpus only: the knowledge pack must be downloadable from inside the RANI app.
+- The knowledge-pack download UI must display a real percentage based on bytes received / total bytes when the server provides a reliable content length, plus received and total size. If total size is unknown, show an indeterminate progress state and byte count rather than inventing a percentage.
+- Where measurable, show current transfer speed and estimated remaining time.
+- Provide pause/resume or a safe resumable-download workflow; do not claim pause/resume unless the chosen Android transfer implementation supports it reliably.
+- Downloaded pack files must be stored in app-private persistent storage (not loaded wholesale into RAM). Import/index only after integrity and manifest validation.
+- Validate a signed or otherwise authenticated pack manifest, expected size, SHA-256 for every payload, schema/version compatibility, collection identifiers, provenance, redistribution license/attribution, and duplicate/update policy before activation.
+- Import transactionally. Keep the previous active knowledge pack available until the new pack is fully verified and successfully indexed; on failure, preserve the old corpus and show a clear Persian error.
+- The knowledge download UI is an explicit exception to the former no-download-UI requirement. It does not authorize restoring download controls for ASR, Qwen/LLM, CAM++, or other model files. Those model-bundling requirements remain separate and unchanged.
+- The download must not block chat, speech recognition, TTS, or phone controls. Bound concurrent I/O and memory; stream files to disk in chunks.
+- No APK build, compile, lint, test, install, or POCO F3 device test is authorized until the user separately approves it.
+
+**Implementation prerequisites / current status**
+- The current app already has a SQLite FTS4 knowledge library, but no verified public knowledge-pack archive, signed manifest, stable hosting URL, or pack import API has been established.
+- MainActivity currently contains model-download UI for ASR and Qwen; these controls are outside this knowledge-pack change and must not be repurposed as the knowledge downloader.
+- Do not add a fake progress bar, placeholder URL, or button that claims to download before a real versioned pack and trusted manifest endpoint exist.
+- Next isolated implementation step: define the pack manifest/schema and streaming/resumable transfer/import interfaces, then establish a stable release asset/manifest host and verify a first lawful, attributable corpus package. Only then connect the UI to the real endpoint and report source-level status accurately.
+- No implementation or runtime verification is claimed by this requirements entry; it records the newly approved requirement and constraints.
