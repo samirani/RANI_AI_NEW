@@ -1709,3 +1709,19 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - No definitive source-side defect explaining the screenshot was established. The current evidence does not justify changing application source or declaring the APK corrupt. Plausible remaining causes include an incomplete/corrupted download or transfer, installing a different file than the published Release asset, or an update-signature mismatch with an already-installed RANI package; these remain hypotheses until the exact downloaded APK is checked.
 - No APK was downloaded or inspected in this investigation; no source, build configuration, workflow, or application code was changed; no build, installation, or device test was performed.
 - Next diagnostic requirement: compare the exact APK file on the phone with the published asset digest and establish whether this was a fresh install or an update over an existing RANI installation. Request the download source and install context before making any corrective source change.
+
+
+## 2026-12-29 — گزارش تست واقعی روی POCO F3 (گزارش کاربر)
+- زمان ثبت: 2026-12-29 ساعت 00:48 به وقت ایران (Asia/Tehran).
+- منبع شواهد: گزارش مستقیم کاربر در گفت‌وگوی تست؛ این نتایج از راه دور مستقلاً اندازه‌گیری نشده‌اند.
+- دستگاه هدف طبق مشخصات ثبت‌شده پروژه: Xiaomi POCO F3، Android 13.
+- کاربر تأیید کرد برنامه بدون خطا باز می‌شود.
+- کاربر تأیید کرد متن‌ها و منوهای رابط فارسی هستند.
+- کاربر وجود دکمه «فعال‌کردن رانی» را تأیید کرد.
+- کاربر گزارش کرد با زدن دکمه، برنامه خطا نمی‌دهد.
+- کاربر سپس تست گفتاری در پس‌زمینه را گزارش کرد: پس از فعال نگه‌داشتن رانی و خارج‌شدن از برنامه، عبارت «سلام رانی» را گفت؛ رانی واکنش نشان داد و کاربر گزارش کرد که رانی فهمید چه می‌گوید و چه می‌خواهد.
+- وضعیت ارزیابی: بازشدن برنامه، رابط فارسی، وجود کنترل فعال‌سازی و دریافت/درک فرمان گفتاری در سناریوی گزارش‌شده توسط کاربر، **گزارش‌شده به‌عنوان موفق** است؛ این نتیجه هنوز به معنی تأیید کامل پایداری سرویس، دقت تشخیص در شرایط مختلف یا پذیرش نهایی محصول نیست.
+- ابهام باقی‌مانده: کاربر هنوز مشخص نکرده پاسخ رانی را با صدای بلند شنیده یا فقط متن پاسخ را دیده است؛ خروجی گفتاری فارسی/TTS تأیید نشده است.
+- جزئیات اعلان foreground و ماندگاری سرویس پس از خاموش‌شدن صفحه نیز هنوز به‌طور مستقل/صریح ثبت نشده‌اند.
+- فایل‌های کد/پیکربندی تغییر نکردند؛ APK جدیدی ساخته نشد؛ این ثبت فقط مستندسازی نتیجه تست دستگاهی گزارش‌شده است.
+- گام بعدی تست: تعیین اینکه پاسخ رانی صوتی بوده یا متنی؛ سپس بررسی اعلان سرویس و ادامه تست‌های کنترل‌شده.
