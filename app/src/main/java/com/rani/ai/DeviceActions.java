@@ -132,7 +132,7 @@ public final class DeviceActions {
                     String displayName = cursor.getString(0);
                     String number = cursor.getString(1);
                     if (displayName == null || number == null || number.trim().isEmpty()) continue;
-                    matches.add(displayName.trim() + "\u0000" + number.trim());
+                    matches.add(displayName.trim() + " / " + number.trim());
                     selectedNumber = number.trim();
                     if (matches.size() > 1) return new ContactResult(null, true);
                 }
