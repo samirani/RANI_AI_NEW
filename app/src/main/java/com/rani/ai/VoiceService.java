@@ -46,8 +46,7 @@ public class VoiceService extends Service {
     private volatile boolean speechDetectedDuringCommand = false;
     private volatile boolean startupFailed = false;
     private volatile CountDownLatch firstAudioFrameLatch;
-    private static final java.util.regex.Pattern END_TURN_SUFFIX = java.util.regex.Pattern.compile(
-            "(?iu)(?:^|[\\s\\u200c])(?:(?:تموم|تمام)[\\s\\u200c،؛,.:!?؟-]+شد|تمومش[\\s\\u200c،؛,.:!?؟-]+کن|پ[ا][یيى]ان[\\s\\u200c،؛,.:!?؟-]+صحبت)[\\s\\u200c\\p{Punct}،؛؟!,.]*$");
+
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
@@ -380,16 +379,8 @@ public class VoiceService extends Service {
         boolean okEnd = endCheck.equals("اوکی") || endCheck.endsWith(" اوکی");
         boolean end = okEnd;
         if (end) {
-            if (okEnd) {
-                combined = combined.replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "")
-                        .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
-            } else {
-                java.util.regex.Matcher ending = END_TURN_SUFFIX.matcher(combined);
-                if (ending.find()) {
-                    combined = combined.substring(0, ending.start())
-                            .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
-                }
-            }
+            combined = combined.replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "")
+                    .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
             pendingTurn.setLength(0);
             if (!combined.isEmpty()) pendingTurn.append(combined);
         } else {
