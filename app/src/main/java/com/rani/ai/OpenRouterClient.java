@@ -98,7 +98,7 @@ public final class OpenRouterClient {
 
     public static String respond(Context context, String userText) {
         if (userText == null || userText.trim().isEmpty() || !isEnabled(context) || !hasApiKey(context)) return null;
-        return request(context, userText);
+        return request(context, userText, true);
     }
 
     public static String testConnection(Context context) {
@@ -106,12 +106,12 @@ public final class OpenRouterClient {
             lastError = "کلید API ذخیره نشده است.";
             return null;
         }
-        return request(context, "فقط بنویس: اتصال رانی موفق است.");
+        return request(context, "فقط بنویس: اتصال رانی موفق است.", false);
     }
 
     public static String getLastError() { return lastError; }
 
-    private static String request(Context context, String userText) {
+    private static String request(Context context, String userText, boolean allowHistory) {
         HttpURLConnection connection = null;
         try {
             String apiKey = normalizeApiKey(readApiKey(context));
@@ -127,8 +127,28 @@ public final class OpenRouterClient {
             JSONArray messages = new JSONArray();
             messages.put(new JSONObject()
                     .put("role", "system")
-                    .put("content", "You are RANI, a friendly and accurate bilingual Persian-English assistant. Detect the user message language and answer in that same language. If you do not know, say so honestly. Do not execute phone commands or claim you changed the phone. For live information, clearly state that live web access is unavailable."));
-            messages.put(new JSONObject().put("role", "user").put("content", userText));
+                    .put("content", "You are RANI, a friendly and accurate bilingual Persian-English assistant. Detect the user message language and answer in that same language. Preserve context across the supplied recent messages. If you do not know, say so honestly. Do not execute phone commands or claim you changed the phone. For live information, clearly state that live web access is unavailable."));
+            boolean historyEnabled = allowHistory && context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                    .getBoolean("online_history_enabled", false);
+            boolean currentMessageIncluded = false;
+            if (historyEnabled) {
+                JSONArray history = ChatMessageStore.load(context);
+                int start = Math.max(0, history.length() - 12);
+                for (int i = start; i < history.length(); i++) {
+                    JSONObject item = history.optJSONObject(i);
+                    if (item == null) continue;
+                    String role = item.optString("role", "");
+                    String content = item.optString("text", "").trim();
+                    if ((! "user".equals(role) && ! "assistant".equals(role)) || content.isEmpty()) continue;
+                    if (content.length() > 1200) content = content.substring(0, 1200);
+                    messages.put(new JSONObject().put("role", role).put("content", content));
+                    if (i == history.length() - 1 && "user".equals(role)
+                            && content.equals(userText.trim())) currentMessageIncluded = true;
+                }
+            }
+            if (!currentMessageIncluded) {
+                messages.put(new JSONObject().put("role", "user").put("content", userText));
+            }
             body.put("messages", messages);
 
             connection = (HttpURLConnection) new URL(API_URL).openConnection();
