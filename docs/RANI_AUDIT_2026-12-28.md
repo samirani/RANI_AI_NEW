@@ -547,3 +547,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Verification status: implementation, data format/source, package size, retrieval/indexing mechanism, update process, and runtime integration have not yet been verified. Do not claim this feature is implemented.
 - Current authorization: read-only inspection only. No code, architecture, settings, UI, or APK changes until findings are reported and the user explicitly approves.
 - Recorded at 2026-12-29 01:19:40 +03:30 (Asia/Tehran).
+
+
+## 2026-12-29 01:20:48 +03:30 (Asia/Tehran) — Report: storage-capacity warning after ambient audio is captured
+- User reports that when RANI fails to recognize the user's voice or captures substantial surrounding audio, it appears to process/store that audio and then produces a long response or warning whose meaning is: “storage memory is insufficient; please delete extra applications” (exact wording/screenshot not yet available).
+- Root cause is **unknown**. Do not assume this means the phone's internal disk is full. The message could originate from device storage, app-private/temp storage, audio buffers/queues, ASR, TTS, local-model/RAM pressure, or generated assistant text.
+- Read-only audit targets: search source for the exact/related warning strings; inspect AudioRecord/stream lifecycle, audio buffer duration/size limits, partial/final transcript accumulation and duplicate processing, temporary audio-file creation/cleanup, IOException/ENOSPC handling, free disk space checks, RAM pressure handling, and trace which subsystem (ASR, storage, LLM, TTS) emits the warning.
+- Hypotheses only, not findings: unbounded accumulation of audio or partial transcripts; continuous capture of ambient noise; duplicate processing; temp/cache growth; storage/memory exception; or an ASR/TTS error surfaced as assistant speech.
+- Additional evidence if needed: exact message text or screenshot; whether it is displayed or spoken aloud; whether Android Settings also reports low device storage at the same time.
+- User's standing restriction remains: read-only inspection and diagnostics only. No code, settings, architecture, project-file, or APK changes until the audit is complete, root cause is reported, and the user explicitly approves.
+- Status: user report recorded; exact source and root cause remain unverified.
