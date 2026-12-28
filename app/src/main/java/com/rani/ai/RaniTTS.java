@@ -55,30 +55,37 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                     result = tts.setLanguage(new Locale("fa"));
                 }
 
-                ready = result != TextToSpeech.LANG_MISSING_DATA
+                boolean languageAvailable = result != TextToSpeech.LANG_MISSING_DATA
                         && result != TextToSpeech.LANG_NOT_SUPPORTED
                         && result >= TextToSpeech.LANG_AVAILABLE;
 
-                if (ready) {
+                if (languageAvailable) {
                     Voice selected = chooseInitialPersianVoice();
                     boolean selectedApplied = selected != null && tts.setVoice(selected) != TextToSpeech.ERROR;
-                    if (selectedApplied) selectedVoiceName = selected.getName();
-                    boolean male = selectedApplied && isMaleVoice(selected);
-                    tts.setSpeechRate(0.90f);
-                    tts.setPitch(male ? 0.96f : 0.90f);
-                    voiceStatus = male
-                            ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
-                            : "صدای فارسی آماده است؛ صدای مردانه آفلاین مشخصی پیدا نشد و زیر و بمی پایین‌تر انتخاب شد. برای آفلاین ماندن، صدای فارسی آفلاین را در موتور TTS گوشی نصب کن.";
-                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                        @Override public void onStart(String id) { }
-                        @Override public void onDone(String id) { finishUtterance(id); }
-                        @Override public void onError(String id) { finishUtterance(id); }
-                        @Override public void onStop(String id, boolean interrupted) {
-                            finishUtterance(id);
-                        }
-                    });
+                    // Never let the system silently fall back to a network voice.
+                    ready = selectedApplied && !selected.isNetworkConnectionRequired();
+                    if (ready) {
+                        selectedVoiceName = selected.getName();
+                        boolean male = isMaleVoice(selected);
+                        tts.setSpeechRate(0.90f);
+                        tts.setPitch(male ? 0.96f : 0.90f);
+                        voiceStatus = male
+                                ? "صدای جایگزین فارسی مردانه و آفلاین آماده است."
+                                : "صدای جایگزین فارسی آفلاین آماده است.";
+                        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                            @Override public void onStart(String id) { }
+                            @Override public void onDone(String id) { finishUtterance(id); }
+                            @Override public void onError(String id) { finishUtterance(id); }
+                            @Override public void onStop(String id, boolean interrupted) {
+                                finishUtterance(id);
+                            }
+                        });
+                    } else {
+                        voiceStatus = "صدای جایگزین فارسی آفلاین نصب نیست؛ رانی فقط از موتور عصبی بسته‌بندی‌شده استفاده می‌کند.";
+                    }
                 } else {
-                    voiceStatus = "صدای فارسی نصب نیست؛ از تنظیمات تبدیل متن به گفتار، داده فارسی را نصب کن";
+                    ready = false;
+                    voiceStatus = "صدای فارسی آفلاین در موتور جایگزین موجود نیست.";
                 }
             } catch (Exception e) {
                 ready = false;
