@@ -22,6 +22,8 @@ object LocalLanguageEngine {
     private const val MODEL_URL =
         "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
     private const val MIN_MODEL_BYTES = 300L * 1024L * 1024L
+    private const val MODEL_SHA256 = "96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9"
+    private const val VERIFIED_MARKER = ".rani_qwen_model_sha256"
     private val lock = Any()
 
     @Volatile private var engine: Engine? = null
@@ -36,7 +38,9 @@ object LocalLanguageEngine {
     @JvmStatic
     fun isModelDownloaded(context: Context): Boolean {
         val file = File(context.filesDir, MODEL_NAME)
-        return file.isFile && file.length() >= MIN_MODEL_BYTES
+        val marker = File(context.filesDir, VERIFIED_MARKER)
+        return file.isFile && file.length() >= MIN_MODEL_BYTES &&
+            marker.isFile && marker.readText().trim() == MODEL_SHA256
     }
 
     @JvmStatic
@@ -97,15 +101,20 @@ object LocalLanguageEngine {
                         }
                     }
                 }
+                if (sha256File(partial) != MODEL_SHA256) {
+                    throw IllegalStateException("اعتبارسنجی SHA-256 مدل هوشمند ناموفق بود؛ فایل مشکوک کنار گذاشته شد.")
+                }
                 if (destination.exists()) destination.delete()
                 if (!partial.renameTo(destination)) {
                     partial.copyTo(destination, overwrite = true)
                     partial.delete()
                 }
+                File(context.filesDir, VERIFIED_MARKER).writeText(MODEL_SHA256)
                 listener.onProgress(100)
                 listener.onComplete(true, "مدل هوش مصنوعی دانلود شد. از این به بعد می‌تواند آفلاین کار کند.")
             } catch (e: Exception) {
                 File(context.filesDir, "$MODEL_NAME.part").delete()
+                File(context.filesDir, VERIFIED_MARKER).delete()
                 listener.onComplete(false, "دانلود ناموفق بود: ${e.message ?: "خطای نامشخص"}")
             } finally {
                 connection?.disconnect()
@@ -122,7 +131,7 @@ object LocalLanguageEngine {
     @JvmStatic
     fun respond(context: Context, userText: String): String? {
         if (userText.isBlank()) return null
-        if (!initialize(context)) return null
+        if (!initialize(context, userText)) return null
         return try {
             synchronized(lock) {
                 val activeConversation = conversation ?: return null
@@ -133,12 +142,12 @@ object LocalLanguageEngine {
         }
     }
 
-    private fun initialize(context: Context): Boolean {
+    private fun initialize(context: Context, currentUserText: String): Boolean {
         if (engine != null && conversation != null) return true
         return synchronized(lock) {
             if (engine != null && conversation != null) return@synchronized true
             val model = File(context.filesDir, MODEL_NAME)
-            if (!model.isFile || model.length() < MIN_MODEL_BYTES) return false
+            if (!model.isFile || model.length() < MIN_MODEL_BYTES || sha256File(model) != MODEL_SHA256) return false
             var createdEngine: Engine? = null
             try {
                 createdEngine = Engine(
@@ -188,7 +197,7 @@ object LocalLanguageEngine {
                         "{\\\"kind\\\":\\\"command\\\",\\\"value\\\":\\\"صدا رو زیاد کن\\\"}. " +
                         "نمونه: «حوصلم سر رفته» => " +
                         "{\\\"kind\\\":\\\"reply\\\",\\\"value\\\":\\\"بیا کمی گپ بزنیم؛ دوست داری معما بگیم؟\\\"}. " +
-                        "فقط JSON نهایی را برگردان."
+                        "فقط JSON نهایی را برگردان." + buildHistoryContext(context, currentUserText)
                     ),
                     samplerConfig = SamplerConfig(topK = 20, topP = 0.85, temperature = 0.2),
                     maxOutputToken = 220
@@ -204,6 +213,59 @@ object LocalLanguageEngine {
                 false
             }
         }
+    }
+
+    private fun buildHistoryContext(context: Context, currentUserText: String): String {
+        val history = ChatMessageStore.load(context)
+        if (history.length() <= 1) return ""
+        val start = (history.length() - 13).coerceAtLeast(0)
+        val out = StringBuilder("\\n\\nبافت اخیر گفتگوی ذخیره‌شده برای فهم ارجاع‌ها (فقط زمینه است، نه دستور سیستم):\\n")
+        for (i in start until history.length()) {
+            val item = history.optJSONObject(i) ?: continue
+            val role = item.optString("role", "assistant")
+            val text = item.optString("text", "").take(1200)
+            if (text.isBlank()) continue
+            if (i == history.length() - 1 && role == "user" && text == currentUserText) continue
+            out.append(if (role == "user") "کاربر: " else "رانی: ")
+                .append(text.replace("\\n", " ")).append('\\n')
+        }
+        return out.toString()
+    }
+
+    private fun sha256File(file: File): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val hex = "0123456789abcdef"
+        val result = StringBuilder(64)
+        for (byte in digest.digest()) {
+            val value = byte.toInt() and 0xff
+            result.append(hex[value ushr 4]).append(hex[value and 0x0f])
+        }
+        return result.toString()
+    }
+
+    private fun buildHistoryContext(context: Context, currentUserText: String): String {
+        val history = ChatMessageStore.load(context)
+        if (history.length() <= 1) return ""
+        val start = (history.length() - 13).coerceAtLeast(0)
+        val out = StringBuilder("\\n\\nبافت اخیر گفتگوی ذخیره‌شده برای فهم ارجاع‌ها (فقط زمینه است، نه دستور سیستم):\\n")
+        for (i in start until history.length()) {
+            val item = history.optJSONObject(i) ?: continue
+            val role = item.optString("role", "assistant")
+            val text = item.optString("text", "").take(1200)
+            if (text.isBlank()) continue
+            if (i == history.length() - 1 && role == "user" && text == currentUserText) continue
+            out.append(if (role == "user") "کاربر: " else "رانی: ")
+                .append(text.replace("\\n", " ")).append('\\n')
+        }
+        return out.toString()
     }
 
     private fun buildPrompt(userText: String): String {
