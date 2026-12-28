@@ -23,13 +23,11 @@ public class WakeWordManager {
     private boolean matchesWakePhrase(String text) {
         if (text == null || text.isEmpty()) return false;
         String[] words = text.trim().split("\\s+");
-        for (int i = 0; i < words.length; i++) {
+        for (int i = 0; i + 1 < words.length; i++) {
             if (!"سلام".equals(words[i]) && !"سلا".equals(words[i])) continue;
-            for (int j = i + 1; j < words.length && j <= i + 3; j++) {
-                if (distance(words[j], "رانی") <= 1) return true;
-            }
+            if (distance(words[i + 1], "رانی") <= 1) return true;
         }
-        return text.equals("رانی");
+        return false;
     }
 
     private int distance(String a, String b) {
