@@ -35,3 +35,9 @@ Use ChatGPT as a quality reference for natural conversation, context continuity,
 ## Validation status
 
 Source edits have not been compiled. No lint, tests, APK build, GitHub Actions dispatch, install or POCO F3 device test has been performed. The no-build hold remains active pending source/config remediation and separate user authorization.
+
+### Comparison-pass follow-up — action safety and source syntax (2026-12-28)
+- DeviceActions.java: direct-call confirmation no longer accepts generic acknowledgements such as bare «بله»، «آره»، «اوکی» or «باشه». It now requires explicit call-specific wording (for example «بله تماس بگیر» or «تأیید تماس»), reducing the chance that an unrelated acknowledgement starts a phone call.
+- CommandExecutor.java: fixed a missing Java semicolon in the flashlight SecurityException handler, a source-level compile blocker found during the comparison audit.
+- Static content checks confirm CAM++ is absent from the Gradle asset list/manifest/notices; local history is no longer appended to systemInstruction; generic call acknowledgements are absent; and the flashlight return now terminates correctly.
+- These checks are text-level inspections only, not compilation. No build, test, APK, Actions dispatch, installation or device test was run. No-build hold remains active.
