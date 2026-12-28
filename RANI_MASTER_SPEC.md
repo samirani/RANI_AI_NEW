@@ -1222,3 +1222,11 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - اصلاح: پس از اعتبارسنجی STATE_INITIALIZED، نمونه پیش از startRecording در فیلد نگهداری می‌شود تا مسیر خطا بتواند آن را stop/release کند؛ اگر وضعیت RECORDSTATE_RECORDING برقرار نشود، فیلد پاک و نمونه آزاد می‌شود.
 - Commit سورس: `fa09a8f878e838ec0acecb6d0946047d4a4debeb`.
 - اعتبارسنجی: بازبینی ایستای ترتیب ساخت/شروع/آزادسازی؛ بدون compile، تست یا build. این تغییر بخشی از اصلاح مسیر میکروفون است و روی دستگاه تأیید نشده است.
+
+ 
+## 14.37 — جلوگیری از نمایش وضعیت شروعِ مانده پس از خروج سرویس (2026-12-28 18:48:22 +03:30)
+
+- فایل تغییرکرده: `app/src/main/java/com/rani/ai/MainActivity.java`.
+- اصلاح: وضعیت‌های `starting/loading_asr/starting_mic` فقط وقتی در رابط کاربری «در حال آماده‌سازی» محسوب می‌شوند که خود VoiceService واقعاً در حال اجرا باشد؛ وضعیت شروعِ قدیمی باقی‌مانده از توقف/کشته‌شدن پردازه دیگر به‌اشتباه نمایش داده نمی‌شود.
+- Commit سورس: `0be914b56455ccf8e97eb8aa1681612ac8cd8e5b`.
+- اعتبارسنجی: بازبینی ایستای شرط وضعیت؛ بدون compile/test/build یا دستگاه.
