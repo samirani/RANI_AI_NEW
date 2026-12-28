@@ -33,6 +33,10 @@ public final class RaniNeuralTTS {
     private static final String TOKENS_FILE = "tokens_fa.txt";
     private static final String ESPEAK_DIR = "espeak-ng-data";
     private static final int MODEL_ASSET_VERSION = 1;
+    private static final Object ASSET_LOCK = new Object();
+    private static final Object ENGINE_LOCK = new Object();
+    private static OfflineTts sharedEngine;
+    private static int sharedEngineReferences = 0;
 
     private final Context appContext;
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
@@ -52,6 +56,7 @@ public final class RaniNeuralTTS {
     private volatile boolean initializationFinished = false;
     private volatile boolean closed = false;
     private volatile String status = "در حال آماده‌سازی موتور عصبی فارسی رانی...";
+    private boolean engineLease = false;
 
     public RaniNeuralTTS(Context context) {
         appContext = context.getApplicationContext();
@@ -64,7 +69,7 @@ public final class RaniNeuralTTS {
             File model = new File(modelDir, MODEL_FILE);
             File tokens = new File(modelDir, TOKENS_FILE);
             File espeak = new File(modelDir, ESPEAK_DIR);
-            ensureAssets(model, tokens, espeak);
+            synchronized (ASSET_LOCK) { ensureAssets(model, tokens, espeak); }
             if (closed) return;
             if (!model.isFile() || model.length() < 1024L * 1024L
                     || !tokens.isFile() || tokens.length() == 0L
@@ -93,21 +98,22 @@ public final class RaniNeuralTTS {
                     .setProvider("cpu")
                     .build();
 
-            OfflineTts loaded = new OfflineTts(
-                    OfflineTtsConfig.builder()
-                            .setModel(modelConfig)
-                            .setMaxNumSentences(1)
-                            .build());
+            OfflineTtsConfig ttsConfig = OfflineTtsConfig.builder()
+                    .setModel(modelConfig)
+                    .setMaxNumSentences(1)
+                    .build();
 
-            if (closed) {
-                loaded.release();
-                return;
+            synchronized (ENGINE_LOCK) {
+                if (closed) return;
+                if (sharedEngine == null) sharedEngine = new OfflineTts(ttsConfig);
+                sharedEngineReferences++;
+                engineLease = true;
+                engine = sharedEngine;
+                ready = true;
+                status = "موتور عصبی فارسی آفلاین آماده است؛ صدای مردانهٔ امیر فعال شد.";
+                Log.i(TAG, "Offline Persian Piper TTS ready; sampleRate=" + sharedEngine.getSampleRate()
+                        + ", threads=" + threads + ", sharedReferences=" + sharedEngineReferences);
             }
-            engine = loaded;
-            ready = true;
-            status = "موتور عصبی فارسی آفلاین آماده است؛ صدای مردانهٔ امیر فعال شد.";
-            Log.i(TAG, "Offline Persian Piper TTS ready; sampleRate=" + loaded.getSampleRate()
-                    + ", threads=" + threads);
         } catch (Throwable error) {
             ready = false;
             status = "راه‌اندازی موتور عصبی فارسی ناموفق بود؛ موتور جایگزین آفلاین بررسی می‌شود.";
@@ -284,7 +290,9 @@ public final class RaniNeuralTTS {
             synchronized (audioLock) { activeTrack = track; }
 
             final AudioTrack output = track;
-            current.generateWithCallback(text, 0, 1.0f, new OfflineTtsCallback() {
+            synchronized (ENGINE_LOCK) {
+                if (closed || current != sharedEngine) return;
+                current.generateWithCallback(text, 0, 1.0f, new OfflineTtsCallback() {
                 @Override public Integer invoke(float[] samples) {
                     if (closed || stopRequested.get() || requestId != requestGeneration.get()) return 0;
                     if (samples == null || samples.length == 0) return 1;
@@ -302,7 +310,8 @@ public final class RaniNeuralTTS {
                     }
                     return 1;
                 }
-            });
+                });
+            }
         } catch (Throwable error) {
             Log.e(TAG, "Persian neural synthesis failed", error);
             status = "پخش موتور عصبی با خطا روبه‌رو شد.";
@@ -363,10 +372,18 @@ public final class RaniNeuralTTS {
         closed = true;
         stop();
         worker.execute(() -> {
-            OfflineTts current = engine;
-            engine = null;
-            ready = false;
-            if (current != null) current.release();
+            synchronized (ENGINE_LOCK) {
+                engine = null;
+                ready = false;
+                if (engineLease) {
+                    engineLease = false;
+                    sharedEngineReferences = Math.max(0, sharedEngineReferences - 1);
+                    if (sharedEngineReferences == 0 && sharedEngine != null) {
+                        sharedEngine.release();
+                        sharedEngine = null;
+                    }
+                }
+            }
         });
         worker.shutdown();
     }
