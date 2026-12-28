@@ -20,12 +20,15 @@ public final class PersianLanguage {
 
         // Speech-recognition and everyday spelling variants.
         s = s.replace("واتس اپ", "واتساپ").replace("واتسآپ", "واتساپ")
-                .replace("تلگرامم", "تلگرام").replace("اینستا", "اینستاگرام")
+                .replace("تلگرامم", "تلگرام")
                 .replace("یو تیوب", "یوتیوب").replace("گوگل مپ", "نقشه")
                 .replace("گالری عکس", "گالری").replace("فایل منیجر", "مدیریت فایل")
                 .replace("ماشینحساب", "ماشین حساب")
                 .replace("وایفای", "وای فای").replace("وای فای", "وای فای")
                 .replace("بلوتوثم", "بلوتوث");
+
+        // Standalone shorthand only: never rewrite the prefix inside canonical «اینستاگرام».
+        s = s.replaceAll("(?<![\\p{L}\\p{N}])اینستا(?![\\p{L}\\p{N}])", "اینستاگرام");
 
         // Colloquial object suffixes commonly heard in Persian speech.
         s = s.replace("واتساپو", "واتساپ").replace("تلگرامو", "تلگرام")
@@ -65,7 +68,9 @@ public final class PersianLanguage {
                 .replace("میشه لطفا", " ");
 
         // Normalize common spoken spellings without changing meaning.
-        s = s.replace("رو", "رو").replace("را", "رو")
+        // Convert only the standalone object particle «را»; global substring replacement
+        // corrupts ordinary words such as «چراغ», «برای», and «قرار».
+        s = s.replaceAll("(?<![\\p{L}\\p{N}])را(?![\\p{L}\\p{N}])", "رو")
                 .replace("میخوام", "می خواهم").replace("میخای", "می خواهی")
                 .replace("می خوام", "می خواهم").replace("می خوای", "می خواهی")
                 .replace("نمیخوام", "نمی خواهم").replace("نمیشه", "نمی شود")
