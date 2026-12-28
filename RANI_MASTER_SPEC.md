@@ -1183,3 +1183,33 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - Dedicated SettingsActivity migration remains pending. Existing settings panel is still embedded in MainActivity; legacy model-download and online controls remain in the current settings source pending isolated migration.
 - Legacy end-turn UI is still present in MainActivity source and remains a separately approved removal requirement.
 - No build, compile, lint, test, install, APK generation, or device testing performed.
+### 14.29 Fast voice-initiated contact calling (2026-12-28)
+
+**User-approved behavior**
+- Natural Persian voice requests such as «به علی زنگ بزن»، «با علی تماس بگیر» and «به مامان زنگ بزن» must take a fast deterministic phone-action route; they must not wait for the general LLM or knowledge retrieval path.
+- Resolve the spoken contact name against the local Android Contacts provider only after the user has granted READ_CONTACTS. Normalize Persian/Arabic characters, ZWNJ, spacing and common spoken variants; do not silently guess among ambiguous contacts.
+- If exactly one suitable contact/number is found and the user has granted CALL_PHONE, initiate the call through a platform-supported call flow. If multiple numbers or duplicate contacts are found, ask one short clarification. If no match exists, say so and offer a number-based call path.
+- If READ_CONTACTS or CALL_PHONE is missing, explain the specific permission and request it through an appropriate visible Activity only after the user chooses to enable it. A background VoiceService must not attempt to display a permission dialog itself.
+- Direct calling is a consequential action: the product must make the spoken request itself the explicit user intent, while respecting Android/MIUI permission and background-activity restrictions. If the OS requires a visible confirmation/dialer UI, use that safe system flow rather than bypassing it.
+- Provide a concise spoken acknowledgement/status and record the call request/result in the in-app chat; never put the contact name, number, transcript, or conversation content in the foreground notification.
+- Support both contact name and explicitly spoken phone number. Do not log full phone numbers in diagnostics.
+
+**Current source audit**
+- `OfflineBrain.respond()` calls `CommandExecutor.execute(context, raw)` before calculations, fixed replies, retrieval, and local model routing. This is the correct fast-path location for deterministic contact-call intent.
+- `CommandExecutor` currently handles call phrases by stripping all non-digit characters from the entire utterance and opening `ACTION_DIAL`. This only handles numeric phone input; a spoken contact name such as «علی» is not resolved through Contacts and cannot call that person.
+- The current numeric branch returns a dialer screen for the user to press Call; it does not initiate a direct call. The generic command description also says final calling requires user confirmation.
+- `AndroidManifest.xml` already declares `READ_CONTACTS` and `CALL_PHONE`; MainActivity currently exposes permission controls for both. Declaration does not mean either permission has been granted on the device.
+- The inspected source confirms a gap between the user's requested one-step contact calling and current implementation. No contact lookup, multi-number disambiguation, direct-call flow, or permission-aware contact-call state machine was verified in `CommandExecutor`.
+
+**Implementation plan (isolated subsystem)**
+1. Define and test-by-review a Persian contact-call intent parser before any general command fallthrough; distinguish contact names from numeric dial strings.
+2. Add a dedicated ContactCallResolver using ContactsContract with minimal projection, deterministic ranking and explicit ambiguity handling.
+3. Add a permission-aware call coordinator. Permission prompts belong to a visible Activity; service-originated requests should be queued and surfaced safely when needed.
+4. Choose the supported Android call initiation mechanism after reviewing Android 13/targetSdk 35 and MIUI background-start constraints. Never claim direct-call behavior until verified on the POCO F3 after the user authorizes device testing.
+5. Add privacy-safe result handling and chat feedback; retain status-only notification content.
+6. Review call sites, intent matching order, error handling, and permission-denied paths. Keep emergency-number and malformed-number handling conservative.
+
+**Status**
+- Source audit completed; feature implementation not yet started.
+- No source code changed for this feature.
+- No build, compile, lint, test, install, APK generation, or device testing performed.
