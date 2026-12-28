@@ -7,6 +7,7 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -26,8 +27,16 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     private volatile boolean initialized = false;
     private volatile String voiceStatus = "در حال آماده‌سازی صدای رانی...";
     private volatile String selectedVoiceName = "";
-    private String pendingText;
-    private Runnable pendingCallback;
+    private static final int MAX_PENDING_UTTERANCES = 8;
+    private static final class PendingUtterance {
+        final String text;
+        final Runnable callback;
+        PendingUtterance(String text, Runnable callback) {
+            this.text = text;
+            this.callback = callback;
+        }
+    }
+    private final ArrayDeque<PendingUtterance> pendingQueue = new ArrayDeque<>();
     private Runnable activeCallback;
     private String activeId;
     private int utteranceId = 0;
@@ -87,14 +96,8 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
             voiceStatus = "موتور تبدیل متن به گفتار اندروید در دسترس نیست";
         }
 
-        if (pendingText != null) {
-            String text = pendingText;
-            Runnable callback = pendingCallback;
-            pendingText = null;
-            pendingCallback = null;
-            if (ready) speakNow(text, callback);
-            else if (callback != null) callback.run();
-        }
+        if (ready) startNextUtterance();
+        else drainPendingCallbacks();
     }
 
     private List<Voice> getPersianVoices() {
@@ -196,32 +199,28 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
             if (onDone != null) onDone.run();
             return;
         }
-        if (!initialized) {
-            pendingText = text;
-            pendingCallback = onDone;
-            return;
-        }
-        if (!ready) {
+        if (pendingQueue.size() >= MAX_PENDING_UTTERANCES) {
+            voiceStatus = "صف گفتار پر است؛ درخواست تازه پذیرفته نشد.";
             if (onDone != null) onDone.run();
             return;
         }
-        speakNow(text, onDone);
+        pendingQueue.addLast(new PendingUtterance(text, onDone));
+        startNextUtterance();
     }
 
-    private synchronized void speakNow(String text, Runnable onDone) {
-        if (tts == null || !ready) {
-            if (onDone != null) onDone.run();
-            return;
-        }
+    /** Starts exactly one utterance; later requests wait until its callback completes. */
+    private synchronized void startNextUtterance() {
+        if (!initialized || !ready || tts == null || activeId != null || pendingQueue.isEmpty()) return;
+        PendingUtterance next = pendingQueue.removeFirst();
         String id = "RANI_" + (++utteranceId);
         activeId = id;
-        activeCallback = onDone;
+        activeCallback = next.callback;
         float volume = appContext.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getFloat("tts_volume", 1.0f);
         volume = Math.max(0.1f, Math.min(1.0f, volume));
         Bundle params = new Bundle();
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume);
-        int result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, id);
+        int result = tts.speak(next.text, TextToSpeech.QUEUE_FLUSH, params, id);
         if (result == TextToSpeech.ERROR) finishUtterance(id);
     }
 
@@ -235,6 +234,18 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
             }
         }
         if (callback != null) callback.run();
+        startNextUtterance();
+    }
+
+    private void drainPendingCallbacks() {
+        List<Runnable> callbacks = new ArrayList<>();
+        synchronized (this) {
+            while (!pendingQueue.isEmpty()) {
+                Runnable callback = pendingQueue.removeFirst().callback;
+                if (callback != null) callbacks.add(callback);
+            }
+        }
+        for (Runnable callback : callbacks) callback.run();
     }
 
     public boolean isReady() { return ready; }
@@ -244,20 +255,31 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
         TextToSpeech engine = tts;
         if (engine != null) engine.stop();
         String id;
-        synchronized (this) { id = activeId; }
+        List<Runnable> callbacks = new ArrayList<>();
+        synchronized (this) {
+            id = activeId;
+            while (!pendingQueue.isEmpty()) {
+                Runnable callback = pendingQueue.removeFirst().callback;
+                if (callback != null) callbacks.add(callback);
+            }
+        }
         if (id != null) finishUtterance(id);
+        for (Runnable callback : callbacks) callback.run();
     }
 
     public synchronized void shutdown() {
-        if (tts != null) {
-            tts.stop();
-            tts.shutdown();
-            tts = null;
-        }
+        TextToSpeech engine = tts;
+        tts = null;
         ready = false;
         initialized = true;
-        pendingText = null;
-        pendingCallback = null;
+        if (engine != null) {
+            engine.stop();
+            engine.shutdown();
+        }
+        while (!pendingQueue.isEmpty()) {
+            PendingUtterance item = pendingQueue.removeFirst();
+            if (item.callback != null) item.callback.run();
+        }
         activeCallback = null;
         activeId = null;
     }
