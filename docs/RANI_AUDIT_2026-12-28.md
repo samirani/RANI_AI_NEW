@@ -585,3 +585,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Files changed: `MainActivity.java`, `AndroidManifest.xml`, this audit log, and `RANI_MASTER_SPEC.md`.
 - Checks: exact source block and manifest registration located and removed; tree path scan; source-level review only. No Gradle compile, lint, unit/instrumentation test, Actions dispatch, APK build, install, or device test. The no-build hold is unchanged.
 - Next: continue the audio/wake-word and phone-action source audit, resolve remaining design/licensing/resource gaps, and keep both documents synchronized after each change.
+
+
+### 10.1. Localization cleanup (2026-12-28 19:49:00 +03:30)
+- Post-commit verification showed the removed dictionary-download UI labels remained only as five unused localization switch cases in `MainActivity.java`. Removed those stale cases as well.
+- The settings UI no longer contains the dictionary download entry; the manifest no longer registers DictionaryActivity; no code path in MainActivity launches it. The two legacy dictionary source files remain dormant and unregistered.
+- No build or runtime validation was performed; the no-build hold remains active.

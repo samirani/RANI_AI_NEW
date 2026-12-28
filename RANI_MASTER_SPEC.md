@@ -1322,3 +1322,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Files changed in this commit: `MainActivity.java`, `AndroidManifest.xml`, `RANI_MASTER_SPEC.md`, and `docs/RANI_AUDIT_2026-12-28.md`.
 - Validation performed: exact text-block removal checks before creating the commit; repository-tree path scan; source-level review only. Compilation/runtime correctness remains unverified.
 - Next work: continue source audit of the actual wake-word/audio pipeline and UI state; inspect all phone-action permission/result paths; settle a legally distributable Persian ASR lexicon without fuzzy rewriting of ordinary chat text; document the TTS system-provider dependency and the offline model/resource budget. Preserve the no-build hold.
+
+
+### 14.36 follow-up — remove orphaned dictionary-download localization labels (2026-12-28 19:49:00 +03:30)
+- Verification after the previous commit found that the old English↔Persian dictionary download labels remained only as unused localization switch cases in `MainActivity.java`; the actual settings entry and manifest activity registration were already removed.
+- Removed those five orphaned localization cases so stale download/dictionary labels are no longer retained in the active UI translation mapper.
+- No other source UI entry point was found in the repository-tree and MainActivity checks. Legacy `DictionaryActivity.java` and `DictionaryManager.kt` remain unreferenced and unregistered; they are retained as dormant historical source pending a separate deletion decision.
+- No build, lint, test, Actions, APK, install, or device test. No-build hold remains active.
