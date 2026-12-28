@@ -26,7 +26,7 @@ public class DictionaryActivity extends Activity {
         buildUi(); refreshStatus();
     }
     private void buildUi() {
-        LinearLayout root=new LinearLayout(this); root.setOrientation(1); root.setPadding(dp(16),dp(14),dp(16),dp(14)); root.setBackgroundColor(BG);
+        LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(dp(16),dp(14),dp(16),dp(14)); root.setBackgroundColor(BG);
         TextView title=text("دیکشنری انگلیسی ⇄ فارسی",21,Color.WHITE,true); root.addView(title);
         root.addView(text("164,524 مدخل • دانلود جداگانه • جست‌وجوی آفلاین",12,0xffb7c8dc,false),params(-1,-2,0,5,0,12));
         LinearLayout card=panel(); card.addView(text("مدیریت دیکشنری",16,Color.WHITE,true));
@@ -84,7 +84,7 @@ public class DictionaryActivity extends Activity {
     private String mb(long n){return String.format(Locale.US,"%.1f",n/1048576.0);}
     private int dp(float v){return (int)(v*getResources().getDisplayMetrics().density+0.5f);}
     private LinearLayout.LayoutParams params(int w,int h,int l,int t,int r,int b){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(w,h);p.setMargins(dp(l),dp(t),dp(r),dp(b));return p;}
-    private LinearLayout panel(){LinearLayout v=new LinearLayout(this);v.setPadding(dp(13),dp(12),dp(13),dp(12));v.setOrientation(1);v.setBackground(round(PANEL,15));return v;}
+    private LinearLayout panel(){LinearLayout v=new LinearLayout(this);v.setPadding(dp(13),dp(12),dp(13),dp(12));v.setOrientation(LinearLayout.VERTICAL);v.setBackground(round(PANEL,15));return v;}
     private GradientDrawable round(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(dp(r));return d;}
     private TextView text(String s,int z,int c,boolean b){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);if(b)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
     private Button button(String s,int bg,int fg){Button b=new Button(this);b.setText(s);b.setTextSize(13);b.setTextColor(fg);b.setAllCaps(false);b.setBackground(round(bg,12));return b;}
