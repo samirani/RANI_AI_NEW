@@ -771,7 +771,11 @@ public class MainActivity extends Activity {
                                 Uri.parse("package:" + getPackageName()));
                         startActivity(settings);
                     })
-                    .setNegativeButton("فعلاً نه", null);
+                    .setNegativeButton("فعلاً نه", (dialog, which) -> {
+                        if (Manifest.permission.CALL_PHONE.equals(permission)) {
+                            addMessage(DeviceActions.cancelPendingCall(), false);
+                        }
+                    });
             if (Manifest.permission.CALL_PHONE.equals(permission)) {
                 settingsDialog.setNeutralButton("شماره‌گیر دستی", (dialog, which) ->
                         addMessage(DeviceActions.openPendingCallInDialer(this), false));
@@ -786,8 +790,13 @@ public class MainActivity extends Activity {
                     prefs.edit().putBoolean("requested_permission_" + permission, true).apply();
                     requestPermissions(new String[]{permission}, REQUEST_PERMISSIONS);
                 })
-                .setNegativeButton("فعلاً نه", (dialog, which) ->
-                        addMessage("درخواست این دسترسی لغو شد؛ بدون اجازه، رانی این فرمان را اجرا نمی‌کند.", false));
+                .setNegativeButton("فعلاً نه", (dialog, which) -> {
+                    if (Manifest.permission.CALL_PHONE.equals(permission)) {
+                        addMessage(DeviceActions.cancelPendingCall(), false);
+                    } else {
+                        addMessage("درخواست این دسترسی لغو شد؛ بدون اجازه، رانی این فرمان را اجرا نمی‌کند.", false);
+                    }
+                });
         if (Manifest.permission.CALL_PHONE.equals(permission)) {
             requestDialog.setNeutralButton("شماره‌گیر دستی", (dialog, which) ->
                     addMessage(DeviceActions.openPendingCallInDialer(this), false));
