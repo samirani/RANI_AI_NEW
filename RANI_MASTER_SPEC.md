@@ -498,7 +498,7 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 ### 14.10 Updated repository audit and source-remediation status (2026-12-28; no build)
 
-**Audit baseline:** source snapshot `8fcd7de5f0e703e650a903d09a02f9564f2988c9`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
+**Audit baseline:** source snapshot `d2897ae3aa6cb4c76540aba65c1c63852ca1148c`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
 
 **Historical recovery and release-size accounting**
 - Compared with historical commit `0c7f50c5ec0c5137621099ce5e26a394dd66b673`, the current tree has 60 total paths and 44 file blobs; the historical tree had 93 total paths and 67 file blobs. The comparison finds 31 removed file blobs and 8 added file blobs. Every removed file blob is Vosk-specific. No other deleted source/configuration/documentation file was identified in this selected baseline comparison.
