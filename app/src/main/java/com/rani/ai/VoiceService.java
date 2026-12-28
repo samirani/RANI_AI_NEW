@@ -85,6 +85,8 @@ public class VoiceService extends Service {
             if (serviceRunning) {
                 new Thread(() -> {
                     boolean ready = speechManager != null && speechManager.loadSpeakerModel(getApplicationContext());
+                    getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                            .putBoolean("speaker_engine_loaded", ready).apply();
                     mainHandler.post(() -> updateNotification(ready
                             ? "مدل اختیاری تشخیص گوینده بارگذاری شد"
                             : "مدل تشخیص گوینده بارگذاری نشد؛ ASR همچنان فعال است"));
@@ -104,7 +106,11 @@ public class VoiceService extends Service {
         startForeground(NOTIFICATION_ID, createNotification(enrollmentAction
                 ? "درخواست ثبت مستقیم صدای صاحب رانی..." : "در حال آماده‌سازی رانی آفلاین..."));
         acquireWakeLock();
-        getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", true).apply();
+        getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                .putBoolean("assistant_enabled", true)
+                .putBoolean("speech_engine_loaded", false)
+                .putBoolean("speaker_engine_loaded", false)
+                .apply();
         if (!serviceRunning) {
             serviceRunning = true;
             new Thread(() -> {
@@ -119,6 +125,10 @@ public class VoiceService extends Service {
                         return;
                     }
                     modelsLoaded = true;
+                    getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                            .putBoolean("speech_engine_loaded", true)
+                            .putBoolean("speaker_engine_loaded", speechManager.isSpeakerReady())
+                            .apply();
                     audioRecorder = new AudioRecorder();
                     if (!startRecorder()) {
                         updateNotification("میکروفون فعال نشد؛ مجوز را بررسی کن");
@@ -610,7 +620,11 @@ public class VoiceService extends Service {
         pendingSpeakerEnrollment = false;
         speakerEnrollmentMode = false;
         SpeakerVerifier.cancelEnrollment(this);
-        getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", false).apply();
+        getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                .putBoolean("assistant_enabled", false)
+                .putBoolean("speech_engine_loaded", false)
+                .putBoolean("speaker_engine_loaded", false)
+                .apply();
         mainHandler.removeCallbacksAndMessages(null);
         pendingTurn.setLength(0);
         pendingTurnSnapshot = "";
