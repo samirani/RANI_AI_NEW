@@ -47,7 +47,7 @@ public class VoiceService extends Service {
     private volatile boolean startupFailed = false;
     private volatile CountDownLatch firstAudioFrameLatch;
     private static final java.util.regex.Pattern END_TURN_SUFFIX = java.util.regex.Pattern.compile(
-            "(?iu)(?:^|[\\\\s\\\\u200c])(?:(?:تموم|تمام)[\\\\s\\\\u200c،؛,.:!?؟-]+شد|تمومش[\\\\s\\\\u200c،؛,.:!?؟-]+کن|پایان[\\\\s\\\\u200c،؛,.:!?؟-]+صحبت)[\\\\s\\\\u200c\\\\p{Punct}،؛؟!,.]*$");
+            "(?iu)(?:^|[\\s\\u200c])(?:(?:تموم|تمام)[\\s\\u200c،؛,.:!?؟-]+شد|تمومش[\\s\\u200c،؛,.:!?؟-]+کن|پایان[\\s\\u200c،؛,.:!?؟-]+صحبت)[\\s\\u200c\\p{Punct}،؛؟!,.]*$");
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
