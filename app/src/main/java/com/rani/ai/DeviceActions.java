@@ -221,10 +221,45 @@ public final class DeviceActions {
         java.util.regex.Matcher matcher = java.util.regex.Pattern
                 .compile("(?<![0-9])\\+?[0-9][0-9\\s().-]{4,}[0-9]")
                 .matcher(toEnglishDigits(command));
-        if (!matcher.find()) return null;
-        String number = normalizePhoneNumber(matcher.group());
-        if (number == null || number.replaceAll("[^0-9]", "").length() < 7) return null;
-        return number;
+        if (matcher.find()) {
+            String number = normalizePhoneNumber(matcher.group());
+            if (number != null && number.replaceAll("[^0-9]", "").length() >= 7) return number;
+        }
+
+        StringBuilder spokenDigits = new StringBuilder();
+        String[] tokens = toEnglishDigits(command).split("\\s+");
+        for (String token : tokens) {
+            String digit = spokenDigit(token);
+            if (digit != null) {
+                spokenDigits.append(digit);
+            } else if (!isCallFiller(token)) {
+                return null;
+            }
+        }
+        return spokenDigits.length() >= 7 ? spokenDigits.toString() : null;
+    }
+
+    private static String spokenDigit(String token) {
+        switch (token) {
+            case "صفر": case "zero": return "0";
+            case "یک": case "يه": case "one": return "1";
+            case "دو": case "two": return "2";
+            case "سه": case "three": return "3";
+            case "چهار": case "four": return "4";
+            case "پنج": case "five": return "5";
+            case "شش": case "six": return "6";
+            case "هفت": case "seven": return "7";
+            case "هشت": case "eight": return "8";
+            case "نه": case "nine": return "9";
+            default: return null;
+        }
+    }
+
+    private static boolean isCallFiller(String token) {
+        return token.equals("به") || token.equals("با") || token.equals("برای")
+                || token.equals("زنگ") || token.equals("بزن") || token.equals("تماس")
+                || token.equals("بگیر") || token.equals("شماره") || token.equals("تلفن")
+                || token.equals("موبایل") || token.equals("شماره‌گیری") || token.equals("شماره");
     }
 
     private static String normalizePhoneNumber(String value) {
