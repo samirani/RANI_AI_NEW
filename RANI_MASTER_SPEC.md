@@ -1295,6 +1295,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ## 14.44 — Stage 7 Persian speaker-verification review (2026-12-28 19:02:05 +03:30)
 
 - Reviewed the Persian ECAPA research lead, multilingual TidyVoice/WeSpeaker candidate, its Persian trial-data limits, ONNX export route and Android runtime gap. No candidate currently passes all required gates: public exact weights, compatible redistribution license, reproducible Persian-only evaluation with EER/FAR/FRR, reproducible Android preprocessing/runtime and POCO F3 resource measurements.
-- TidyVoice remains a research candidate only; it is not selected, bundled or enabled. CAM++ zh/en remains rejected for the Persian criterion.
+- TidyVoice remains a research candidate only; it is not selected, bundled or enabled. CAM++ zh/en remains rejected for the Persian criterion. The acceptance criterion is standard, broadly understandable Persian; a Shirazi-specific accent is not required.
 - Removed the dormant 192-dimensional legacy verifier and stale speaker installer path so the application cannot accidentally treat that incompatible code as a working feature. No enrollment UI or speaker model is active. The user's optional voice-signature requirement remains recorded and is **not withdrawn**; implementation stays unavailable until a Persian-suitable model passes validation.
 - No model was downloaded or bundled. No build, test, APK, installation or device test was run.
+
+
+### Documentation clarification (2026-12-28 19:04:07 +03:30)
+- Aligned current README and speech migration notes with the user's clarified language criterion: standard/broad Persian and colloquial Persian are required; a Shirazi-specific accent is not an acceptance requirement. Commits: README `42bf2f92608e4648acfa5c71abdb800b4e9ce2a5`; speech migration `41f28f38b6b9844447c8541965a774e8f8032bbe`.
