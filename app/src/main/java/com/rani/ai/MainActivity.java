@@ -25,11 +25,13 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.List;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -393,6 +395,48 @@ public class MainActivity extends Activity {
             }
         });
         phoneSection.addView(overlayButton, params(-1, dp(42), 0, 4, 0, 7));
+        voiceSection.addView(text("صدای پاسخ رانی", 16, Color.WHITE, true), params(-1, -2, 0, 5, 0, 4));
+        TextView ttsVolumeLabel = text("", 13, Color.rgb(190, 205, 224), false);
+        int initialTtsVolume = Math.max(10, Math.min(100, Math.round(prefs.getFloat("tts_volume", 1.0f) * 100f)));
+        ttsVolumeLabel.setText("بلندی صدای رانی: " + initialTtsVolume + "%");
+        voiceSection.addView(ttsVolumeLabel, params(-1, -2, 0, 2, 0, 2));
+        SeekBar ttsVolumeBar = new SeekBar(this);
+        ttsVolumeBar.setMax(100);
+        ttsVolumeBar.setProgress(initialTtsVolume);
+        ttsVolumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                int safeProgress = Math.max(10, progress);
+                prefs.edit().putFloat("tts_volume", safeProgress / 100f).apply();
+                ttsVolumeLabel.setText("بلندی صدای رانی: " + safeProgress + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        voiceSection.addView(ttsVolumeBar, params(-1, dp(42), 0, 0, 0, 2));
+        TextView volumeNote = text("برای صدای بلندتر، ولوم رسانه گوشی را هم بالا ببر؛ رانی از حداکثر مجاز موتور TTS فراتر نمی‌رود.", 12, Color.rgb(170, 190, 210), false);
+        voiceSection.addView(volumeNote, params(-1, -2, 0, 0, 0, 6));
+        Button chooseTtsVoiceButton = actionButton("وضعیت و انتخاب صدای فارسی (ترجیح: مردانه)", Color.rgb(38, 125, 95), Color.WHITE);
+        chooseTtsVoiceButton.setOnClickListener(v -> {
+            List<String> voiceNames = speaker == null ? java.util.Collections.emptyList() : speaker.getAvailablePersianVoiceNames();
+            if (voiceNames.isEmpty()) {
+                new AlertDialog.Builder(this).setTitle("صدای فارسی رانی")
+                        .setMessage(speaker == null ? "موتور تبدیل متن به گفتار آماده نیست." : speaker.getVoiceStatus())
+                        .setPositiveButton("باشه", null).show();
+                return;
+            }
+            String[] options = voiceNames.toArray(new String[0]);
+            new AlertDialog.Builder(this).setTitle("انتخاب صدای فارسی رانی")
+                    .setMessage(speaker.getVoiceStatus())
+                    .setItems(options, (dialog, which) -> {
+                        if (speaker.setVoiceByName(options[which])) {
+                            addMessage("صدای فارسی رانی انتخاب شد: " + options[which], false);
+                        } else {
+                            addMessage("انتخاب این صدا ناموفق بود؛ موتور TTS را بررسی کن.", false);
+                        }
+                    }).setNegativeButton("بستن", null).show();
+        });
+        voiceSection.addView(chooseTtsVoiceButton, params(-1, dp(42), 0, 2, 0, 8));
         enrollVoiceButton = actionButton(
                 SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده",
                 Color.rgb(38, 125, 95), Color.WHITE);
