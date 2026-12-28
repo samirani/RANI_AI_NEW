@@ -900,3 +900,11 @@ The earlier user-approved requirement in §14.6 still requires a dedicated voice
 - Keep speaker recognition disabled by default and explicitly consent-gated. Three guided phrases, retry, cancel, re-enrollment and delete are required. Store only encrypted embedding vectors; never store or upload raw enrollment audio.
 - Treat CAM++ as experimental for Persian/Shirazi: the model is described as Chinese/English. A match is a soft similarity hint only, never identity proof or authorization. Missing profile/model, low confidence, mismatch or model failure must never block normal ASR, chat, wake-word handling or commands.
 - Keep all speaker processing optional and separate from the core Nava Nano ASR path. No build/test/device test until the existing no-build hold is separately lifted.
+
+
+### Stage 7 safety review — legacy speaker gate must not be restored (2026-12-28)
+- Inspected the archived `VoiceEnrollmentActivity.java`, `SpeakerVerifier.java`, and the corresponding historical `VoiceService.java` integration.
+- The archived screen contains a runtime model-download button and references manager APIs that no longer exist in the current `HybridSpeechManager.kt`; it cannot be copied back as-is.
+- More importantly, the archived service rejects commands when optional speaker recognition is enabled but the profile/model/vector is missing or the similarity score is low. This contradicts the current approved requirement that speaker matching must never gate normal ASR, chat, wake-word handling or commands.
+- Do not restore the old gate. The safe port must separate enrollment capture from the normal command path and treat speaker results as optional metadata only. Enrollment must use a verified bundled model and fail open for ordinary assistant operation.
+- No source code was changed in this review because restoring the legacy implementation would reintroduce a known safety/requirements defect. Stage 7 remains in progress; this finding is recorded before implementation.
