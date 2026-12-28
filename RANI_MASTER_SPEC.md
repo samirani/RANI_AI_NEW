@@ -1337,3 +1337,13 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Corrected `RaniTTS.java`: readiness now requires a selectable Persian voice whose metadata says no network connection is required, and `setVoice()` must succeed. If either condition fails, speech is marked unavailable, the text reply remains in chat, and the callback still allows the conversation loop to recover.
 - The user previously reported installing/configuring AvaCore; that installation does not by itself prove that an offline Persian voice is exposed to Android TTS. Actual device detection remains required.
 - No compile, lint, test, build, Actions, APK, installation, or POCO F3 device test. No-build hold remains active.
+
+
+## 14.38 — Remove the online AI brain completely (2026-12-28)
+
+- User explicitly directed that the online AI brain be removed entirely. This supersedes all earlier hybrid/online architecture notes as current product requirements; older entries remain historical audit records only.
+- Removed online settings UI, API-key input and persistence controls, model selector, history-sharing checkbox, connection test, online enable/disable switch, key-clear control, online toggle helper, and related localization strings from `MainActivity.java`.
+- Removed the `OpenRouterClient` request/fallback branch and online-specific error handling from `OfflineBrain.java`. General questions now route only through deterministic local responses/knowledge and the bundled local language engine.
+- Removed runtime `INTERNET` and `ACCESS_NETWORK_STATE` permissions from `AndroidManifest.xml`; removed `OpenRouterClient.java` from the source tree. Runtime app networking is not permitted by the manifest.
+- Updated README to document the offline-only architecture. Earlier Hooshi/API notes remain historical and are superseded by this decision.
+- No build, tests, APK, installation, or device test. The existing no-build hold remains active.

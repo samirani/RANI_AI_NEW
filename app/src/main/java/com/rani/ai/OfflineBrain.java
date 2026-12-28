@@ -13,8 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Router for deterministic local answers, safe phone actions, optional online AI,
- * and the on-device LiteRT language model. Network access is isolated in OpenRouterClient.
+ * Router for deterministic local answers, safe phone actions, and the on-device LiteRT language model.
  */
 public final class OfflineBrain {
     private OfflineBrain() {}
@@ -79,10 +78,7 @@ public final class OfflineBrain {
         }
         if (has(command, "جواب معما", "جواب چیستان")) return "جواب: چاله! هرچی ازش خاک برداری بزرگ‌تر می‌شه.";
         if (has(command, "اینترنت داری", "آنلاینی", "به اینترنت وصلی")) {
-            if (OpenRouterClient.isEnabled(context) && OpenRouterClient.hasApiKey(context)) {
-                return "مغز آنلاین در تنظیمات روشن است و برای پاسخ‌های آنلاین به اینترنت نیاز دارد؛ وضعیت واقعی اتصال را با دکمه «آزمایش اتصال هوشی» بررسی کن.";
-            }
-            return "مغز آنلاین در تنظیمات خاموش است؛ فعلاً پاسخ‌گویی عمومی با موتورهای روی گوشی انجام می‌شود.";
+            return "نه کاکو؛ رانی برای حفظ حالت آفلاین به سرویس هوش آنلاین وصل نمی‌شود. قابلیت‌های محلی و فرمان‌های پشتیبانی‌شده روی خود گوشی اجرا می‌شوند.";
         }
         if (has(command, "فارسی", "زبانت")) {
             return "زبان اصلی من فارسیه و تلاش می‌کنم محاوره‌ای و روشن جواب بدم.";
@@ -90,11 +86,6 @@ public final class OfflineBrain {
 
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
-
-        // Prefer the optional online brain for open-ended questions. If it is disabled,
-        // unavailable, or fails, continue to the existing on-device Qwen engine.
-        String onlineAnswer = OpenRouterClient.respond(context, raw);
-        if (onlineAnswer != null && !onlineAnswer.trim().isEmpty()) return onlineAnswer.trim();
 
         String aiDecision = LocalLanguageEngine.respond(context, raw);
         if (aiDecision != null && !aiDecision.isEmpty()) {
@@ -105,21 +96,6 @@ public final class OfflineBrain {
         if (!BundledModelInstaller.isQwenReady(context)) {
             String bundledModelError = BundledModelInstaller.getLastErrorMessage();
             if (bundledModelError != null && !bundledModelError.trim().isEmpty()) return bundledModelError;
-            if (OpenRouterClient.isEnabled(context) && !OpenRouterClient.hasApiKey(context)) {
-                return "مغز آنلاین روشن است، اما کلید API ذخیره نشده. کلید را فقط در تنظیمات امن برنامه وارد کن. فایل مدل آفلاین Qwen3 داخل بسته برنامه آماده یا معتبر نیست.";
-            }
-            String error = OpenRouterClient.getLastError();
-            if (OpenRouterClient.isEnabled(context) && error != null && error.contains("401")) {
-                return "اتصال هوشی با خطای 401 رد شد؛ اعتبار یا دسترسی کلید API مشکل دارد. کلید را اینجا نفرست. فایل مدل آفلاین Qwen3 داخل بسته برنامه آماده یا معتبر نیست.";
-            }
-            if (OpenRouterClient.isEnabled(context) && error != null && !error.trim().isEmpty()) {
-                String publicStatus = error.contains("403") ? "HTTP 403" :
-                        error.contains("429") ? "HTTP 429" :
-                        error.contains("402") ? "HTTP 402" :
-                        error.startsWith("خطای HTTP 5") ? "خطای سرویس" : "خطای اتصال";
-                return "هوش آنلاین پاسخ نداد (" + publicStatus +
-                        "). جزئیات فنی را بدون نمایش کلید API در گزارش عیب‌یابی بررسی کن. فایل مدل آفلاین Qwen3 داخل بسته برنامه آماده یا معتبر نیست.";
-            }
             return "مدل آفلاین Qwen3 آماده نیست یا اعتبارسنجی آن ناموفق بوده است؛ برنامه را دوباره نصب کن و گزارش عیب‌یابی را بررسی کن. فرمان‌های اصلی گوشی و محاسبات مستقل از این موتور هستند.";
         }
         String localInitializationError = LocalLanguageEngine.getLastInitializationError();

@@ -66,9 +66,7 @@ public class MainActivity extends Activity {
             }
         }
     };
-    private Button voiceButton, speechButton, onlineToggleButton;
-    private EditText onlineApiKeyInput, onlineModelInput;
-    private CheckBox onlineHistoryCheckBox;
+    private Button voiceButton, speechButton;
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
@@ -114,7 +112,7 @@ public class MainActivity extends Activity {
         names.setPadding(dp(12), 0, 0, 0);
         TextView title = text("RANI AI", 21, Color.WHITE, true);
         names.addView(title);
-        TextView sub = text(isEnglishUi() ? "Bilingual assistant • Offline + Online" : "دستیار فارسی و انگلیسی • آفلاین + آنلاین", 12, Color.rgb(155, 180, 205), false);
+        TextView sub = text(isEnglishUi() ? "Bilingual assistant • Offline" : "دستیار فارسی و انگلیسی • کاملاً آفلاین", 12, Color.rgb(155, 180, 205), false);
         names.addView(sub);
         header.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
 
@@ -206,8 +204,6 @@ public class MainActivity extends Activity {
 
         LinearLayout offlineSection = new LinearLayout(this);
         offlineSection.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout onlineSection = new LinearLayout(this);
-        onlineSection.setOrientation(LinearLayout.VERTICAL);
         LinearLayout voiceSection = new LinearLayout(this);
         voiceSection.setOrientation(LinearLayout.VERTICAL);
         LinearLayout phoneSection = new LinearLayout(this);
@@ -222,116 +218,6 @@ public class MainActivity extends Activity {
                 13, Color.rgb(190, 205, 224), false);
         bundledModelsNote.setPadding(0, dp(7), 0, dp(10));
         offlineSection.addView(bundledModelsNote);
-
-        onlineSection.addView(text("مغز هوشمند آنلاین (اختیاری)", 16, Color.WHITE, true),
-                params(-1, -2, 0, 10, 0, 2));
-        TextView onlineNote = text("در صورت فعال بودن اینترنت و سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. کلید در حافظه خصوصی و با Android Keystore رمزگذاری می‌شود، اما چون درخواست مستقیم از گوشی می‌رود، این روش امنیت بک‌اند سروری را ندارد؛ برای استفاده شخصی است. کلید را منتشر نکن و سقف هزینه و محدودیت IP را در کنسول هوشی تنظیم کن.", 12, Color.rgb(190, 205, 224), false);
-        onlineNote.setPadding(0, dp(5), 0, dp(7));
-        onlineSection.addView(onlineNote);
-        onlineHistoryCheckBox = new CheckBox(this);
-        onlineHistoryCheckBox.setText(uiText("ارسال تاریخچه اخیر مکالمه به هوش آنلاین (اختیاری)"));
-        onlineHistoryCheckBox.setTextColor(Color.WHITE);
-        onlineHistoryCheckBox.setTextSize(13);
-        onlineHistoryCheckBox.setChecked(prefs.getBoolean("online_history_enabled", false));
-        onlineHistoryCheckBox.setOnCheckedChangeListener((button, checked) -> {
-            prefs.edit().putBoolean("online_history_enabled", checked).apply();
-            addMessage(checked
-                    ? "با فعال‌کردن این گزینه، حداکثر ۱۲ پیام اخیر مکالمه همراه درخواست به سرویس آنلاین فرستاده می‌شود."
-                    : "ارسال تاریخچه به سرویس آنلاین خاموش شد؛ فقط پیام فعلی ارسال می‌شود.", false);
-        });
-        onlineSection.addView(onlineHistoryCheckBox, params(-1, -2, 0, 0, 0, 6));
-        onlineApiKeyInput = new EditText(this);
-        onlineApiKeyInput.setSingleLine(true);
-        onlineApiKeyInput.setTextSize(13);
-        onlineApiKeyInput.setTextColor(Color.WHITE);
-        onlineApiKeyInput.setHintTextColor(Color.rgb(135, 150, 175));
-        onlineApiKeyInput.setHint(OpenRouterClient.hasApiKey(this)
-                ? "کلید قبلاً ذخیره شده؛ برای جایگزینی کلید جدید وارد کن"
-                : "کلید API هوشی (hk-) را اینجا وارد کن");
-        onlineApiKeyInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        onlineApiKeyInput.setPadding(dp(12), dp(9), dp(12), dp(9));
-        onlineApiKeyInput.setBackground(round(Color.rgb(37, 49, 72), 12));
-        onlineSection.addView(onlineApiKeyInput, params(-1, dp(46), 0, 3, 0, 7));
-
-        onlineModelInput = new EditText(this);
-        onlineModelInput.setSingleLine(true);
-        onlineModelInput.setTextSize(13);
-        onlineModelInput.setTextColor(Color.WHITE);
-        onlineModelInput.setHintTextColor(Color.rgb(135, 150, 175));
-        onlineModelInput.setHint("شناسه مدل هوشی؛ پیش‌فرض gemini/gemini-3.6-flash");
-        onlineModelInput.setText(OpenRouterClient.getModel(this));
-        onlineModelInput.setPadding(dp(12), dp(9), dp(12), dp(9));
-        onlineModelInput.setBackground(round(Color.rgb(37, 49, 72), 12));
-        onlineSection.addView(onlineModelInput, params(-1, dp(44), 0, 2, 0, 7));
-
-        Button saveOnlineButton = actionButton("ذخیره تنظیمات مغز آنلاین", Color.rgb(38, 125, 95), Color.WHITE);
-        saveOnlineButton.setOnClickListener(v -> {
-            String newKey = onlineApiKeyInput.getText().toString().trim();
-            if (!newKey.isEmpty() && !newKey.startsWith("hk-")) {
-                addMessage("کلید هوشی باید با «hk-» شروع شود. کلید را فقط از پنل رسمی هوشی بگیر و اینجا وارد کن.", false);
-                return;
-            }
-            boolean keySaved = newKey.isEmpty() || OpenRouterClient.saveApiKey(this, newKey);
-            OpenRouterClient.setModel(this, onlineModelInput.getText().toString());
-            if (!keySaved) {
-                addMessage("ذخیره امن کلید ناموفق بود؛ کلید ذخیره نشد. دوباره تلاش کن.", false);
-            } else if (!OpenRouterClient.hasApiKey(this)) {
-                addMessage("شناسه مدل ذخیره شد؛ برای فعال‌کردن مغز آنلاین ابتدا کلید API را وارد کن.", false);
-            } else {
-                onlineApiKeyInput.setText("");
-                onlineApiKeyInput.setHint("کلید ذخیره شده؛ برای جایگزینی، کلید جدید وارد کن");
-                addMessage("تنظیمات مغز آنلاین ذخیره شد. کلید به‌صورت رمزگذاری‌شده روی گوشی نگهداری می‌شود.", false);
-            }
-            updateOnlineToggleLabel();
-        });
-        onlineSection.addView(saveOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
-
-        Button testOnlineButton = actionButton("آزمایش اتصال هوشی", Color.rgb(38, 166, 154), Color.WHITE);
-        testOnlineButton.setOnClickListener(v -> {
-            if (!OpenRouterClient.hasApiKey(this)) {
-                addMessage("اول کلید API هوشی را وارد و ذخیره کن.", false);
-                return;
-            }
-            testOnlineButton.setEnabled(false);
-            testOnlineButton.setText("در حال آزمایش اتصال...");
-            new Thread(() -> {
-                String result = OpenRouterClient.testConnection(this);
-                String error = OpenRouterClient.getLastError();
-                runOnUiThread(() -> {
-                    testOnlineButton.setEnabled(true);
-                    testOnlineButton.setText("آزمایش دوباره اتصال هوشی");
-                    addMessage(result != null
-                            ? "اتصال هوشی موفق بود. پاسخ آزمایشی: " + result
-                            : "اتصال هوشی ناموفق بود: " + (error == null ? "علت مشخص نشد" : error), false);
-                });
-            }, "RaniHooshiConnectionTest").start();
-        });
-        onlineSection.addView(testOnlineButton, params(-1, dp(42), 0, 2, 0, 7));
-
-        onlineToggleButton = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
-        onlineToggleButton.setOnClickListener(v -> {
-            if (!OpenRouterClient.hasApiKey(this)) {
-                addMessage("اول کلید API را وارد و ذخیره کن؛ بدون کلید مغز آنلاین فعال نمی‌شود.", false);
-                return;
-            }
-            OpenRouterClient.setEnabled(this, !OpenRouterClient.isEnabled(this));
-            updateOnlineToggleLabel();
-            addMessage(OpenRouterClient.isEnabled(this)
-                    ? "مغز آنلاین روشن شد؛ در صورت قطع یا خطای سرویس، رانی به حالت آفلاین برمی‌گردد."
-                    : "مغز آنلاین خاموش شد؛ پاسخ‌گویی با موتور آفلاین ادامه دارد.", false);
-        });
-        onlineSection.addView(onlineToggleButton, params(-1, dp(42), 0, 2, 0, 7));
-        Button clearOnlineKeyButton = actionButton("پاک کردن کلید آنلاین از گوشی", Color.rgb(145, 65, 65), Color.WHITE);
-        clearOnlineKeyButton.setOnClickListener(v -> {
-            OpenRouterClient.clearApiKey(this);
-            OpenRouterClient.setEnabled(this, false);
-            onlineApiKeyInput.setText("");
-            onlineApiKeyInput.setHint("کلید API از گوشی پاک شد؛ برای استفاده دوباره وارد کن");
-            updateOnlineToggleLabel();
-            addMessage("کلید آنلاین و داده رمزگذاری‌شده‌اش از حافظه برنامه پاک شد.", false);
-        });
-        onlineSection.addView(clearOnlineKeyButton, params(-1, dp(40), 0, 2, 0, 7));
-        updateOnlineToggleLabel();
 
         TextView backgroundNote = text("برای شنیدن با صفحه خاموش، اجازه فعالیت بدون محدودیت باتری را فعال کن. در گوشی‌های شیائومی، شروع خودکار (Autostart) و محدودیت باتری رانی را هم در تنظیمات برنامه بررسی کن.", 12, Color.rgb(170, 190, 210), false);
         backgroundNote.setPadding(0, 0, 0, dp(8));
@@ -434,7 +320,6 @@ public class MainActivity extends Activity {
         addSettingsCategory(settings, "🌐  زبان برنامه / App language", "انتخاب زبان رابط کاربری", languageSection, false);
 
         addSettingsCategory(settings, "🧠  تنظیمات آفلاین", "مدل گفتار و مغز محلی؛ بدون نیاز به کلید آنلاین", offlineSection, true);
-        addSettingsCategory(settings, "🌐  تنظیمات آنلاین", "کلید هوشی، مدل، آزمایش اتصال و روشن/خاموش کردن مغز آنلاین", onlineSection, false);
         addSettingsCategory(settings, "🎙  امضای صدا", "ثبت، بررسی و پاک‌کردن صدای صاحب رانی", voiceSection, false);
         addSettingsCategory(settings, "📱  دسترسی‌ها و کنترل گوشی", "مجوزها و قابلیت‌های اتصال به امکانات اندروید", phoneSection, false);
         addOfflineButton(settings, "راهنمای قابلیت‌ها", "راهنما");
@@ -464,13 +349,6 @@ public class MainActivity extends Activity {
         });
         detail.setOnClickListener(v -> heading.performClick());
         parent.addView(card, params(-1, -2, 0, 0, 0, 8));
-    }
-
-    private void updateOnlineToggleLabel() {
-        if (onlineToggleButton == null) return;
-        boolean enabled = OpenRouterClient.isEnabled(this);
-        onlineToggleButton.setText(enabled ? (isEnglishUi() ? "Online AI is ON • Turn off" : "مغز آنلاین روشن است • خاموش کردن") : (isEnglishUi() ? "Online AI is OFF • Turn on" : "مغز آنلاین خاموش است • روشن کردن"));
-        onlineToggleButton.setBackground(round(enabled ? Color.rgb(25, 155, 92) : Color.rgb(145, 65, 65), 14));
     }
 
     private void addOfflineButton(LinearLayout parent, String title, String command) {
@@ -601,8 +479,6 @@ public class MainActivity extends Activity {
         switch (value) {
             case "🧠  تنظیمات آفلاین": return "🧠 Offline settings";
             case "مدل گفتار و مغز محلی؛ بدون نیاز به کلید آنلاین": return "Local speech and AI models; no online key required";
-            case "🌐  تنظیمات آنلاین": return "🌐 Online settings";
-            case "کلید هوشی، مدل، آزمایش اتصال و روشن/خاموش کردن مغز آنلاین": return "API key, model, connection test and online AI switch";
             case "🎙  امضای صدا": return "🎙 Voice identity";
             case "ثبت، بررسی و پاک‌کردن صدای صاحب رانی": return "Enroll, verify and clear the owner's voice";
             case "📱  دسترسی‌ها و کنترل گوشی": return "📱 Phone access and controls";
@@ -612,20 +488,15 @@ public class MainActivity extends Activity {
             case "ساعت": return "Clock";
             case "تست محاسبه": return "Calculation test";
             case "بستن": return "Close";
-            case "ارسال تاریخچه اخیر مکالمه به هوش آنلاین (اختیاری)": return "Send recent chat history to online AI (optional)";
             case "موتور آفلاین رانی": return "RANI offline engine";
             case "مدل گفتار فارسی و مغز هوشمند آفلاین همراه برنامه نصب می‌شوند و برای آماده‌سازی اولیه به دانلود جداگانه نیاز ندارند.": return "Persian speech and offline AI models are included in the app; no separate first-run download is needed.";
             case "تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.": return "Persian speech recognition and core commands run on-device. No internet or API key is needed.";
             case "مغز هوشمند آنلاین (اختیاری)": return "Online AI (optional)";
-            case "در صورت فعال بودن اینترنت و سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. کلید در حافظه خصوصی و با Android Keystore رمزگذاری می‌شود، اما چون درخواست مستقیم از گوشی می‌رود، این روش امنیت بک‌اند سروری را ندارد؛ برای استفاده شخصی است. کلید را منتشر نکن و سقف هزینه و محدودیت IP را در کنسول هوشی تنظیم کن.": return "When internet and the service are available, general questions are answered online. The key is encrypted with Android Keystore, but direct mobile API access is less secure than a server backend. Keep the key private and set spending and IP limits in Hooshi.";
-            case "ذخیره تنظیمات مغز آنلاین": return "Save online AI settings";
-            case "آزمایش اتصال هوشی": return "Test AI connection";
             case "مدیریت دسترسی‌های گوشی": return "Manage phone permissions";
             case "🌐  زبان برنامه / App language": return "🌐 App language";
             case "فعال‌سازی فعالیت پس‌زمینه": return "Enable background operation";
             case "فعال‌سازی کنترل صفحه و دکمه‌ها": return "Enable screen and button control";
             case "مدیریت همه مجوزها و لغو دسترسی‌ها": return "Manage and revoke permissions";
-            case "پاک کردن کلید آنلاین از گوشی": return "Remove online API key";
             case "فعال‌سازی دسترسی اعلان‌ها": return "Enable notification access";
             default: return value;
         }

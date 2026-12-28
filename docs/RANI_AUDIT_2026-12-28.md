@@ -598,3 +598,12 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Failure remains graceful: assistant text stays visible and the callback resumes the listening loop; the app no longer treats a network-only/default voice as confirmed offline speech.
 - Changed file: `app/src/main/java/com/rani/ai/RaniTTS.java`, plus this log and `RANI_MASTER_SPEC.md`.
 - No build or runtime validation; no-build hold unchanged.
+
+
+## 12. Offline-only decision and removal (2026-12-28)
+
+- User instructed: remove the online AI brain completely. This is now the active architecture and supersedes older hybrid/Hooshi notes in this historical audit.
+- Removed online settings, API-key/model fields, online history opt-in, connection test, toggle, key-clear control, online fallback and online-specific errors. Removed `OpenRouterClient.java` and runtime INTERNET/network-state permissions.
+- The RANI app runtime is offline-only. Build-time model staging/licence retrieval in Gradle is a build pipeline and is not an app runtime online brain; runtime app networking is not permitted by the manifest.
+- General questions use local deterministic knowledge and the bundled local language model. A small local model's capability limits must be stated honestly; internet-dependent current facts are unavailable.
+- No build or device test; the no-build hold remains active.

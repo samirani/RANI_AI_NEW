@@ -15,7 +15,6 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 - Android permissions are requested when the relevant feature is used. Accessibility and other special permissions require the user's own approval in Android settings.
 - Voice calls resolve a spoken phone number or contact, ask for a second spoken confirmation, and request READ_CONTACTS/CALL_PHONE only when needed. If direct-call permission is declined, RANI offers the system dialer; it never places a call on the first utterance.
 - The optional CAM++ speaker-identity/enrollment feature has been removed from the current product baseline because the selected checkpoint has no validated Persian speaker-verification accuracy and is not required for core ASR or commands.
-- A diagnostics screen reports model, network, provider and permission state without exposing API keys.
 
 ## Current speech and language architecture
 
@@ -24,7 +23,6 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 | Persian ASR | Sherpa-ONNX + Nava Nano v1 Q8 streaming Zipformer2 | Pinned Apache-2.0 model assets staged at build time and bundled in the APK; extracted and SHA-verified locally |
 | Speaker identity | Removed from the current baseline | No CAM++ model or speaker-enrollment UI |
 | Local language model | Qwen3-0.6B LiteRT-LM | Pinned Apache-2.0 model asset staged at build time and bundled in the APK; extracted and SHA-verified locally |
-| Online language model | Hooshi chat-completions API, default model `gemini/gemini-3.6-flash` | Requires internet and a valid `hk-` API key |
 | TTS | Android system TextToSpeech through `RaniTTS` | Uses the system-default engine; AvaCore can provide offline Persian output when selected as default and its offline Persian voice is available |
 
 **Vosk is intentionally removed and must not be restored.** The current repository has no active Vosk dependency, manager, model assets, or extraction workflow. Historical Vosk files are excluded from recovery by the user's explicit decision.
@@ -37,10 +35,7 @@ Qwen3-0.6B is a compact local fallback, not a substitute for a large general rea
 
 ## Online API and privacy
 
-- The API key is stored encrypted with Android Keystore, but the current design sends requests directly from the phone. This is less secure than a server-side proxy and is intended only for personal testing.
-- Never commit or share an API key in chat, source code, logs, screenshots or GitHub.
 - Recent chat history is **not** sent online by default. The user must enable the separate opt-in control. Common API-key and bearer-token patterns are redacted from both the current prompt and opt-in history before transmission.
-- A previous Hooshi request returned HTTP 401 `invalid_api_key`. The endpoint, Bearer authorization format and default model match the provider's documented API; the key/account state remains unresolved.
 
 ## Repository workflow
 
@@ -54,7 +49,6 @@ The GitHub Actions workflow is intentionally hard-disabled during remediation. I
 ## Current blockers
 
 1. No Android/Gradle compile, lint, project test suite, APK build, install or POCO F3 device test has been run. Source-level invariants and an isolated speech-text logic harness have been checked.
-2. The Hooshi HTTP 401 must be resolved without exposing the API key.
 3. The pinned build-time asset staging task and first-run extraction path have not yet been compiled or run; APK size and free-storage needs are estimates.
 4. Qwen3 memory preflight and runtime behavior need validation on the POCO F3; the app now fails gracefully when available memory is below its configured reserve.
 5. Nava Nano standard-Persian and colloquial-Persian recognition accuracy, endpoint behavior, latency and thermal impact need target-device validation.
@@ -65,3 +59,8 @@ The GitHub Actions workflow is intentionally hard-disabled during remediation. I
 10. Chat history is app-private but not encrypted at rest and currently retains up to 300 messages. If notification access is enabled, up to 12 recent notification entries (maximum 500 characters each) are also stored locally and are not encrypted at rest.
 
 The source code may contain changes that have not yet been compiled. Treat all newly implemented behavior as **unverified until a later authorized build and device test pass**.
+
+
+## Offline-only architecture
+
+RANI does not include or call an online AI provider. The app has no API-key controls, online toggle, network request path, or Android INTERNET permission. Speech recognition, supported phone actions, deterministic knowledge, and the bundled local language model are intended to run on-device. Live information and tasks requiring external services are unavailable in this offline-only design.
