@@ -643,8 +643,8 @@ public class MainActivity extends Activity {
     }
 
     private void requestEndVoiceTurn() {
-        if (!assistantEnabled) {
-            addMessage("برای پایان‌دادن به نوبت صوتی، ابتدا شنیدن رانی را روشن کن.", false);
+        if (!assistantEnabled || !prefs.getBoolean("speech_engine_loaded", false)) {
+            addMessage("برای پایان‌دادن به نوبت، صبر کن موتور گفتار آماده شود و شنیدن رانی روشن باشد.", false);
             return;
         }
         try {
@@ -704,15 +704,20 @@ public class MainActivity extends Activity {
     private void refreshState() {
         assistantEnabled = prefs.getBoolean("assistant_enabled", false);
         speechEnabled = prefs.getBoolean("speech_enabled", true);
-        statusText.setText(assistantEnabled ? (isEnglishUi() ? "Assistant is ON • Listening ready" : "دستیار روشن است • آماده شنیدن") : (isEnglishUi() ? "Assistant is OFF • Ready to enable" : "دستیار خاموش است • آماده فعال‌سازی"));
+        boolean speechEngineReady = prefs.getBoolean("speech_engine_loaded", false);
+        statusText.setText(!assistantEnabled
+                ? (isEnglishUi() ? "Assistant is OFF • Ready to enable" : "دستیار خاموش است • آماده فعال‌سازی")
+                : speechEngineReady
+                    ? (isEnglishUi() ? "Assistant is ON • Listening ready" : "دستیار روشن است • آماده شنیدن")
+                    : (isEnglishUi() ? "Assistant is ON • Loading speech model" : "دستیار روشن است • در حال آماده‌سازی موتور گفتار"));
         voiceButton.setText(assistantEnabled ? (isEnglishUi() ? "●  Assistant ON • Turn off" : "●  دستیار روشن • خاموش کردن") : (isEnglishUi() ? "●  Assistant OFF • Turn on" : "●  دستیار خاموش • روشن کردن"));
         voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         voiceButton.setTextColor(Color.WHITE);
-        if (endTurnButton != null) endTurnButton.setEnabled(assistantEnabled);
+        if (endTurnButton != null) endTurnButton.setEnabled(assistantEnabled && speechEngineReady);
         speechButton.setText(speechEnabled ? (isEnglishUi() ? "🔊 Voice ON • Mute" : "🔊 صدا روشن • قطع") : (isEnglishUi() ? "🔇 Voice OFF • Unmute" : "🔇 صدا خاموش • وصل"));
         speechButton.setBackground(round(speechEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         speechButton.setTextColor(Color.WHITE);
-        micState.setText(assistantEnabled ? "دستیار فعال • بگو «سلام رانی»" : "دستیار غیرفعال • دکمه سبز/قرمز را بزن");
+        micState.setText(!assistantEnabled ? "دستیار غیرفعال • دکمه سبز/قرمز را بزن" : speechEngineReady ? "دستیار آماده • بگو «سلام رانی»" : "در حال آماده‌سازی موتور گفتار...");
     }
 
     private void toggleSpeech() {
