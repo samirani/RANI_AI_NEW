@@ -394,3 +394,10 @@ Static comparison against the master spec found that §14.6's approved voice-sig
 - The model is Chinese-English, not Persian. Persian/Shirazi performance is not validated. Feature remains experimental, opt-in, and must not gate normal assistant use.
 - Important checksum correction: do not reuse historical mirror hashes such as `aa3cfc...` or third-party export hashes such as `945bce...` for this exact official release asset. Use only the official release digest above.
 - No model binary was fetched into the project or committed. No code change/build/test/device validation. Stage 7 remains in progress.
+
+
+### اصلاح معیار زبان — امضای صوتی فارسی (2026-12-28)
+- کاربر تصریح کرد معیار، فارسی است و نه لهجهٔ شیرازی.
+- معیار پذیرش به «فارسی معیار و قابل‌فهم برای فارسی‌زبانان» اصلاح شد؛ لهجهٔ شیرازی نه لازم است و نه معیار مستقل.
+- CAM++ چینی-انگلیسی بدون شواهد معتبر ارزیابی فارسی، برای این نیاز تأیید نمی‌شود؛ مجوز Apache-2.0 جایگزین شواهد دقت زبانی نیست.
+- اقدام بعدی: بررسی مدل‌های امضای صوتی با داده/ارزیابی فارسی. اگر گزینهٔ معتبر پیدا نشود، این قابلیت تا آن زمان فعال/تأییدشده نخواهد بود. این اصلاح معیار در سند اصلی و گزارش ممیزی ثبت شد.
