@@ -88,7 +88,7 @@ The following changes are in the current repository. They are **source-level imp
 - App launch now refuses equal-scoring ambiguous app-name matches.
 - Contact lookup refuses ambiguous names/numbers before opening the dialer or SMS composer.
 - Microphone/notification permissions are requested when the user enables listening, not automatically on app launch.
-- A diagnostics screen now reports speech/local-model state, online key presence (never the key itself), online-history opt-in, selected TTS voice and volume, validated internet, speaker profile state, permissions, Accessibility, and battery exemption.
+- A diagnostics screen now reports actual service-running state (not only a stale preference), speech/local-model state, online key presence (never the key itself), online-history opt-in, selected TTS voice and volume, validated internet, speaker profile state, permissions, Accessibility, and battery exemption.
 
 ### Build and repository hygiene
 
@@ -108,6 +108,8 @@ The following changes are in the current repository. They are **source-level imp
 - Hooshi documents `Authorization: Bearer hk-...` and `https://api.hooshi.ai/v1`. Its authentication documentation says HTTP 401 `invalid_api_key` means the key is missing/invalid, disabled/expired, or the account is inactive. It explicitly advises against calling the API directly from a mobile app and recommends a server-side proxy.
 
 ## 5. Remaining blockers and known risks
+
+The phone-action layer is still partial. `SmartCommandEngine` is a deterministic Persian/English normalizer, not a general agent. Actual actions remain fixed branches in `CommandExecutor`/`DeviceActions`; Wi-Fi, Bluetooth, mobile data, airplane mode, DND and some display controls generally open Android Settings rather than reliably changing the setting. Accessibility can operate only on visible UI elements and may fail when another app changes its layout. A structured, validated action registry with per-action permission/confirmation gates is not yet complete.
 
 1. **No build or runtime proof:** no compile, lint, unit test, APK build, install, or POCO F3 test has been run for the current remediation commits. Static review cannot rule out compilation or runtime defects.
 2. **Hooshi 401 unresolved:** the endpoint, Bearer header, and default model format are consistent with provider documentation, but the current key/account is not accepted. The key must not be pasted into chat or committed.
