@@ -284,13 +284,17 @@ public class MainActivity extends Activity {
             boolean keySaved = newKey.isEmpty() || OpenRouterClient.saveApiKey(this, newKey);
             OpenRouterClient.setModel(this, onlineModelInput.getText().toString());
             if (!keySaved) {
-                addMessage("ذخیره امن کلید ناموفق بود؛ کلید ذخیره نشد. دوباره تلاش کن.", false);
+                addMessage("ذخیره امن کلید ناموفق بود؛ کلید ذخیره نشد و مغز آنلاین روشن نشد. دوباره تلاش کن.", false);
             } else if (!OpenRouterClient.hasApiKey(this)) {
-                addMessage("شناسه مدل ذخیره شد؛ برای فعال‌کردن مغز آنلاین ابتدا کلید API را وارد کن.", false);
+                OpenRouterClient.setEnabled(this, false);
+                addMessage("تنظیمات مدل ذخیره شد؛ تا وقتی کلید معتبر هوشی را وارد و ذخیره نکنی، رانی فقط آفلاین کار می‌کند.", false);
             } else {
                 onlineApiKeyInput.setText("");
                 onlineApiKeyInput.setHint("کلید ذخیره شده؛ برای جایگزینی، کلید جدید وارد کن");
-                addMessage("تنظیمات مغز آنلاین ذخیره شد. کلید به‌صورت رمزگذاری‌شده روی گوشی نگهداری می‌شود.", false);
+                OpenRouterClient.setEnabled(this, true);
+                addMessage(newKey.isEmpty()
+                        ? "تنظیمات ذخیره شد و کلید قبلی موجود است؛ مغز آنلاین روشن شد."
+                        : "کلید در حافظه امن گوشی ذخیره شد و مغز آنلاین روشن شد. اگر کلید از طرف هوشی پذیرفته نشود، رانی به حالت آفلاین برمی‌گردد.", false);
             }
             updateOnlineToggleLabel();
         });
