@@ -32,6 +32,14 @@ public class LanguageNormalizationTest {
     }
 
     @Test
+    public void mapsFlashlightOffPhraseToCanonicalCommand() {
+        assertEquals(
+                "چراغ قوه خاموش کن",
+                IntentNormalizer.normalize("فلش رو خاموش کن")
+        );
+    }
+
+    @Test
     public void normalizesColloquialWhatsappPhrase() {
         assertEquals(
                 "واتساپ باز کن",
