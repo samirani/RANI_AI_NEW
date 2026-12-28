@@ -83,7 +83,30 @@ public class VoiceService extends Service {
         }
         if (serviceRunning) return START_STICKY;
         startupFailed = false;
-        startForeground(NOTIFICATION_ID, createNotification("در حال آماده‌سازی رانی آفلاین..."));
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            startupFailed = true;
+            getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                    .putBoolean("assistant_enabled", false)
+                    .putBoolean("speech_engine_loaded", false).apply();
+            setServiceStatus("error", "مجوز میکروفون فعال نیست؛ برای شروع شنیدن، اجازه میکروفون را در برنامه تأیید کن.");
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+        try {
+            startForeground(NOTIFICATION_ID, createNotification("در حال آماده‌سازی رانی آفلاین..."));
+        } catch (RuntimeException e) {
+            startupFailed = true;
+            String detail = "اندروید اجازه شروع سرویس میکروفون را نداد: "
+                    + e.getClass().getSimpleName() + ": "
+                    + (e.getMessage() == null ? "بدون جزئیات" : e.getMessage());
+            getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                    .putBoolean("assistant_enabled", false)
+                    .putBoolean("speech_engine_loaded", false).apply();
+            setServiceStatus("error", detail);
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
         acquireWakeLock();
         serviceRunning = true;
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
@@ -92,14 +115,26 @@ public class VoiceService extends Service {
                 .apply();
         setServiceStatus("starting", "سرویس صوتی در حال شروع است");
         new Thread(() -> {
+                HybridSpeechManager manager = null;
                 try {
-                    speechManager = new HybridSpeechManager();
+                    if (!serviceRunning) return;
+                    manager = new HybridSpeechManager();
+                    speechManager = manager;
+                    if (!serviceRunning) {
+                        manager.close();
+                        if (speechManager == manager) speechManager = null;
+                        return;
+                    }
                     setServiceStatus("loading_asr", "در حال بارگذاری مدل گفتار فارسی");
                     updateNotification("در حال بارگذاری مدل گفتار بسته‌بندی‌شده...");
-                    boolean loaded = speechManager.loadModel(getApplicationContext());
-                    if (!serviceRunning) return;
+                    boolean loaded = manager.loadModel(getApplicationContext());
+                    if (!serviceRunning) {
+                        manager.close();
+                        if (speechManager == manager) speechManager = null;
+                        return;
+                    }
                     if (!loaded) {
-                        String modelError = speechManager.getLastError();
+                        String modelError = manager.getLastError();
                         String installError = BundledModelInstaller.getLastErrorMessage();
                         String detail = modelError == null || modelError.trim().isEmpty()
                                 ? installError : modelError;
@@ -111,6 +146,7 @@ public class VoiceService extends Service {
                             .putBoolean("speech_engine_loaded", true)
                             .apply();
                     setServiceStatus("starting_mic", "مدل آماده شد؛ در حال شروع ضبط میکروفون");
+                    if (!serviceRunning) return;
                     audioRecorder = new AudioRecorder();
                     if (!startRecorder()) {
                         String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
@@ -120,8 +156,14 @@ public class VoiceService extends Service {
                     }
                     setServiceStatus("starting_mic", "ضبط شروع شد؛ در انتظار اولین دادهٔ واقعی میکروفون");
                     if (!awaitFirstAudioFrame(5000L)) {
-                        failVoiceService("microphone_no_audio",
+                        if (serviceRunning) failVoiceService("microphone_no_audio",
                                 "AudioRecord شروع شد اما طی ۵ ثانیه هیچ قطعهٔ صوتی به برنامه نرسید", null);
+                        return;
+                    }
+                    if (!serviceRunning) {
+                        stopRecorder();
+                        manager.close();
+                        if (speechManager == manager) speechManager = null;
                         return;
                     }
                     setServiceStatus("ready", "مدل گفتار آماده است و دادهٔ واقعی میکروفون دریافت می‌شود؛ در انتظار «سلام رانی»");
