@@ -66,3 +66,10 @@ Source edits have not been compiled. No lint, tests, APK build, GitHub Actions d
 - sherpa-onnx v2.0.4 has a hotword API, but the official docs require transducer + modified beam search and the correct tokenizer configuration; BPE specifically needs `bpeVocab`. The app currently has no separate BPE vocabulary asset, and Nava's exact compatibility is not yet verified. Do not wire in speculative hotword support.
 - Immediate next work is tokenizer verification and Persian lexicon selection, followed by user-custom hotwords if supported, safe transcript normalization, and a measured correction layer. Preserve the original transcript and avoid silently changing names, numbers or rare words.
 - This is now a high-priority implementation track, ahead of lower-impact polish. No code/model asset changed yet because the model's tokenizer contract is the blocker to safe integration. No build/test/device validation; no-build hold remains.
+
+
+### Persian speech integrity remediation — 2026-12-28
+- Fixed a high-confidence source-level design defect: command-specific fuzzy normalization had been applied to every ASR transcript before storing the user's chat turn. Normal conversation is now preserved verbatim; only a narrow end-of-turn phrase detector strips the explicit spoken ending. This is necessary for ChatGPT-like fidelity to the user's words and avoids changing ordinary phrases before language understanding.
+- Dictionary research identified Lilak (Apache-2.0 morphology-aware Persian Hunspell lexicon) and persianwords (CC0-1.0 common words/names/places list) as preliminary candidates. Neither has been integrated or accepted yet; coverage, freshness, source provenance and size remain to be reviewed.
+- Nava Q8's published bundle lists only three ONNX files plus tokens.txt; no BPE vocab/model is published alongside it. Although sherpa-onnx exposes hotwords, exact Nava tokenization compatibility is unconfirmed, so hotword decoding is not enabled speculatively.
+- Source commit: `7a8a3c0e87311364c14c2272e05beec0a1207b3d`. Not compiled or tested. No APK, Actions dispatch, installation or device test; no-build hold remains active.
