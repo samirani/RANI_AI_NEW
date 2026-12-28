@@ -609,3 +609,12 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Recommended direction for further review: build-time, pinned, checksum-verified model staging into APK assets; first-run local extraction into app-private files; no runtime model download UI or network model fetch.
 - Before Stage 2 can close, resolve the Shenava GPL compliance question, decide whether CAM++ belongs in the mandatory package, settle the Persian offline TTS dependency, and document the expected storage/memory limits. No build or device test is permitted during this stage.
 - Sources reviewed: Shenava model card (https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6-sherpa-onnx); LiteRT Qwen3 model card (https://huggingface.co/litert-community/Qwen3-0.6B); sherpa-onnx speaker model release (https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models).
+
+
+### Stage 2 research addendum — lower-risk Persian ASR candidate (2026-12-28)
+- A promising alternative to the currently integrated GPL-3.0-or-later Shenava Rizeh v1.6 is **Nimruz/Nava-Nano-v1 Q8**, whose model card declares Apache-2.0 and requires retaining upstream attribution/modification notices.
+- The model card describes a streaming causal Zipformer2 transducer, a Q8 bundle of 72.9 MB, and sherpa-onnx usage. This is close to the current Rizeh streaming architecture and has similar disk footprint; compatibility with the exact sherpa-onnx Android 2.0.4 API and current preprocessing/configuration still needs source-level verification.
+- Published paired held-out comparison reports 4,228 word errors for Nano versus 4,262 for Rizeh across 38,272 reference words (small, not statistically significant); the broader development comparison reports 14.506% WER for Nano versus 13.441% for Rizeh. The author reports Nano strongest on conversational speech and Rizeh better on read FLEURS speech. These are model-card results, not POCO F3 or Shirazi-dialect tests.
+- This candidate may avoid the current Shenava Rizeh GPL distribution concern while preserving a compact streaming ASR footprint, but it is **not selected yet**. Compare exact file hashes, full bundle contents, license notices/dataset terms, runtime compatibility, and local-device accuracy before choosing.
+- Source: https://huggingface.co/Nimruz/Nava-Nano-v1
+- Stage 2 remains in progress; no model selection, source-code change, build, or device test has occurred.
