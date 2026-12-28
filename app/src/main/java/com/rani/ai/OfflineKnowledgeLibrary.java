@@ -169,6 +169,25 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
         return out.toString().trim();
     }
 
+    /**
+     * Conservative extractive fallback for cases where the local LLM is not ready.
+     * It only returns a directly retrieved, source-labelled entry; it does not
+     * invent a synthesized answer.
+     */
+    public static String answerFromLibrary(Context context, String question) {
+        String evidence = retrieveContext(context, question, 1);
+        if (evidence.isEmpty()) return null;
+        int titleStart = evidence.indexOf(" — ");
+        int titleEnd = titleStart < 0 ? -1 : evidence.indexOf(": ", titleStart + 3);
+        int sourceStart = titleEnd < 0 ? -1 : evidence.indexOf(" (منبع:", titleEnd + 2);
+        if (titleStart < 0 || titleEnd < 0 || sourceStart < 0) return null;
+        String title = evidence.substring(titleStart + 3, titleEnd).trim();
+        String body = evidence.substring(titleEnd + 2, sourceStart).trim();
+        String source = evidence.substring(sourceStart + 1).trim();
+        if (title.isEmpty() || body.isEmpty()) return null;
+        return "از کتابخانه دانش آفلاین: " + title + " — " + body + " (" + source + ")";
+    }
+
     private static List<String> terms(String text) {
         Set<String> result = new LinkedHashSet<>();
         Matcher m = Pattern.compile("[\\p{L}\\p{N}]{2,}").matcher(normalize(text));
