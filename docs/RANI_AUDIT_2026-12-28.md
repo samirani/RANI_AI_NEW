@@ -291,3 +291,10 @@ The user has instructed that project work be completed one item at a time. Do no
 - Identified build integration points: `app/build.gradle` for a pinned, SHA-verified build-time model staging task and APK assets; `.github/workflows/build.yml` for a future build-time task. The workflow remains hard-disabled and must not be dispatched.
 - The optional dictionary data-download workflow is separate from ASR/LLM/TTS model downloads; preserve it unless subsequent inspection proves it is a model artifact.
 - No application source changes or model binaries in this inventory action. No build, Actions dispatch, APK, install or device test. Stage 3 remains in progress.
+
+
+### Stage 3A — pinned build-time asset staging and installer skeleton (2026-12-28)
+- Added `BundledModelInstaller.kt` (commit `d4d06d6d5da8160c1e80dd29754e4d8badc97bfe`): APK asset to app-private storage copying, SHA-256 verification, temporary files, fsync, atomic rename, ASR/Qwen groups; no network code.
+- Updated `app/build.gradle` (commit `7b4daf27b3d2c1dbca0e7aab2bf469350d8606c4`): preBuild staging task downloads four Nava Q8 files and Qwen3 from immutable revisions, verifies SHA-256 and minimum sizes, places them in generated APK assets, and marks ONNX/LiteRT-LM assets no-compress.
+- A preliminary generated third-party notice is present, but full Apache-2.0 license text and complete source-controlled attribution notices remain to be added before Stage 3 closes.
+- Existing runtime loaders and download UI are not yet migrated; the new installer is not yet wired into them. Source-only implementation; no Gradle task, compile, lint, test, build workflow, APK, installation, or device test was run. No-build hold remains active.
