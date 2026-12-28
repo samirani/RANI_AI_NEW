@@ -530,3 +530,36 @@ Scope inspected: AndroidManifest, app/build.gradle, VoiceService, HybridSpeechMa
 
 ### Status
 This is a first-pass source audit, not a completed full audit. Findings above are source-level and have not been validated by compilation or runtime tests. No source fixes made in this audit entry. No build/test/APK/Actions/install/device test. No-build hold remains active.
+
+
+## Stage 2–7 continuation and source remediation — 2026-12-28 19:02:05 +03:30
+
+### Stage 2 — bundled model packaging
+- Corrected Qwen3 minimum-byte storage preflight in `app/build.gradle` and `BundledModelInstaller.kt` from 300 MiB to the exact pinned artifact length of 344,686,592 bytes. Exact Qwen SHA-256 remains `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9`. Nava four-file hashes and Qwen hash/size match between build staging and runtime installer.
+- Combined pinned model payload: 417,596,673 bytes / 398.25 MiB. The bundle architecture is complete at source level. Android system TTS remains a separate dependency; AvaCore must be the system default and expose an offline Persian voice.
+
+### Stage 4 — voice-turn stabilization
+- Wake-word detection no longer routes the wake phrase through the command-only normalizer. The original transcript after «سلام رانی» is retained.
+- Terminal phrase detection now handles punctuation, ZWNJ and Arabic/Persian yeh variants while removing only the spoken terminal phrase. 11 isolated logic cases passed; this is not an Android speech-runtime test.
+
+### Stage 5 — voice calls
+- Re-audited contact lookup, ambiguity handling, Persian/Arabic digits, multiple-number rejection, explicit confirmation, point-of-use READ_CONTACTS/CALL_PHONE permissions, 60-second timeout, cancellation, TelecomManager direct-call path and ACTION_DIAL fallback.
+- The 27/27 source-invariant checks passed. No actual call or Android permission interaction was run.
+
+### Stage 6 — full static audit
+- Added pre-foreground microphone permission/error handling and startup-stop race cleanup in VoiceService.
+- Replaced RaniTTS's single pending text/callback with a bounded FIFO queue and safer stop behavior.
+- Deleted unused plaintext-key AiClient and stale speaker verifier/installer code.
+- Removed contacts/call pre-grant and unused overlay access controls; narrowed accessibility event subscriptions; bounded recent notification retention to 12 items × 500 characters and disclosed local retention in the UI.
+- 8 modified Java/Kotlin/Gradle files passed delimiter/string/comment-aware structural balance checks. 27 source-level invariant checks passed. No Gradle tests exist in the repository.
+
+### Stage 7 — speaker verification
+- No Persian-validated model passes provenance/license, Persian-only evaluation, Android runtime and POCO F3 performance gates. TidyVoice remains research-only; CAM++ zh/en is rejected. Stale 192-dimensional verifier code and its unvalidated installer path were removed. The requested optional feature remains pending, not withdrawn.
+
+### Remaining limitations / no-build boundary
+- Chat history (up to 300 messages) and the recent notification cache remain app-private but unencrypted at rest.
+- No separate curated Persian ASR lexicon or compatible Nava hotword vocabulary has been integrated.
+- Nava accuracy, wake-word false activations/battery, Qwen quality/RAM/thermal load, AvaCore offline Persian TTS, Hooshi HTTP 401 and real phone-action behavior remain unverified on POCO F3.
+- Build-time asset staging is network-dependent. Transitive dependency license inventory remains required before public distribution.
+- GitHub Actions remains hard-disabled. No compile, lint, Gradle test, APK build, install or device test was run.
+
