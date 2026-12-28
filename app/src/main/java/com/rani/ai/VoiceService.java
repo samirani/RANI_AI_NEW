@@ -108,7 +108,14 @@ public class VoiceService extends Service {
         }
         boolean enrollmentAction = intent != null
                 && ACTION_START_SPEAKER_ENROLLMENT.equals(intent.getAction());
-        if (enrollmentAction) pendingSpeakerEnrollment = true;
+        if (enrollmentAction) {
+            pendingSpeakerEnrollment = true;
+            if (serviceRunning) {
+                if (modelsLoaded) mainHandler.post(this::startSpeakerEnrollment);
+                return START_STICKY;
+            }
+        }
+        if (serviceRunning) return START_STICKY;
         startForeground(NOTIFICATION_ID, createNotification(enrollmentAction
                 ? "درخواست ثبت مستقیم صدای صاحب رانی..." : "در حال آماده‌سازی رانی آفلاین..."));
         acquireWakeLock();
@@ -118,9 +125,8 @@ public class VoiceService extends Service {
                 .putBoolean("speaker_engine_loaded", false)
                 .apply();
         broadcastServiceState();
-        if (!serviceRunning) {
-            serviceRunning = true;
-            new Thread(() -> {
+        serviceRunning = true;
+        new Thread(() -> {
                 try {
                     speechManager = new HybridSpeechManager();
                     updateNotification("در حال بارگذاری موتور گفتار؛ شناسایی گوینده اختیاری است");
