@@ -193,6 +193,15 @@ public class VoiceService extends Service {
     private boolean startRecorder() {
         if (!serviceRunning || speechManager == null) return false;
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
+        audioRecorder.setErrorListener(errorCode -> mainHandler.post(() -> {
+            if (!serviceRunning) return;
+            listeningForCommand = false;
+            updateNotification("ضبط میکروفون متوقف شد؛ کد خطا: " + errorCode + " . مجوز میکروفون و دسترسی حریم خصوصی MIUI را بررسی کن.");
+            if (speakerEnrollmentMode) {
+                speakerEnrollmentMode = false;
+                broadcastEnrollment("ضبط نمونه صوتی متوقف شد؛ کد خطا: " + errorCode + ". دوباره ثبت را شروع کن.", SpeakerVerifier.enrollmentCount(this), true);
+            }
+        }));
         boolean started = audioRecorder.start((data, length) -> {
             if (!serviceRunning || speechManager == null) return;
             if (wakeWordDetected && listeningForCommand && !commandHandled) {
@@ -236,8 +245,9 @@ public class VoiceService extends Service {
                 }
             }
         });
-        if (started && pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
-        return started;
+        boolean actuallyRecording = started && audioRecorder != null && audioRecorder.isRecording();
+        if (actuallyRecording && pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
+        return actuallyRecording;
     }
 
     private void broadcastServiceState() {
