@@ -1116,3 +1116,47 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - Do not add a fake progress bar, placeholder URL, or button that claims to download before a real versioned pack and trusted manifest endpoint exist.
 - Next isolated implementation step: define the pack manifest/schema and streaming/resumable transfer/import interfaces, then establish a stable release asset/manifest host and verify a first lawful, attributable corpus package. Only then connect the UI to the real endpoint and report source-level status accurately.
 - No implementation or runtime verification is claimed by this requirements entry; it records the newly approved requirement and constraints.
+
+### 14.27 Dedicated settings screen and chat-only conversation display (2026-12-28)
+
+**User-approved product requirements**
+- Settings must be a separate Activity/screen from chat. Chat must not contain an embedded settings panel or settings content in its scrolling area.
+- Keep a clear settings entry point in the chat header. Opening it navigates to the dedicated settings screen; Back returns to the previous chat state and preserves conversation/scroll position.
+- Settings visual direction: polished dark navy surface with restrained teal/blue accents, clear typography, consistent spacing, rounded category cards, recognizable icons, accessible touch targets, and a clear top bar with Back navigation. Avoid dense nested panels and long ungrouped forms.
+- Organize settings into focused categories: Assistant and wake phrase; Voice and TTS; Offline intelligence and knowledge packs (including the approved in-app knowledge-pack downloader and real progress display); Phone permissions and integrations; Language and accessibility; Diagnostics/About.
+- Do not expose online-AI controls in the final offline-only product. Do not copy obsolete online settings into the new screen.
+- Keep service on/off and spoken-reply mute as two independent controls with truthful live states.
+- Settings feedback must be local to settings (status text/dialog/snackbar), not injected into chat history.
+- Permission requests must explain their purpose and proceed only after the user's explicit action.
+- Preserve chat history, live partial transcript rendering, microphone lifecycle, assistant state broadcasts, voice service, TTS state, and permission behavior during migration.
+
+**Conversation display and notification boundary (user reaffirmed 2026-12-28)**
+- All user-assistant conversation content belongs in the in-app chat screen, not in the Android notification shade.
+- While the user speaks and chat UI is visible, partial speech recognition text must update live in the chat composer/transcript area. At endpoint, commit the recognized utterance as a user chat bubble.
+- The assistant response must appear as a separate assistant chat bubble. TTS may speak the response, but notification text must not contain the user's utterance, assistant answer, transcript, or conversation history.
+- Android notifications are restricted to minimal foreground-service status/controls required by Android, such as service active/listening state. They must not be used as a transcript or chat surface.
+- Preserve background microphone service operation subject to Android permissions and foreground-service requirements. Separating conversation UI from notifications must not silently stop background listening.
+- If chat is not visible, retain conversation through the existing chat message store and render it when the user returns; do not mirror the conversation into notifications.
+
+**Read-only source audit**
+- MainActivity currently constructs settings in the same root as chat: buildSettings adds a GONE ScrollView to the chat root at a fixed 280dp height; toggleSettings toggles its visibility; the gear icon calls toggleSettings.
+- Settings code currently depends on MainActivity-private helpers/state including preferences, chat message feedback, button/text/panel builders, permission helpers, download helpers, enrollment navigation, online toggle, and TTS speaker lifecycle. A mechanical move risks broken callbacks or settings messages appearing in chat.
+- AndroidManifest currently declares MainActivity, DictionaryActivity, VoiceEnrollmentActivity and DiagnosticsActivity, but no SettingsActivity.
+- Current settings content includes online-AI controls and model download controls. Those conflict with the approved offline-only and bundled-model direction and must not be copied blindly.
+- MainActivity chat source still contains legacy end-turn UI construction; its removal remains a separate approved requirement and must not be reintroduced.
+- Existing chat and voice architecture already has ChatMessageStore and voice-service broadcast paths; review their call sites before changing notification or transcript routing. Do not assume the notification listener or foreground-service notification currently contains or excludes conversation content without inspecting those implementations.
+
+**Implementation sequence (single-subsystem scope)**
+1. Create a dedicated SettingsActivity with a polished visual shell, navigation, category layout, and local feedback surface.
+2. Migrate only controls whose current product requirements remain valid; retire obsolete online-AI and model-download controls according to the offline-only/bundling decisions. Keep the separately approved knowledge-pack downloader in its own section when a real versioned pack source exists.
+3. Move/wrap permission and diagnostics navigation without changing permission semantics or service ownership.
+4. Change the chat gear action to launch SettingsActivity; remove embedded settings view construction and settings toggle state only after callbacks have been migrated and reviewed.
+5. Separately audit VoiceService, RaniNotificationListener, notification builder/update call sites, ChatMessageStore, and MainActivity transcript rendering to ensure notifications contain status only and all conversation text is shown in chat.
+6. Review call sites and dependencies across chat, voice service, TTS, preferences, dictionary, enrollment, and diagnostics. Update this document with exact files and commit IDs.
+
+**Status and safety gate**
+- Source audit: confirmed embedded settings layout and manifest lacks SettingsActivity. Notification payload behavior still requires focused source audit.
+- Dedicated settings UI implementation: not yet performed.
+- Notification/chat routing implementation: not yet performed.
+- Runtime behavior: unverified.
+- No build, compile, lint, test, install, APK generation, or device testing is authorized. The user's explicit no-APK-until-approval restriction remains in force.
