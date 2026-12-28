@@ -568,7 +568,7 @@ public class VoiceService extends Service {
         }
         updateNotification("در حال فهم درخواست و اجرای فرمان");
         new Thread(() -> {
-            String answer = OfflineBrain.respond(this, command);
+            String answer = OfflineBrain.respond(this, command, true);
             mainHandler.post(() -> {
                 if (serviceRunning) respondAndResume(answer);
             });
