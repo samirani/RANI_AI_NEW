@@ -103,7 +103,7 @@ public class VoiceService extends Service {
                             .putBoolean("speaker_engine_loaded", ready).apply();
                     broadcastServiceState();
                     mainHandler.post(() -> updateNotification(ready
-                            ? "مدل اختیاری تشخیص گوینده بارگذاری شد"
+                            ? "مدل تشخیص صدای صاحب گوشی بارگذاری شد"
                             : "مدل تشخیص گوینده بارگذاری نشد؛ ASR همچنان فعال است"));
                 }, "RaniSpeakerModelReload").start();
             } else stopSelf();
@@ -288,7 +288,7 @@ public class VoiceService extends Service {
             SpeakerVerifier.cancelEnrollment(this);
             updateNotification("مدل تشخیص صدای صاحب گوشی آماده نیست؛ فرمان‌ها تا آماده‌شدن آن مسدود هستند");
             broadcastEnrollment("ابتدا مدل تشخیص گوینده را از همین صفحه دانلود کن.", 0, true);
-            raniTTS.speak("مدل اختیاری تشخیص گوینده هنوز آماده نیست. از صفحه امضای صوتی آن را دانلود کن.");
+            raniTTS.speak("مدل ضروری تشخیص گوینده هنوز آماده نیست. ابتدا آن را از صفحه امضای صوتی آماده کن.");
             return;
         }
         pendingSpeakerEnrollment = false;
@@ -509,7 +509,7 @@ public class VoiceService extends Service {
                 speakerEnrollmentMode = true;
                 updateNotification("ثبت صدای صاحب رانی شروع شد؛ سه جمله با صدای طبیعی بگو");
             } else {
-                respondAndResume("مدل اختیاری تشخیص گوینده آماده نیست. از صفحه امضای صوتی آن را دانلود کن.");
+                respondAndResume("مدل ضروری تشخیص گوینده آماده نیست. ابتدا آن را از صفحه امضای صوتی آماده کن.");
                 return;
             }
         }
@@ -541,16 +541,16 @@ public class VoiceService extends Service {
             if (!SpeakerVerifier.isEnrolled(this)) {
                 String profileError = SpeakerVerifier.getLastError();
                 respondAndResume(profileError == null
-                        ? "امضای صوتی ثبت‌شده در دسترس نیست؛ فرمان اجرا نشد. دوباره ثبت کن یا شناسایی گوینده را از صفحه امضای صوتی خاموش کن."
-                        : profileError + " برای امنیت، فرمان اجرا نشد. امضا را دوباره ثبت کن یا شناسایی گوینده را خاموش کن.");
+                        ? "امضای صوتی ثبت‌شده در دسترس نیست؛ فرمان اجرا نشد. از صفحه امضای صوتی دوباره ثبت کن."
+                        : profileError + " برای امنیت، فرمان اجرا نشد. امضای صوتی را دوباره ثبت کن.");
                 return;
             }
             if (speechManager == null || !speechManager.isSpeakerReady()) {
-                respondAndResume("مدل تشخیص صدای صاحب گوشی آماده نیست؛ فرمان اجرا نشد. مدل را دانلود کن یا شناسایی گوینده را از صفحه امضای صوتی خاموش کن.");
+                respondAndResume("مدل تشخیص صدای صاحب گوشی آماده نیست؛ فرمان اجرا نشد. مدل ضروری را از صفحه امضای صوتی آماده کن.");
                 return;
             }
             if (speakerVector == null) {
-                respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ فرمان اجرا نشد. یک جمله کامل‌تر و واضح‌تر بگو یا شناسایی گوینده را خاموش کن.");
+                respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ فرمان اجرا نشد. یک جمله کامل‌تر و واضح‌تر بگو تا صدایت بهتر بررسی شود.");
                 return;
             }
             if (!SpeakerVerifier.verify(this, speakerVector)) {
