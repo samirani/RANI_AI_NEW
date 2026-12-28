@@ -367,3 +367,7 @@ The user has instructed that project work be completed one item at a time. Do no
 - Audit active source/resources/build config/workflows and docs for stale model download, old ASR/speaker features, visible end-turn UI, permission overreach, direct-call bypass, and inconsistent project instructions.
 - Verify only build-time model fetches remain; TelecomManager calls require confirmation and CALL_PHONE; spoken end phrase remains; no build artifacts or APK; workflow stays disabled; docs are current.
 - No source changes in this audit-start entry. No build/test/device action. Stage 6 in progress.
+
+
+### Stage 6 finding — restore the previously approved voice-signature capability
+Static comparison against the master spec found that §14.6's approved voice-signature screen was removed during Stage 3 cleanup together with its broken runtime model-download UI. The user's approved feature itself was not explicitly withdrawn. This is a requirements mismatch. Stage 7 remediation: restore guided three-phrase enrollment, informed consent, encrypted on-device embedding storage, optional recognition, retry/cancel/re-enroll/delete, bundle the speaker model in the APK, remove runtime download UI, and never gate normal assistant use or sensitive actions on experimental speaker matching. Persian/Shirazi accuracy remains unvalidated and must be clearly disclosed.
