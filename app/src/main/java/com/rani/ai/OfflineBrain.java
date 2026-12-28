@@ -97,7 +97,7 @@ public final class OfflineBrain {
         if (knowledge != null) return knowledge;
 
         String userText = raw == null ? "" : raw.trim()
-                .replaceFirst("(?iu)[\\\\s\\\\u200c]+اوکی[\\\\s\\\\p{Punct}،؛؟!,.]*$", "").trim();
+                .replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "").trim();
         String searchContext = null;
         if (context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("online_search_enabled", false)) {
