@@ -2,6 +2,7 @@ package com.rani.ai;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -14,6 +15,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -35,7 +37,8 @@ public class VoiceEnrollmentActivity extends Activity {
 
     private TextView status, savedState;
     private TextView[] stepViews = new TextView[3];
-    private Button startButton, cancelButton;
+    private Button startButton, cancelButton, downloadButton;
+    private CheckBox consentCheck, speakerToggle;
     private boolean receiverRegistered = false;
 
     private final BroadcastReceiver enrollmentReceiver = new BroadcastReceiver() {
@@ -94,6 +97,43 @@ public class VoiceEnrollmentActivity extends Activity {
         info.addView(text("صدای خام ذخیره یا ارسال نمی‌شود. فقط بردار ویژگی صوتی برای تشخیص گوینده در حافظه خصوصی همین گوشی نگهداری می‌شود. این قابلیت تشخیص زنده‌بودن صدا نیست و به‌تنهایی قفل امنیتی محسوب نمی‌شود.", 13, Color.rgb(190, 205, 224), false));
         root.addView(info, margin(-1, -2, 0, 0, 0, 14));
 
+        consentCheck = new CheckBox(this);
+        consentCheck.setText("با ضبط سه نمونه و ذخیره بردار ویژگی صوتی فقط در حافظه خصوصی همین گوشی موافقم. صدای خام ذخیره نمی‌شود.");
+        consentCheck.setTextColor(Color.WHITE);
+        consentCheck.setTextSize(13);
+        root.addView(consentCheck, margin(-1, -2, 0, 0, 0, 8));
+
+        speakerToggle = new CheckBox(this);
+        speakerToggle.setText("فعال‌سازی مستقل شناسایی گوینده (اختیاری)");
+        speakerToggle.setTextColor(Color.WHITE);
+        speakerToggle.setTextSize(13);
+        speakerToggle.setChecked(getSharedPreferences("rani_settings", MODE_PRIVATE)
+                .getBoolean("speaker_recognition_enabled", false));
+        speakerToggle.setOnCheckedChangeListener((button, checked) -> {
+            if (checked && !SpeakerVerifier.isEnrolled(this)) {
+                button.setChecked(false);
+                status.setText("برای روشن‌کردن شناسایی گوینده، ابتدا امضای صوتی را ثبت کن.");
+                return;
+            }
+            if (checked && !HybridSpeechManager.isSpeakerModelDownloaded(this)) {
+                button.setChecked(false);
+                status.setText("مدل تشخیص گوینده هنوز دانلود نشده است.");
+                return;
+            }
+            getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                    .putBoolean("speaker_recognition_enabled", checked).apply();
+            status.setText(checked
+                    ? "شناسایی گوینده روشن شد؛ ASR مستقل باقی می‌ماند."
+                    : "شناسایی گوینده خاموش شد؛ تشخیص گفتار عادی ادامه دارد.");
+        });
+        root.addView(speakerToggle, margin(-1, -2, 0, 0, 0, 8));
+
+        downloadButton = button(HybridSpeechManager.isSpeakerModelDownloaded(this)
+                ? "مدل تشخیص گوینده آماده است • بارگذاری دوباره"
+                : "دانلود مدل اختیاری تشخیص گوینده • حدود ۲۸ مگابایت", Color.rgb(38, 125, 95), Color.WHITE);
+        downloadButton.setOnClickListener(v -> downloadSpeakerModel());
+        root.addView(downloadButton, margin(-1, dp(46), 0, 0, 0, 10));
+
         LinearLayout sentences = panel();
         sentences.setOrientation(LinearLayout.VERTICAL);
         sentences.addView(text("سه جمله ثبت صدا", 17, Color.WHITE, true));
@@ -127,14 +167,21 @@ public class VoiceEnrollmentActivity extends Activity {
         root.addView(cancelButton, margin(-1, dp(46), 0, 0, 0, 8));
 
         Button clearButton = button("پاک کردن امضای صوتی ذخیره‌شده", Color.rgb(80, 90, 110), Color.WHITE);
-        clearButton.setOnClickListener(v -> {
-            SpeakerVerifier.clear(this);
-            updateSteps(0);
-            updateSavedState();
-            status.setText("امضای صوتی و نمونه‌های نیمه‌تمام از حافظه این گوشی پاک شدند.");
-            startButton.setEnabled(true);
-            cancelButton.setEnabled(false);
-        });
+        clearButton.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("پاک‌کردن امضای صوتی")
+                .setMessage("پروفایل صوتی ذخیره‌شده و نمونه‌های نیمه‌تمام از این گوشی پاک می‌شوند. ادامه می‌دهی؟")
+                .setNegativeButton("انصراف", null)
+                .setPositiveButton("پاک کن", (dialog, which) -> {
+                    SpeakerVerifier.clear(this);
+                    getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                            .putBoolean("speaker_recognition_enabled", false).apply();
+                    if (speakerToggle != null) speakerToggle.setChecked(false);
+                    updateSteps(0);
+                    updateSavedState();
+                    status.setText("امضای صوتی و نمونه‌های نیمه‌تمام از حافظه این گوشی پاک شدند.");
+                    startButton.setEnabled(true);
+                    cancelButton.setEnabled(false);
+                }).show());
         root.addView(clearButton, margin(-1, dp(46), 0, 0, 0, 8));
 
         Button back = button("بازگشت", Color.rgb(37, 49, 72), Color.WHITE);
@@ -144,6 +191,14 @@ public class VoiceEnrollmentActivity extends Activity {
     }
 
     private void beginEnrollment() {
+        if (consentCheck == null || !consentCheck.isChecked()) {
+            status.setText("برای شروع، رضایت آگاهانه درباره ضبط سه نمونه و ذخیره بردار صوتی را تأیید کن.");
+            return;
+        }
+        if (!HybridSpeechManager.isSpeakerModelDownloaded(this)) {
+            status.setText("ابتدا مدل اختیاری تشخیص گوینده را با دکمه دانلود آماده کن.");
+            return;
+        }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_MIC);
             status.setText("برای ثبت امضای صوتی باید اجازه میکروفون را تأیید کنی.");
@@ -162,6 +217,31 @@ public class VoiceEnrollmentActivity extends Activity {
             cancelButton.setEnabled(false);
             status.setText("شروع ثبت ممکن نشد. اجازه میکروفون و اعلان‌های برنامه را بررسی کن.");
         }
+    }
+
+    private void downloadSpeakerModel() {
+        downloadButton.setEnabled(false);
+        downloadButton.setText("در حال آماده‌سازی مدل تشخیص گوینده...");
+        HybridSpeechManager.downloadSpeakerModel(this, new HybridSpeechManager.DownloadListener() {
+            @Override public void onProgress(int percent) {
+                runOnUiThread(() -> downloadButton.setText("دانلود مدل تشخیص گوینده: " + percent + "%"));
+            }
+            @Override public void onComplete(boolean success, String message) {
+                runOnUiThread(() -> {
+                    downloadButton.setEnabled(true);
+                    downloadButton.setText(success
+                            ? "مدل تشخیص گوینده آماده است • بارگذاری دوباره"
+                            : "تلاش دوباره برای دانلود مدل تشخیص گوینده");
+                    status.setText(message);
+                    if (success && getSharedPreferences("rani_settings", MODE_PRIVATE)
+                            .getBoolean("assistant_enabled", false)) {
+                        Intent reload = new Intent(VoiceEnrollmentActivity.this, VoiceService.class);
+                        reload.setAction(VoiceService.ACTION_RELOAD_SPEAKER_MODEL);
+                        startService(reload);
+                    }
+                });
+            }
+        });
     }
 
     private void cancelEnrollment() {
