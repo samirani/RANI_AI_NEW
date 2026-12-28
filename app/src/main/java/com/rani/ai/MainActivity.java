@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
     private TextView statusText, micState, settingsPanel, voiceDraftBubble;
     private Button endTurnButton;
     private boolean chatReceiverRegistered = false;
+    private boolean suppressAutoScroll = false;
     private final BroadcastReceiver chatReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
             if (intent == null) return;
@@ -52,7 +53,7 @@ public class MainActivity extends Activity {
             if (VoiceService.ACTION_CHAT_PARTIAL.equals(action)) {
                 showVoiceDraft(intent.getStringExtra(VoiceService.EXTRA_CHAT_TEXT));
             } else if (VoiceService.ACTION_CHAT_HISTORY_UPDATED.equals(action)) {
-                renderConversationHistory();
+                renderConversationHistory(false);
                 showVoiceDraft(ChatMessageStore.getDraft(MainActivity.this));
             }
         }
@@ -75,7 +76,7 @@ public class MainActivity extends Activity {
             String welcome = "سلام کاکو! من رانی‌ام ❤️\nبرای شروع، پیامت رو بنویس یا شنیدن رو روشن کن و بگو «سلام رانی».";
             ChatMessageStore.append(this, "assistant", welcome, false);
         }
-        renderConversationHistory();
+        renderConversationHistory(true);
         showVoiceDraft(ChatMessageStore.getDraft(this));
     }
 
@@ -138,12 +139,6 @@ public class MainActivity extends Activity {
         messages.setOrientation(LinearLayout.VERTICAL);
         messages.setPadding(0, 0, 0, dp(12));
         chatScroll.addView(messages);
-        // پس از اضافه شدن یا تغییر اندازه پیام، گفتگو خودکار به آخرین پیام می‌رود.
-        messages.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                chatScroll.post(() -> chatScroll.smoothScrollTo(0, Math.max(0, messages.getHeight()))));
-        // با تغییر اندازه صفحه هنگام باز و بسته شدن صفحه‌کلید، انتهای گفتگو حفظ شود.
-        chatScroll.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) ->
-                chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN)));
         root.addView(chatScroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout composer = panel();
@@ -543,6 +538,7 @@ public class MainActivity extends Activity {
     }
 
     private void runOfflineMessage(String question) {
+        boolean keepAtBottom = isChatNearBottom();
         ChatMessageStore.append(this, "user", question, false);
         addMessage(question, true);
         TextView thinking = text("رانی داره فکر می‌کنه...", 14, Color.rgb(230, 240, 247), false);
@@ -552,7 +548,7 @@ public class MainActivity extends Activity {
         thinkingParams.gravity = Gravity.LEFT;
         thinkingParams.topMargin = dp(5); thinkingParams.bottomMargin = dp(5);
         messages.addView(thinking, thinkingParams);
-        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+        if (keepAtBottom) scrollChatToBottom();
         new Thread(() -> {
             String answer = OfflineBrain.respond(this, question);
             runOnUiThread(() -> {
@@ -564,7 +560,18 @@ public class MainActivity extends Activity {
         }, "RaniChatBrain").start();
     }
 
+    private boolean isChatNearBottom() {
+        if (chatScroll == null || messages == null) return true;
+        int distance = messages.getHeight() - (chatScroll.getScrollY() + chatScroll.getHeight());
+        return distance <= dp(56);
+    }
+
+    private void scrollChatToBottom() {
+        if (chatScroll != null) chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+    }
+
     private void addMessage(String value, boolean mine) {
+        boolean keepAtBottom = isChatNearBottom();
         TextView bubble = text(value, 14, mine ? Color.WHITE : Color.rgb(230, 240, 247), false);
         bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
         bubble.setBackground(round(mine ? Color.rgb(29, 111, 124) : Color.rgb(35, 48, 72), 18));
@@ -572,12 +579,16 @@ public class MainActivity extends Activity {
         p.gravity = mine ? Gravity.RIGHT : Gravity.LEFT;
         p.topMargin = dp(5); p.bottomMargin = dp(5);
         messages.addView(bubble, p);
-        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+        if (keepAtBottom && !suppressAutoScroll) scrollChatToBottom();
     }
 
-    private void renderConversationHistory() {
+    private void renderConversationHistory(boolean forceBottom) {
         if (messages == null) return;
+        boolean keepAtBottom = forceBottom || isChatNearBottom();
+        int oldScrollY = chatScroll == null ? 0 : chatScroll.getScrollY();
+        suppressAutoScroll = true;
         messages.removeAllViews();
+        voiceDraftBubble = null;
         JSONArray history = ChatMessageStore.load(this);
         for (int i = 0; i < history.length(); i++) {
             JSONObject item = history.optJSONObject(i);
@@ -586,6 +597,12 @@ public class MainActivity extends Activity {
             String value = item.optString("text", "");
             if (!value.isEmpty()) addMessage(value, "user".equals(role));
         }
+        suppressAutoScroll = false;
+        if (chatScroll != null) chatScroll.post(() -> {
+            if (keepAtBottom) scrollChatToBottom();
+            else chatScroll.scrollTo(0, Math.min(oldScrollY,
+                    Math.max(0, messages.getHeight() - chatScroll.getHeight())));
+        });
     }
 
     private void showVoiceDraft(String value) {
@@ -596,6 +613,7 @@ public class MainActivity extends Activity {
             voiceDraftBubble = null;
             return;
         }
+        boolean keepAtBottom = isChatNearBottom();
         String display = "در حال شنیدن: " + draft;
         if (voiceDraftBubble == null || voiceDraftBubble.getParent() != messages) {
             voiceDraftBubble = text(display, 14, Color.WHITE, false);
@@ -608,7 +626,7 @@ public class MainActivity extends Activity {
         } else {
             voiceDraftBubble.setText(display);
         }
-        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+        if (keepAtBottom) scrollChatToBottom();
     }
 
     private void requestEndVoiceTurn() {
@@ -799,7 +817,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(chatReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(chatReceiver, filter);
         chatReceiverRegistered = true;
-        renderConversationHistory();
+        renderConversationHistory(false);
         showVoiceDraft(ChatMessageStore.getDraft(this));
         if (statusText != null) refreshState();
         if (enrollVoiceButton != null) enrollVoiceButton.setText(
