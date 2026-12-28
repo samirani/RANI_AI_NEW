@@ -1062,3 +1062,20 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - For a multi-step task, log each meaningful step as it happens; do not defer all documentation until the end. If the master document cannot be fetched or updated, stop further project work and tell the user what prevented contemporaneous logging. Never claim an entry was saved unless GitHub confirms the update.
 - Existing no-build hold is unchanged: no build, lint, test, APK, Actions dispatch, installation, or device test without separate explicit authorization after source blockers are resolved.
 - Status: workflow requirement recorded in the master document. This entry itself is a documentation-only change; no application source, build, test, or device state changed.
+
+
+## 2026-12-28 — بررسی علت بالا نیامدن/کار نکردن نسخهٔ اخیر (ثبت هم‌زمان)
+
+- تاریخ و ساعت بررسی: 2026-12-28 18:37:08 +03:30.
+- مبنا: بازبینی ایستا از شاخهٔ پیش‌فرض مخزن؛ فایل‌های `MainActivity.java`، `VoiceService.java`، `HybridSpeechManager.kt`، `AudioRecorder.java`، `AndroidManifest.xml` و `app/build.gradle`.
+- نتیجهٔ قطعی فعلی: علت یگانهٔ crash یا عدم اجرای آخرین APK اثبات نشده است؛ در این نوبت گزارش Logcat، فایل APK دقیقاً نصب‌شده و نتیجهٔ اجرای واقعی دستگاه در دسترس نبود. نباید هیچ‌یک از فرضیه‌ها به‌عنوان علت نهایی اعلام شود.
+- یافتهٔ تأییدشدهٔ کد ۱: `VoiceService.onStartCommand()` سرویس foreground را آغاز می‌کند و سپس بارگذاری ASR و شروع ضبط را در thread جداگانه انجام می‌دهد؛ در صورت شکست بارگذاری مدل یا شروع ضبط، `stopSelf()` اجرا می‌شود. در نتیجه ممکن است رابط کاربری ابتدا روشن‌شدن را اعلام کند، ولی سرویس کمی بعد متوقف شود.
+- یافتهٔ تأییدشدهٔ کد ۲: `HybridSpeechManager.loadModel()` خطاهای زمان ساخت recognizer را با `catch (_: Throwable)` می‌گیرد و فقط `false` برمی‌گرداند؛ متن/stack trace علت اصلی این مسیر حفظ نمی‌شود. اعلان سرویس نیز در برخی مسیرها فقط پیام کلی می‌دهد.
+- یافتهٔ تأییدشدهٔ کد ۳: `AudioRecorder.start()` نیز چند خطای راه‌اندازی را به `false` تبدیل می‌کند؛ بنابراین خطای AudioRecord یا دستگاه ورودی در گزارش فعلی تفکیک نمی‌شود.
+- یافتهٔ تأییدشدهٔ بسته‌بندی: `app/build.gradle` فایل‌های Nava و Qwen را در مرحلهٔ build از نشانی‌های راه‌دور دریافت و SHA-256 آن‌ها را بررسی می‌کند. این وابستگی می‌تواند ساخت APK را در صورت قطع/محدودیت شبکه یا شکست دریافت/هش متوقف کند؛ این مورد به‌تنهایی ثابت نمی‌کند APK نصب‌شده خراب بوده است.
+- زمینهٔ پلتفرم: برنامه targetSdk 35 و سرویس microphone foreground دارد. مستندات رسمی Android می‌گویند سرویس میکروفون باید مجوزهای لازم و شرایط while-in-use را رعایت کند؛ شروع سرویس از پس‌زمینه یا فقدان مجوز لازم می‌تواند به exception منجر شود. دستگاه هدف فعلی Android 13 است؛ پس محدودیت‌های اختصاصی Android 14 را نباید بدون تفکیک نسخه به دستگاه کاربر نسبت داد.
+- درجهٔ اطمینان: شکست پس از شروع سرویس هنگام بارگذاری مدل/آغاز ضبط، یک مسیر خرابی مستقیم و اثبات‌شده در کد است؛ رخ‌دادن آن در APK مورد استفادهٔ کاربر هنوز اثبات نشده است. شکست build ناشی از دریافت مدل نیز یک ریسک واقعی در پیکربندی است، نه علت اثبات‌شدهٔ عدم اجرای APK.
+- فایل‌های بررسی‌شده: `app/src/main/java/com/rani/ai/MainActivity.java`, `VoiceService.java`, `HybridSpeechManager.kt`, `AudioRecorder.java`, `app/src/main/AndroidManifest.xml`, `app/build.gradle`.
+- تغییر کد در این مرحله: انجام نشد. فقط سند مادر به‌روزرسانی شد.
+- آزمایش/ساخت: انجام نشد؛ محدودیت عدم build، عدم dispatch workflow، عدم نصب و عدم تست دستگاهی همچنان برقرار است.
+- موارد باقی‌مانده: بررسی کامل `BundledModelInstaller` و `OfflineBrain/LocalLanguageEngine`؛ بررسی گردش مجوزها و خطاهای UI؛ بررسی سوابق واقعی GitHub Actions و نسخه/امضای APK مورد استفاده؛ افزودن ثبت خطای دقیق و قابل مشاهده به مسیر startup پس از تکمیل audit؛ برای تعیین علت نهایی، در صورت امکان دریافت متن خطا/اعلان دستگاه یا Logcat از همان نسخه لازم است.
