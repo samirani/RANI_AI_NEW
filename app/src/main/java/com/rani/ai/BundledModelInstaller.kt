@@ -20,8 +20,8 @@ object BundledModelInstaller {
 
     private const val QWEN_FILE = "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
     private const val QWEN_SHA256 =
-        "96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9"
-    private const val QWEN_MIN_BYTES = 344_686_592L
+        "bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0"
+    private const val QWEN_MIN_BYTES = 343_490_560L
 
     private data class ModelAsset(
         val assetName: String,

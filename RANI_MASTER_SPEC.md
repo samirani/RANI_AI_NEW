@@ -1561,3 +1561,12 @@ The official Hugging Face model discussion confirms that the pinned Qwen artifac
 ## 2026-12-28T21:47:21.921+03:30 — Range header parser correction
 
 A post-commit source review caught an over-escaped digit/slash pattern in the Groovy slashy regular expression used to validate HTTP `Content-Range`. Corrected the expression to parse decimal byte offsets and total size as intended. This is a source-review correction only; the range downloader still awaits execution in GitHub Actions. No checksum or validation rule was relaxed.
+
+
+## 2026-12-28T21:49:38.301+03:30 — Correct Qwen artifact pin to the object actually served by the pinned revision
+
+**New evidence from run #263:** the pinned Hugging Face URL responds to a valid byte-range request with `Content-Range: bytes 0-33554431/343490560`. The response total is consistently 343,490,560 bytes, not the previously declared 344,686,592 bytes. This is not a transient short read: the server explicitly identifies the pinned revision's object as 343,490,560 bytes. The earlier expected size and SHA were taken from a different upstream artifact revision and were incorrectly paired with this URL revision.
+
+**Candidate corrected pin:** exact size 343,490,560 bytes and SHA-256 `bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0`, independently listed for the unchanged upstream artifact in a reproducible mirror record (which identifies upstream provenance). The build-time Gradle pin and runtime `BundledModelInstaller` constants have both been updated together. The range downloader continues to verify HTTP range boundaries, exact total size, and SHA-256 before accepting the model.
+
+**Verification status:** the candidate digest has not yet been confirmed against bytes downloaded by this repository's CI. The next automatic build is the required confirmation. If the SHA does not match, the build must fail closed and the observed digest must be investigated; no hash check is to be bypassed. The model revision remains pinned and no runtime model download has been introduced.
