@@ -11,6 +11,8 @@ import android.provider.ContactsContract;
 import android.provider.Settings;
 
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Safe device actions for RANI. Sensitive actions open the system's own
@@ -58,8 +60,10 @@ public final class DeviceActions {
             if (has(s, "مخاطب ", "شماره ", "شماره تماس ")) {
                 String name = extractAfter(s, new String[]{"مخاطب ", "شماره تماس ", "شماره "});
                 if (!name.isEmpty() && has(s, "شماره", "مخاطب")) {
-                    String number = findContact(context, name);
-                    if (number == null) return "شماره‌ای برای «" + name + "» پیدا نکردم؛ مجوز مخاطبین رو بررسی کن.";
+                    ContactResult contact = findContact(context, name);
+                    if (contact == null) return "شماره‌ای برای «" + name + "» پیدا نکردم؛ مجوز مخاطبین رو بررسی کن.";
+                    if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + name + "» پیدا شد؛ نام کامل‌تری بگو تا اشتباهی تماس یا پیامک باز نشود.";
+                    String number = contact.number;
                     if (has(s, "تماس", "زنگ", "شماره گیری")) {
                         open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
                         return "صفحه تماس با «" + name + "» باز شد؛ تماس رو خودت تأیید کن.";
@@ -92,24 +96,51 @@ public final class DeviceActions {
         return null;
     }
 
-    private static String findContact(Context context, String name) {
+    private static final class ContactResult {
+        final String number;
+        final boolean ambiguous;
+        ContactResult(String number, boolean ambiguous) {
+            this.number = number;
+            this.ambiguous = ambiguous;
+        }
+    }
+
+    private static ContactResult findContact(Context context, String name) {
         if (android.os.Build.VERSION.SDK_INT >= 23
                 && context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             return null;
         }
-        Cursor c = null;
+        ContactResult exact = queryContact(context, name, false);
+        if (exact != null) return exact;
+        return queryContact(context, name, true);
+    }
+
+    private static ContactResult queryContact(Context context, String name, boolean partial) {
+        Cursor cursor = null;
+        Set<String> matches = new HashSet<>();
+        String selectedNumber = null;
         try {
-            c = context.getContentResolver().query(
+            cursor = context.getContentResolver().query(
                     ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},
-                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
-                    new String[]{"%" + name + "%"},
+                    new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                            ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + (partial ? " LIKE ?" : " = ?"),
+                    new String[]{partial ? "%" + name + "%" : name},
                     ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC");
-            if (c != null && c.moveToFirst()) return c.getString(0);
+            if (cursor != null) {
+                while (cursor.moveToNext()) {
+                    String displayName = cursor.getString(0);
+                    String number = cursor.getString(1);
+                    if (displayName == null || number == null || number.trim().isEmpty()) continue;
+                    matches.add(displayName.trim() + "\u0000" + number.trim());
+                    selectedNumber = number.trim();
+                    if (matches.size() > 1) return new ContactResult(null, true);
+                }
+            }
         } finally {
-            if (c != null) c.close();
+            if (cursor != null) cursor.close();
         }
-        return null;
+        return matches.isEmpty() ? null : new ContactResult(selectedNumber, false);
     }
 
     private static boolean canResolve(Context context, Intent intent) {
