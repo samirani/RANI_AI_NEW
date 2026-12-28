@@ -88,6 +88,7 @@ public class VoiceService extends Service {
                     boolean ready = speechManager != null && speechManager.loadSpeakerModel(getApplicationContext());
                     getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
                             .putBoolean("speaker_engine_loaded", ready).apply();
+                    broadcastServiceState();
                     mainHandler.post(() -> updateNotification(ready
                             ? "مدل اختیاری تشخیص گوینده بارگذاری شد"
                             : "مدل تشخیص گوینده بارگذاری نشد؛ ASR همچنان فعال است"));
@@ -135,6 +136,7 @@ public class VoiceService extends Service {
                             .putBoolean("speech_engine_loaded", true)
                             .putBoolean("speaker_engine_loaded", speechManager.isSpeakerReady())
                             .apply();
+                    broadcastServiceState();
                     audioRecorder = new AudioRecorder();
                     if (!startRecorder()) {
                         updateNotification("میکروفون فعال نشد؛ مجوز را بررسی کن");
