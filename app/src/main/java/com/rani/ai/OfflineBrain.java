@@ -19,12 +19,20 @@ import java.util.regex.Pattern;
 public final class OfflineBrain {
     private OfflineBrain() {}
 
+    /** Text/chat entry point: may answer questions but cannot execute phone actions. */
     public static String respond(Context context, String raw) {
+        return respond(context, raw, false);
+    }
+
+    /** Voice entry point: caller may enable phone actions only after owner-speaker verification. */
+    public static String respond(Context context, String raw, boolean ownerVoiceVerified) {
         String command = normalize(raw);
         if (command.isEmpty()) return "نمی‌توانم.";
 
-        String action = CommandExecutor.execute(context, raw);
-        if (action != null) return action;
+        if (ownerVoiceVerified) {
+            String action = CommandExecutor.execute(context, raw);
+            if (action != null) return action;
+        }
 
         String math = calculate(command);
         if (math != null) return math;
@@ -98,7 +106,7 @@ public final class OfflineBrain {
         // Ground the local language model with the retrieved evidence.
         String aiDecision = LocalLanguageEngine.respond(context, raw, retrievedKnowledge);
         if (aiDecision != null && !aiDecision.isEmpty()) {
-            String parsed = handleAiDecision(context, aiDecision);
+            String parsed = handleAiDecision(context, aiDecision, ownerVoiceVerified);
             if (parsed != null) return parsed;
         }
 
@@ -133,7 +141,7 @@ public final class OfflineBrain {
         return "موتور آفلاین روی گوشی موجود است، اما این بار پاسخ معتبر تولید نکرد. ممکن است بارگذاری مدل یا حافظه کافی نباشد؛ وضعیت مدل و خطاهای موتور باید بررسی شود.";
     }
 
-    private static String handleAiDecision(Context context, String output) {
+    private static String handleAiDecision(Context context, String output, boolean ownerVoiceVerified) {
         try {
             String clean = output.replace("```json", "").replace("```", "").trim();
             int start = clean.indexOf('{');
@@ -144,6 +152,9 @@ public final class OfflineBrain {
             String value = decision.optString("value", "").trim();
             if (value.isEmpty()) return null;
             if ("command".equals(kind)) {
+                if (!ownerVoiceVerified) {
+                    return "برای کنترل گوشی، فرمان رو با صدای خودت بگو تا رانی اول صدات رو بررسی کنه.";
+                }
                 String result = CommandExecutor.execute(context, value);
                 if (result == null) return "این فرمان را نتونستم به عملیات قابل اجرا تبدیل کنم.";
                 return result;
