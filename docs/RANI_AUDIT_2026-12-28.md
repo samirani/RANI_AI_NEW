@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-28  
 **Target device:** Xiaomi POCO F3 / Android 13 / ARM64  
-**Current source HEAD at this report:** `624fa95c3fde36d72c8d678a81e859865b04b629`  
+**Current source HEAD at this report:** `4f88e20a7dda734cfc6ec3def88d70a0f4a9a414`  
 **Audit mode:** repository/source/history review only. **No APK was built, installed, or tested after the user's no-build instruction.**
 
 ## 1. Executive result
@@ -88,7 +88,7 @@ The following changes are in the current repository. They are **source-level imp
 - App launch now refuses equal-scoring ambiguous app-name matches.
 - Contact lookup refuses ambiguous names/numbers before opening the dialer or SMS composer.
 - Microphone/notification permissions are requested when the user enables listening, not automatically on app launch.
-- A diagnostics screen now reports speech/local-model state, online key presence (never the key itself), validated internet, speaker profile state, permissions, Accessibility, and battery exemption.
+- A diagnostics screen now reports speech/local-model state, online key presence (never the key itself), online-history opt-in, selected TTS voice and volume, validated internet, speaker profile state, permissions, Accessibility, and battery exemption.
 
 ### Build and repository hygiene
 
