@@ -368,14 +368,6 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("تنظیمات دسترسی اعلان‌ها باز نشد.", false); }
         });
         phoneSection.addView(notificationAccessButton, params(-1, dp(42), 0, 4, 0, 7));
-        Button overlayButton = actionButton("اجازه نمایش روی برنامه‌های دیگر", Color.rgb(38, 125, 95), Color.WHITE);
-        overlayButton.setOnClickListener(v -> {
-            if (Build.VERSION.SDK_INT >= 23) {
-                try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
-                catch (Exception e) { addMessage("تنظیمات نمایش روی برنامه‌ها باز نشد.", false); }
-            }
-        });
-        phoneSection.addView(overlayButton, params(-1, dp(42), 0, 4, 0, 7));
         voiceSection.addView(text("صدای پاسخ رانی", 16, Color.WHITE, true), params(-1, -2, 0, 5, 0, 4));
         TextView ttsVolumeLabel = text("", 13, Color.rgb(190, 205, 224), false);
         int initialTtsVolume = Math.max(10, Math.min(100, Math.round(prefs.getFloat("tts_volume", 1.0f) * 100f)));
