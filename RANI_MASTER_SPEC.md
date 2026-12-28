@@ -656,3 +656,39 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Exact upstream checksums: https://huggingface.co/Nimruz/Nava-Nano-v1/blob/main/q8/SHA256SUMS.json
 - Reference inference configuration: https://huggingface.co/Nimruz/Nava-Nano-v1/blob/main/transcribe.py
 - sherpa-onnx speaker-model licensing guidance: https://k2-fsa.github.io/sherpa/onnx/speaker-identification/
+
+
+## 14.14 Stage 2 — Persian TTS dependency reconciliation (2026-12-28)
+
+### Current RANI source behavior
+- `RaniTTS.java` constructs Android's `TextToSpeech(appContext, this)` without specifying an engine package. Android therefore supplies the currently selected/default system TTS engine.
+- RANI sets the requested locale to `fa-IR` (fallback `fa`), enumerates installed voices, rejects voices marked as network-required, and selects a Persian voice. Therefore the source already supports an offline Persian system TTS engine when that engine is selected as Android's default and exposes a Persian offline voice.
+
+### AvaCore compatibility finding
+- The AvaCore Android project documents that it implements the standard `android.speech.tts` framework, speaks Persian offline, and exposes a Persian voice to other Android apps. Its project license is GPL-3.0; this is relevant if AvaCore code itself were copied or redistributed, but RANI can use an installed system TTS provider through Android's public TTS API without embedding AvaCore code.
+- Since RANI uses the default Android TTS engine, AvaCore is compatible with the existing integration **when AvaCore is installed, selected as the system default, and its offline Persian voice is available**. The app does not currently pin or force AvaCore as its engine, which is preferable to silently overriding the user's system setting.
+- This resolves the immediate offline Persian speech-output dependency for the user's already-configured target phone, subject to confirming the default-engine selection and successful speech on a later authorized device test. It does not make the APK self-contained on a different phone where AvaCore or another offline Persian TTS engine is absent.
+
+### Bundled TTS alternatives reviewed
+- Sherpa-ONNX publishes Persian Piper VITS models including `fa_IR-amir-medium`; the model is about 63 MB and the model page provides a Sherpa-ONNX v2.0.4 Android TTS engine reference. The Piper voice repository is MIT-licensed and its model card identifies the source speech dataset as CC0.
+- However, sherpa-onnx v2.x moved text phonemization outside the core TTS runtime. A direct in-app bundled Piper integration therefore requires a compatible Persian phonemizer/front-end in addition to the acoustic model. This must be designed and license-audited; the older `espeak-ng-data` configuration from sherpa v1.x must not be copied blindly into the v2.0.4 implementation.
+- A separate lightweight `tiny-ava` ONNX model (34.4 MB) exists under CC BY 4.0, but its documented Persian voices are female and its input is IPA/phoneme tokens; a Persian G2P front-end is also needed. It is not a direct drop-in replacement for the current Java TextToSpeech implementation.
+- The current practical decision is to retain Android's standard TTS integration and use the user's already-installed AvaCore as the default offline Persian voice provider. Do not copy AvaCore's GPL code into RANI. If a standalone APK for arbitrary devices becomes a requirement, implement and license-audit an in-app TTS stack as a separate task.
+
+### Updated first-install model baseline (design decision)
+- Required RANI-managed model assets: Nava Nano Q8 streaming ASR and Qwen3-0.6B LiteRT-LM.
+- CAM++ is excluded from mandatory first-install assets because speaker verification is optional and its Persian/Shirazi accuracy is unvalidated.
+- TTS is supplied by the Android system TTS provider on the target phone (AvaCore when selected as default); it is not copied into RANI's APK in this baseline.
+- Estimated model payload is therefore about 397.5 MiB (328 MiB Qwen3 + about 69.5 MiB Nava Q8), excluding system TTS. This remains an estimate; package compression and extracted storage have not been measured.
+- This is a target-device baseline, not a guarantee that a fresh install on an arbitrary Android device has offline Persian TTS. Diagnostics and first-use guidance must detect when no offline Persian voice is available rather than silently pretending speech output is ready.
+
+### Status
+- RANI TTS source was inspected; AvaCore's Android TTS integration and license were checked against its public repository documentation.
+- No application source code changed. No TTS or ASR binaries were added. No build, workflow dispatch, APK, installation, or device test was performed.
+- Stage 2 remains open pending final model-manifest and build-time asset-staging design, Qwen resource safeguards, and later runtime validation. The selected target-device TTS dependency is now documented rather than treated as an unknown.
+
+### Sources
+- AvaCore Android TTS integration and offline behavior: https://github.com/PlayFoundryHQ/AvaCore
+- Sherpa-ONNX Persian Piper amir model and v2.0.4 Android TTS reference: https://k2-fsa.github.io/sherpa/onnx/tts/all/Persian/vits-piper-fa_IR-amir-medium.html
+- Sherpa-ONNX v2.x phonemization migration note: https://k2-fsa.github.io/sherpa/onnx/faqs/update-v1.x-to-v2.x-espeak-ng.html
+- Tiny Ava model, voices, interface and license: https://huggingface.co/mehdi-hf/tiny-ava
