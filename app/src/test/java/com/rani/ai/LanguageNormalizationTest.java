@@ -11,6 +11,17 @@ import org.junit.Test;
 public class LanguageNormalizationTest {
 
     @Test
+    public void preservesIranianWordWhenRemovingWakePhrase() {
+        assertEquals("موسیقی ایرانی", SmartCommandEngine.normalize("موسیقی ایرانی"));
+    }
+
+    @Test
+    public void removesOnlyStandaloneWakePhrase() {
+        assertEquals("چراغ قوه رو روشن کن",
+                SmartCommandEngine.normalize("سلام رانی چراغ قوه رو روشن کن"));
+    }
+
+    @Test
     public void normalizesArabicLettersAndDiacritics() {
         assertEquals("کتاب ی", PersianLanguage.normalize("كِتاب ي"));
     }
