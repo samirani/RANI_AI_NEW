@@ -491,6 +491,19 @@ public class VoiceService extends Service {
         }, "RaniVoiceBrain").start();
     }
 
+    private void handleUnrecognizedSpeech() {
+        if (!serviceRunning) return;
+        stopRecorder();
+        if (speakerEnrollmentMode) {
+            respondAndResume("نمونه صدا واضح تشخیص داده نشد. همان جمله را در محیط آرام‌تر و با صدای طبیعی دوباره بخوان.");
+            return;
+        }
+        if (pendingTurn.length() == 0) {
+            ChatMessageStore.append(this, "user", "[گفتار دریافت شد، اما متن قابل تشخیص نبود]");
+        }
+        respondAndResume("بخشی از گفتارت را نتوانستم به متن قابل اعتماد تبدیل کنم. واضح‌تر ادامه بده؛ اگر چند بخش داری، بعد از آخرین بخش بگو «تموم شد».");
+    }
+
     private String enrollmentSentence(int completedSamples) {
         int index = Math.max(0, Math.min(ENROLLMENT_SENTENCES.length - 1, completedSamples));
         return ENROLLMENT_SENTENCES[index];
