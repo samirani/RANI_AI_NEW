@@ -167,3 +167,30 @@ This section records the follow-up status explanation and the user's latest requ
 - Source code changed in this follow-up: none.
 - APK built or device-tested in this follow-up: no.
 - Next work: reconcile these requirements in `RANI_MASTER_SPEC.md`, then review the affected implementation files and document each code change, validation result, and remaining issue as it happens.
+
+
+## 9. Sequential completion and latest requirements — 2026-12-28
+
+The user has instructed that project work be completed one item at a time. Do not start the next stage until the current stage has been reviewed and its result documented. Every action must be recorded in both this audit log and `RANI_MASTER_SPEC.md` as it occurs, including files changed, commit, checks, result, and remaining work.
+
+### Latest requirements (supersede older conflicting wording)
+1. Bundle all models and supporting files required for the agreed first-run experience inside the APK; no initial in-app model downloads. Remove model-download buttons, progress UI, and download sections from the app. First assess APK size, device storage/RAM, ABI packaging, model completeness, licensing/redistribution, and Android packaging constraints. Do not silently fall back to runtime downloads if bundling is blocked.
+2. Remove the visible «تموم شد» / end-turn button from the app UI. Preserve the spoken «تموم شد» phrase as an end-turn command where supported.
+3. Complete voice-initiated phone calls with safe contact resolution, point-of-use permission requests, required confirmation, and truthful action-result reporting.
+4. Ask each permission only when its feature is used, explain why in Persian, and require explicit user approval; special access is enabled by the user in Android Settings.
+5. Keep the no-build hold active until remediation is reviewed and the user separately authorizes a build.
+
+### Stage tracking
+- Stage 1: reconcile requirements and documentation (current).
+- Stage 2: assess feasibility and design for bundling models in the APK, no build.
+- Stage 3: reconcile model asset loading and remove runtime-download UI after the design is settled.
+- Stage 4: remove visible end-turn control while retaining spoken end-turn handling.
+- Stage 5: complete and audit voice-initiated calling and permission/confirmation flows.
+- Do not proceed to a later stage until the previous stage is reviewed and recorded.
+
+### Stage 1 work recorded
+- Updated `RANI_MASTER_SPEC.md` with the latest requirements, supersession notes, sequential workflow, and stage plan.
+- Master-spec commit: `e2088b9b0d4725d8d49a761866fa2dfd258f8330`.
+- This audit-log update records the same requirements and stage plan.
+- No application source code changed. No APK was built, installed, or device-tested.
+- Stage 1 remains **in progress** until the master spec and audit log have been checked for remaining contradictions.
