@@ -3,6 +3,11 @@ name: RANI AI Internal Checks (No APK)
 # Deliberately manual-only during remediation. This workflow never assembles,
 # signs, uploads, or publishes an APK.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
     inputs:
       run_checks:
@@ -25,7 +30,7 @@ concurrency:
 
 jobs:
   checks:
-    if: ${{ inputs.run_checks == true }}
+    if: ${{ github.event_name == 'push' || inputs.run_checks == true }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
