@@ -663,3 +663,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** User-selected interaction requirement recorded. Runtime recognition and implementation remain unverified.
 - **Change restriction:** No code, settings, architecture, UI, dependency, or APK changes. Read-only audit only until the full audit is reported and the user explicitly approves changes.
 - **Source:** Direct user clarification on 2026-12-29.
+
+
+## 2026-12-29 01:37:47 +03:30 (Asia/Tehran) — Clarification: low-memory message is a generic failure response, not a model-load-only event
+
+- **User clarification:** The message «حافظه گوشی برای بارگذاری مدل آفلاین کافی نیست، برنامه‌های سنگین را ببند و دوباره امتحان کن» is not limited to model loading. The user says RANI produces this response generally when it cannot perform a requested action or fails to recognize/understand the request.
+- **Interpretation:** This report does not establish that the phone is actually low on RAM or storage. The message may be an incorrectly mapped generic fallback, a model-generated explanation, or an error from another subsystem being surfaced through the wrong response path.
+- **Read-only audit requirements:** Trace every occurrence and caller of this exact/related Persian message; identify which failure states route to it (ASR/no transcript, unknown intent, unsupported command, command execution failure, local LLM initialization/inference, memory allocation, storage I/O, and exception handlers); distinguish genuine RAM/disk failures from ordinary recognition/action failures; inspect whether a generic catch/fallback masks the original error; record the actual error code and subsystem where available.
+- **Expected user-facing behavior:** For ordinary unrecognized or unsupported requests, use the user's previously requested concise response «نمی‌تونم» rather than claiming device memory is insufficient. A genuine resource failure must be diagnosed accurately and must not be disguised as a generic inability response.
+- **Evidence scope:** Direct user clarification; no screenshot, exact runtime log, or source-level trace supplied yet. Root cause remains unknown.
+- **Status:** Clarification recorded; source tracing and root-cause verification remain pending. This is a read-only audit item, not an implementation approval.
+- **Standing restriction:** No code, settings, architecture, UI, dependency, project-document content beyond this audit record, or APK changes without the user's explicit approval after the full audit report. (The two required audit documents are updated solely to record this finding.)
+- **Source:** Direct user clarification in conversation, 2026-12-29.
