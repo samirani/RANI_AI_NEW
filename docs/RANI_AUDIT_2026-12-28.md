@@ -200,3 +200,8 @@ The official Hugging Face model discussion confirms that the pinned Qwen artifac
 **Remediation in `app/build.gradle`:** large assets with an exact expected size are now fetched using 32 MiB HTTP byte ranges. Every response must be HTTP 206 and have an exact matching `Content-Range`, total size, and payload length. Each range gets up to three attempts; only verified ranges are assembled. The complete file is accepted only when its exact byte size and pinned SHA-256 both match. Small assets retain the single-response path with SHA-256 verification. No checksum is bypassed and no unverified model can be packaged.
 
 **Validation status:** code and documentation committed; this range-download implementation has not yet been executed by GitHub Actions. No Gradle compile/lint/test, APK, or device validation has succeeded yet. The next automatic push build must confirm that the Hugging Face/Xet endpoint honors byte-range requests in the CI runner.
+
+
+## 2026-12-28T21:47:21.921+03:30 — Range header parser correction
+
+A post-commit source review caught an over-escaped digit/slash pattern in the Groovy slashy regular expression used to validate HTTP `Content-Range`. Corrected the expression to parse decimal byte offsets and total size as intended. This is a source-review correction only; the range downloader still awaits execution in GitHub Actions. No checksum or validation rule was relaxed.

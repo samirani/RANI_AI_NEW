@@ -168,7 +168,7 @@ tasks.register('stageRaniModelAssets') {
                                         }
                                         String contentRange = connection.getHeaderField('Content-Range')
                                         def rangeMatcher = contentRange == null ? null :
-                                            (contentRange =~ /^bytes (\\d+)-(\\d+)\\/(\\d+)$/)
+                                            (contentRange =~ /^bytes (\d+)-(\d+)\/(\d+)$/)
                                         if (rangeMatcher == null || !rangeMatcher.matches() ||
                                                 rangeMatcher[0][1].toLong() != rangeStart ||
                                                 rangeMatcher[0][2].toLong() != rangeEnd ||
