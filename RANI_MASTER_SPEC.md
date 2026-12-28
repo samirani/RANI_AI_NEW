@@ -892,3 +892,11 @@ No-build hold remains active. Next: Stage 6 final repository-wide static audit o
 
 ### Stage 6 audit finding — voice-signature requirement conflict
 The earlier user-approved requirement in §14.6 still requires a dedicated voice-signature setup area with informed consent, three guided samples, encrypted on-device embedding storage, retry/cancel/re-enrollment and deletion. The Stage 3 cleanup removed this screen because the CAM++ model had no validated Persian/Shirazi accuracy and the download UI was broken. That cleanup removed more than the download flow and conflicts with the earlier approved requirement. Do not mark the voice-signature requirement as withdrawn. Stage 7 will restore the feature as optional/experimental, bundle its model at build time (no runtime download), and ensure missing profile/model or low confidence never blocks ordinary ASR, chat or commands. The experimental match must never be treated as proof of identity or authorization for sensitive actions.
+
+
+## 14.24 Stage 7 — restore optional voice-signature feature (2026-12-28)
+- Restore the previously approved dedicated enrollment screen and encrypted on-device speaker profile; do not restore runtime model-download UI.
+- Bundle the optional CAM++ speaker-embedding model in the APK and extract it locally only when enrollment/recognition is used. Pin its SHA-256 and preserve Apache-2.0 attribution.
+- Keep speaker recognition disabled by default and explicitly consent-gated. Three guided phrases, retry, cancel, re-enrollment and delete are required. Store only encrypted embedding vectors; never store or upload raw enrollment audio.
+- Treat CAM++ as experimental for Persian/Shirazi: the model is described as Chinese/English. A match is a soft similarity hint only, never identity proof or authorization. Missing profile/model, low confidence, mismatch or model failure must never block normal ASR, chat, wake-word handling or commands.
+- Keep all speaker processing optional and separate from the core Nava Nano ASR path. No build/test/device test until the existing no-build hold is separately lifted.
