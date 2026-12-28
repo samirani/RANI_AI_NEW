@@ -498,7 +498,7 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 ### 14.10 Updated repository audit and source-remediation status (2026-12-28; no build)
 
-**Audit baseline:** source snapshot `4f88e20a7dda734cfc6ec3def88d70a0f4a9a414`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
+**Audit baseline:** source snapshot `ef0c1cd421f49b03e2df5758ab6fd4874894f1f4`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
 
 **Historical recovery and release-size accounting**
 - Compared with historical commit `0c7f50c5ec0c5137621099ce5e26a394dd66b673`, the current tree has 60 total paths and 44 file blobs; the historical tree had 93 total paths and 67 file blobs. The comparison finds 31 removed file blobs and 8 added file blobs. Every removed file blob is Vosk-specific. No other deleted source/configuration/documentation file was identified in this selected baseline comparison.
@@ -522,6 +522,9 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 **Open blockers — do not build yet**
 - No compile, lint, unit test, APK build, install, or POCO F3 Android 13 test has been run for these source changes. Static review cannot prove the current branch compiles.
 - The phone-action layer is still partial: `SmartCommandEngine` is a deterministic normalizer, while actions remain fixed branches in `CommandExecutor`/`DeviceActions`. Several Android 13 settings commands open Settings for the user rather than reliably toggling the setting. The planned structured action registry, per-action validation, and comprehensive permission/confirmation gates are not yet complete.
+- Wake-word detection still relies on continuous ASR rather than a dedicated low-power keyword-spotting model; false activation and battery use are untested.
+- Male Persian TTS and Shirazi dialect cannot be guaranteed by installed Android voices. The code prefers an identifiable offline male voice and provides a picker/volume slider, but device voice availability and offline behavior remain unverified.
+- Chat history is stored in app-private SharedPreferences, capped at 300 messages, and not encrypted at rest. This is separate from the encrypted voice-signature profile.
 - The previously observed Hooshi HTTP 401 remains unresolved. Provider documentation confirms Bearer `hk-` authentication and explains 401 as missing/invalid/disabled/expired key or inactive account. The API endpoint and header are not currently the leading suspected code defect.
 - Hooshi advises against direct mobile-app API calls; a server-side proxy is required before public distribution. Android Keystore encryption at rest does not make a client-side key a server secret.
 - Qwen3-0.6B is a compact fallback, not a powerful general reasoning model. Its artifact is 328 MiB and the model card reports roughly 1.9 GB peak RSS in a specified Pixel 8a test; POCO F3 memory/speed/heat/battery behavior is untested.
