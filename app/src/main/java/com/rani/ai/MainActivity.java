@@ -269,6 +269,10 @@ public class MainActivity extends Activity {
         Button saveOnlineButton = actionButton("ذخیره تنظیمات مغز آنلاین", Color.rgb(38, 125, 95), Color.WHITE);
         saveOnlineButton.setOnClickListener(v -> {
             String newKey = onlineApiKeyInput.getText().toString().trim();
+            if (!newKey.isEmpty() && !newKey.startsWith("hk-")) {
+                addMessage("کلید هوشی باید با «hk-» شروع شود. کلید را فقط از پنل رسمی هوشی بگیر و اینجا وارد کن.", false);
+                return;
+            }
             boolean keySaved = newKey.isEmpty() || OpenRouterClient.saveApiKey(this, newKey);
             OpenRouterClient.setModel(this, onlineModelInput.getText().toString());
             if (!keySaved) {
