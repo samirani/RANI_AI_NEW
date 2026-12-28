@@ -17,6 +17,10 @@ object LocalLanguageEngine {
 
     @Volatile private var engine: Engine? = null
     @Volatile private var conversation: Conversation? = null
+    @Volatile private var lastInitializationError: String? = null
+
+    @JvmStatic
+    fun getLastInitializationError(): String? = lastInitializationError
 
     @JvmStatic
     fun isModelReady(context: Context): Boolean = BundledModelInstaller.isQwenReady(context)
@@ -42,19 +46,33 @@ object LocalLanguageEngine {
         if (engine != null && conversation != null) return true
         return synchronized(lock) {
             if (engine != null && conversation != null) return@synchronized true
-            if (!BundledModelInstaller.ensureQwenInstalled(context)) return false
+            lastInitializationError = null
+            if (!BundledModelInstaller.ensureQwenInstalled(context)) {
+                lastInitializationError = BundledModelInstaller.getLastErrorMessage()
+                    .ifBlank { "آماده‌سازی مدل آفلاین ناموفق بود؛ فضای ذخیره‌سازی و گزارش عیب‌یابی را بررسی کن." }
+                return false
+            }
             val model = BundledModelInstaller.getQwenFile(context)
-            if (!BundledModelInstaller.isQwenReady(context)) return false
+            if (!BundledModelInstaller.isQwenReady(context)) {
+                lastInitializationError = "فایل مدل آفلاین معتبر نیست؛ نصب برنامه را بررسی کن."
+                return false
+            }
 
             // The upstream reference export peaks near 1.9 GiB RSS on another
             // Android device. Keep a conservative free-memory reserve so a
             // low-memory phone session fails gracefully instead of risking OOM.
             val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-                ?: return false
+                ?: run {
+                    lastInitializationError = "وضعیت حافظه گوشی قابل بررسی نیست؛ بارگذاری مدل آفلاین انجام نشد."
+                    return false
+                }
             val memoryInfo = ActivityManager.MemoryInfo()
             activityManager.getMemoryInfo(memoryInfo)
             val minimumAvailableBytes = 2250L * 1024L * 1024L
-            if (memoryInfo.availMem < minimumAvailableBytes) return false
+            if (memoryInfo.availMem < minimumAvailableBytes) {
+                lastInitializationError = "حافظه آزاد گوشی برای بارگذاری مدل آفلاین کافی نیست. برنامه‌های سنگین را ببند و دوباره تلاش کن."
+                return false
+            }
             var createdEngine: Engine? = null
             try {
                 createdEngine = Engine(
@@ -94,8 +112,8 @@ object LocalLanguageEngine {
                         "باز کردن مسیر در نقشه، فرم رویداد تقویم و انتخاب‌گر فایل؛ " +
                         "نمایش اعلان‌های اخیر پس از فعال‌سازی دسترسی اعلان‌ها؛ بازگشت، رفتن به صفحه اصلی، باز کردن پنل اعلان و تنظیمات سریع؛ " +
                         "اسکرول، سوایپ، کلیک روی متن و تایپ در فیلد فعال با سرویس دسترس‌پذیری. " +
-                        "برای تماس یا پیامک هرگز شماره را حدس نزن؛ فقط شماره‌ای را که کاربر گفته عیناً استفاده کن. " +
-                        "هیچ عمل حساس را ادعا نکن که انجام شده؛ برنامه فقط صفحه تأیید را باز می‌کند. " +
+                        "برای تماس یا پیامک هرگز شماره را حدس نزن؛ فقط شماره‌ای را که کاربر گفته یا از مخاطب مشخص و یکتا پیدا شده استفاده کن؛ هرگز شماره را حدس نزن. " +
+                        "تماس را هرگز با فرمان اولیه شروع نکن؛ ابتدا باید شماره یا مخاطب مشخص شود و سپس کاربر با گفتار صریح تأیید کند. تماس مستقیم فقط پس از تأیید و مجوز CALL_PHONE مجاز است؛ در غیر این صورت شماره‌گیر دستی پیشنهاد می‌شود. هرگز ادعا نکن تماس وصل شده؛ فقط بگو درخواست تماس به سیستم تلفن ارسال شده است. " +
                         "اگر فرمانی در فهرست نیست، آن را جعل نکن. " +
                         "نمونه: «اون چراغ پشت گوشی رو روشن کن» => " +
                         "{\\\"kind\\\":\\\"command\\\",\\\"value\\\":\\\"چراغ قوه رو روشن کن\\\"}. " +
@@ -116,6 +134,7 @@ object LocalLanguageEngine {
                 try { createdEngine?.close() } catch (_: Throwable) { }
                 engine = null
                 conversation = null
+                lastInitializationError = "بارگذاری مدل هوشمند آفلاین ناموفق بود؛ گزارش عیب‌یابی را بررسی کن."
                 false
             }
         }
