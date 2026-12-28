@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Bundle;
+import android.telecom.TelecomManager;
 import android.provider.CalendarContract;
 import android.provider.ContactsContract;
 import android.provider.Settings;
@@ -168,10 +170,16 @@ public final class DeviceActions {
                 return "برای تماس مستقیم اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن؛ بعد دوباره بگو «بله تماس بگیر». اگر پنجره نمایش داده نشد، برنامه رانی را باز کن و مجوز تماس را فعال کن.";
             }
             try {
-                Intent call = new Intent(Intent.ACTION_CALL, Uri.fromParts("tel", pending.number, null));
-                open(context, call);
+                TelecomManager telecomManager =
+                        (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
+                if (telecomManager == null) {
+                    open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
+                    pendingCall = null;
+                    return "سرویس تماس مستقیم در دسترس نبود؛ شماره‌گیر با شماره " + pending.label + " باز شد تا خودت تماس را آغاز کنی.";
+                }
+                telecomManager.placeCall(Uri.fromParts("tel", pending.number, null), new Bundle());
                 pendingCall = null;
-                return "درخواست تماس با " + pending.label + " به برنامه تلفن سپرده شد؛ وضعیت برقراری تماس را از صفحه تماس بررسی کن.";
+                return "درخواست تماس با " + pending.label + " به سیستم تلفن ارسال شد؛ وضعیت برقراری تماس را از صفحه تماس بررسی کن.";
             } catch (SecurityException e) {
                 requestPermission(context, Manifest.permission.CALL_PHONE,
                         "برای تماس مستقیم، اجازه شماره‌گیری تلفنی لازم است.");
