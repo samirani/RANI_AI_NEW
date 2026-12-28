@@ -1696,3 +1696,16 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 **Outcome and qualification:** automated CI build, APK verification, artifact upload, and release-publication steps passed. This is a successful build/publication result, not evidence that the APK has been installed or that voice recognition, wake phrase, offline model inference, Persian TTS, phone calls, permissions, or other runtime behavior has been tested on the POCO F3. Signing compatibility with any previously installed copy also remains unverified. Do not treat this record as approval to install or as device acceptance.
 
 **Files changed by this documentation update:** `RANI_MASTER_SPEC.md` and `docs/RANI_AUDIT_2026-12-28.md` only. No application source or workflow file was changed. The entry is being committed to both documents together.
+
+
+## 2026-12-28T23:28:13.152+03:30 — Investigation of POCO F3 installer “package invalid” message
+
+- Reviewed the user's Android Package Installer screenshot. The exact displayed message is: “App not installed because the package appears to be invalid.”
+- Re-read the current master specification and audit history, then inspected current main build configuration, workflow, GitHub Actions run #273, job steps, and published Release asset metadata.
+- Confirmed run #273 (`52370815590`) completed successfully for commit `0e580b25d066125bdd255e48d5ecf71479d2d39b`. The workflow's APK verification step, persistent-signing preparation, package metadata inspection, ARM64 ABI check, ZIP alignment check, archive integrity check, artifact upload, and Release publication all report success.
+- Confirmed published Release `v0.1.0-build273` contains `app-debug.apk`, content type `application/vnd.android.package-archive`, reported size 486,315,885 bytes, asset ID `960511961`, SHA-256 `773a796fa91602b18a5351e18e78101fb4ef88a78aff6be929bb840a20fc8eb0`.
+- Current Gradle configuration declares application ID `com.rani.ai`, `minSdk 24`, `targetSdk 35`, and ARM64-only native ABI (`arm64-v8a`); the user's POCO F3 / Android 13 / ARM64 platform is not excluded by these declared settings.
+- The workflow verifies APK signature schemes v2 and v3 and archive/alignment/ABI, but it does not verify installation on the actual POCO F3. The master specification already records that device installation and signing continuity against an older installed copy remain unverified.
+- No definitive source-side defect explaining the screenshot was established. The current evidence does not justify changing application source or declaring the APK corrupt. Plausible remaining causes include an incomplete/corrupted download or transfer, installing a different file than the published Release asset, or an update-signature mismatch with an already-installed RANI package; these remain hypotheses until the exact downloaded APK is checked.
+- No APK was downloaded or inspected in this investigation; no source, build configuration, workflow, or application code was changed; no build, installation, or device test was performed.
+- Next diagnostic requirement: compare the exact APK file on the phone with the published asset digest and establish whether this was a fresh install or an update over an existing RANI installation. Request the download source and install context before making any corrective source change.
