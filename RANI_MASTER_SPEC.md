@@ -736,3 +736,23 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Qwen3 model card, current artifact size, Apache license, LiteRT-LM version and memory measurements: https://huggingface.co/litert-community/Qwen3-0.6B
 - Qwen immutable artifact revision: https://huggingface.co/litert-community/Qwen3-0.6B/commit/2670e142a0d16a1b685be6604e5b4f2b31a826d7
 - Nava Nano immutable Q8 revision: https://huggingface.co/Nimruz/Nava-Nano-v1/commit/30233584c981e593b36394812b99525d887b08bd
+
+
+## 14.16 Stage 3 — source inventory before bundled-model implementation (2026-12-28)
+
+### Confirmed runtime download/UI references
+- `MainActivity.java`: declares ASR and Qwen download buttons; builds the offline settings section around them; contains `downloadSpeechModel()` and `downloadLanguageModel()` callbacks; displays progress, retry and completion messages. This is the primary model-download UI to remove.
+- `HybridSpeechManager.kt`: downloads Shenava ASR files and optional CAM++ via `HttpURLConnection`; stores files under `filesDir`; has `DownloadListener`, download methods, model markers and Shenava-specific paths. It must be converted to Nava Nano Q8 verified bundled-asset installation and path mapping.
+- `LocalLanguageEngine.kt`: downloads Qwen via `HttpURLConnection`; stores it in `filesDir`; has download listener/progress callbacks and readiness checks. It must use the bundled Qwen asset installer and remove all runtime network-download logic.
+- `VoiceEnrollmentActivity.java`: exposes a CAM++ download button, progress/retry UI, and enrollment gating on the downloaded CAM++ model. Since CAM++ is excluded from the mandatory package and its Persian suitability is not validated, this optional speaker-enrollment/verification UI and its model-download flow must not remain as a broken feature.
+- `VoiceService.java`: loads ASR on service startup and includes optional CAM++ speaker enrollment/reload/verification flows, notification text, and command gating. Remove CAM++-dependent paths while preserving independent ASR, wake-word, chat and phone-command behavior.
+- `DiagnosticsActivity.java`: reports whether ASR/Qwen/CAM++ files were downloaded. Change diagnostics to report bundled asset verification / extraction / model readiness; never imply that the user should download a model.
+- `OfflineBrain.java`: fallback responses still instruct users to download Qwen. Replace with accurate bundled-model preparation/corruption/insufficient-memory messages.
+- `AndroidManifest.xml`: inspect and remove the now-unused speaker enrollment activity declaration after its feature is removed.
+- `README.md`: currently documents separate Shenava/CAM++/Qwen runtime downloads and must be reconciled after source changes.
+- `app/build.gradle` and `.github/workflows/build.yml`: implement immutable build-time model staging and APK asset inclusion; keep the workflow hard-disabled and do not dispatch it.
+
+### Scope boundary
+- The optional offline dictionary has a separate data-download flow; it is not one of the ASR/LLM/TTS model downloads and is not included in this removal unless inspection shows it is actually a model artifact. Preserve the dictionary's own functionality and UI.
+- No source file has been changed in this inventory step. No model binaries were added. No build, workflow dispatch, APK, installation, or device test was performed.
+- Stage 3 is now in progress. Make source changes in small, reviewable commits and update this master specification and the audit log alongside each change.
