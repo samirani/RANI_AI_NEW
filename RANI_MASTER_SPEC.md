@@ -864,3 +864,52 @@ This addendum makes the remaining owner-voice work explicit as release-blocking 
 - Source inspection only; no code changed for this addendum.
 - The action executor's full Android runtime behavior and individual permissions remain unverified on POCO F3.
 - This is a dependency/risk record for the first AI-brain workstream, not a claim that the phone-action system is complete.
+
+
+### 14.22 Product direction — offline-only intelligent assistant and local knowledge library (2026-12-28)
+
+**User-approved product direction**
+- The user has decided to set aside online AI entirely. RANI's intended conversational intelligence and knowledge must operate locally on the POCO F3 without requiring internet access, cloud inference, an API key, or a remote AI endpoint.
+- This is a product-direction decision, not a claim that the current source already satisfies it. Existing online code may remain temporarily during audit, but it must not be treated as part of the target user experience. Its eventual removal/disablement must be planned as an isolated, reviewed change after the local path is validated.
+- Internet may still be optionally useful for unrelated user-chosen functions in a future version, but it must never be required for RANI's core chat, knowledge retrieval, speech recognition, or phone-command interpretation. The current target is no online AI dependency.
+
+**Target offline capabilities**
+1. Persian natural-language conversation and general question answering.
+2. Explanation, tutoring, summarization, translation, writing assistance, reasoning, and step-by-step problem solving within the model's demonstrated limits.
+3. Retrieval of relevant passages from a bundled, searchable offline knowledge library, with source/title/version metadata and clear distinction between retrieved facts and model-generated reasoning.
+4. Persian speech recognition, wake phrase handling, and Persian speech output using local assets where technically and legally feasible.
+5. Natural-language phone-command interpretation through a local model, with every proposed action validated by the deterministic command/action layer, Android permissions, platform restrictions, and explicit confirmation where required.
+6. Graceful operation when optional features (speaker recognition, a particular knowledge collection, or TTS voice) are unavailable; optional-feature failure must not disable ordinary chat or core ASR.
+
+**Knowledge-library strategy**
+- Do not attempt to make the language model itself memorize an unbounded encyclopedia. Combine a compatible local language model with a curated, versioned, searchable offline knowledge collection and retrieval-augmented generation (RAG).
+- Candidate knowledge domains include Persian language and reference works; mathematics and science; computing and technology; history and geography; practical education; everyday health information with cautious safety boundaries; and device/app usage guides. Final domain selection, source selection, redistribution rights, language coverage, freshness, and storage budget must be documented before packaging.
+- Every bundled collection must record provenance, publisher/author, license and redistribution permission, version/date, language, file format, size, integrity hash, and update/replacement policy. Do not scrape or bundle copyrighted databases without permission.
+- Retrieval must expose source titles or references in RANI's answer when possible, avoid presenting unsupported guesses as sourced facts, and say when the local library has no adequate evidence.
+- The library must be usable without network access after installation. No in-app download buttons, hidden model/knowledge downloads, or first-run network bootstrap. Future content updates are delivered only through a reviewed new APK/package unless the user later explicitly changes this requirement.
+
+**Model and device feasibility gates**
+- The current Qwen3-0.6B LiteRT-LM code path is not yet proven to provide the desired breadth or quality of Persian conversation, reasoning, or command understanding. Do not assume that merely bundling the current model satisfies the product goal.
+- Compare candidate local models using documented license, ARM64/Android runtime compatibility, actual memory footprint, storage size, context length, Persian language quality, tool/JSON reliability, latency, thermal impact, and battery consumption on the POCO F3 class of hardware.
+- Select the strongest model that can run reliably within the device's real memory and thermal limits. If no single model meets all requirements, document a practical multi-component design (small local LLM + retrieval library + deterministic skills) and its limits rather than promising cloud-level capability.
+- Establish measurable evaluation sets in Persian for general Q&A, reasoning, summarization, factual retrieval, ambiguous requests, and safe phone-action proposals. Record unsupported-answer rate, factual accuracy, JSON/schema validity, latency, peak memory, and thermal/battery observations during a later authorized device test.
+- The assistant must be transparent when it does not know, when a source is missing, or when a task exceeds the local model's capabilities. Never fabricate citations, current events, live data, or claim up-to-date information without a locally bundled dated source.
+
+**Architecture and safety boundaries**
+- Keep ASR, local language model, knowledge retrieval, TTS, speaker verification, and Android action execution as separable components with explicit interfaces and independent diagnostics.
+- The LLM may propose a structured action only. The validated CommandExecutor/action registry remains the sole execution boundary; the model must not directly invoke Android APIs, bypass permissions, or silently perform sensitive actions.
+- Preserve user consent and Android runtime/special-access requirements for contacts, calls, SMS, notifications, accessibility, microphone, and other device capabilities.
+- Do not let a failure in optional speaker recognition or knowledge retrieval stop basic voice capture or ordinary chat. Report subsystem-specific errors.
+
+**Migration and acceptance criteria**
+- Complete the read-only audit of the AI brain, local model, retrieval/knowledge, and all online call sites before making any change.
+- Prepare an isolated migration plan to remove the online AI endpoint, API-key settings/storage, online fallback paths, and online-only UI. Inspect all references and callers before each change; do not make unrelated UI, ASR, TTS, speaker, or action-executor changes in the same patch.
+- Bundle the selected local model, tokenizer/config/runtime assets, ASR assets, TTS assets where feasible, and approved knowledge collections with the install package. Verify provenance, license, checksums, and load paths; no separate first-run downloads.
+- Acceptance requires a later separately authorized POCO F3 test with internet disabled: install and first launch without network; complete a Persian typed conversation; complete a Persian voice conversation; answer representative questions using both model knowledge and retrieved local sources; handle unsupported questions honestly; and propose/execute only permitted phone actions through the validated action boundary.
+- The user has not authorized builds or device tests. The standing no-build hold remains in force: no Gradle build, compile, lint, test, APK packaging/release, installation, or device testing until the user separately authorizes it. Continue source-only audits and documentation.
+
+**Current status**
+- Offline-only direction: explicitly requested by the user.
+- Current implementation readiness: not established. The existing source audit found Qwen3-0.6B requires a separately downloaded file and has no verified packaged-asset load path; general offline answer quality and device performance are unverified.
+- Online endpoint removal: not yet performed; it must wait until the full call-site audit and a minimal migration plan are complete.
+- Offline knowledge library: target architecture documented; actual source corpus, rights, packaging, retrieval quality, and storage budget remain to be researched and implemented.
