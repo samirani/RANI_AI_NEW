@@ -110,7 +110,7 @@ public class VoiceService extends Service {
             new Thread(() -> {
                 try {
                     speechManager = new HybridSpeechManager();
-                    updateNotification("در حال بارگذاری موتور شنوا ریزه و تشخیص گوینده...");
+                    updateNotification("در حال بارگذاری موتور گفتار؛ شناسایی گوینده اختیاری است");
                     boolean loaded = speechManager.loadModel(getApplicationContext());
                     if (!serviceRunning) return;
                     if (!loaded) {
@@ -126,8 +126,8 @@ public class VoiceService extends Service {
                         return;
                     }
                     updateNotification(speechManager.isSpeakerReady()
-                            ? "رانی آماده است؛ تشخیص صدای گوینده هم فعال شد"
-                            : "رانی آماده است؛ مدل تشخیص گوینده هنوز آماده نیست");
+                            ? "رانی آماده است؛ موتور گفتار و مدل اختیاری گوینده بارگذاری شدند"
+                            : "رانی آماده است؛ موتور گفتار مستقل فعال است");
                     if (pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
                 } catch (Exception e) {
                     Log.e(TAG, "Voice service error", e);
@@ -174,7 +174,6 @@ public class VoiceService extends Service {
             if (result == null || result.isEmpty()) return;
 
             if (!wakeWordDetected) {
-                String heard = extractRecognizedText(result);
                 if (wakeWordManager.processResult(result)) {
                     wakeWordDetected = true;
                     listeningForCommand = false;
@@ -443,7 +442,7 @@ public class VoiceService extends Service {
                 speakerEnrollmentMode = true;
                 updateNotification("ثبت صدای صاحب رانی شروع شد؛ سه جمله با صدای طبیعی بگو");
             } else {
-                respondAndResume("مدل تشخیص گوینده هنوز آماده نیست. اینترنت را وصل کن و رانی را یک‌بار خاموش و روشن کن.");
+                respondAndResume("مدل اختیاری تشخیص گوینده آماده نیست. از صفحه امضای صوتی آن را دانلود کن.");
                 return;
             }
         }
@@ -466,11 +465,15 @@ public class VoiceService extends Service {
         boolean speakerRecognitionEnabled = getSharedPreferences("rani_settings", MODE_PRIVATE)
                 .getBoolean("speaker_recognition_enabled", false);
         if (speakerRecognitionEnabled && SpeakerVerifier.isEnrolled(this)) {
-            if (speakerVector == null) {
+            if (speechManager == null || !speechManager.isSpeakerReady()) {
+                getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                        .putBoolean("speaker_recognition_enabled", false).apply();
+                updateNotification("مدل اختیاری گوینده در دسترس نیست؛ شناسایی خاموش شد و ASR ادامه دارد");
+            } else if (speakerVector == null) {
                 respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ یک جمله کامل‌تر و واضح‌تر بگو.");
                 return;
             }
-            if (speechManager == null || !speechManager.isSpeakerReady() || !SpeakerVerifier.verify(this, speakerVector)) {
+            else if (!SpeakerVerifier.verify(this, speakerVector)) {
                 respondAndResume("این صدا با نمونه صدای ثبت‌شده مطابقت کافی ندارد.");
                 return;
             }
@@ -541,14 +544,6 @@ public class VoiceService extends Service {
         try { return new JSONObject(json).optString("partial", "").trim(); }
         catch (Exception e) { return ""; }
     }
-    private String extractRecognizedText(String json) {
-        try {
-            JSONObject object = new JSONObject(json);
-            String text = object.optString("partial", "");
-            if (text.isEmpty()) text = object.optString("text", "");
-            return text.trim();
-        } catch (Exception e) { return ""; }
-    }
     private void stopRecorder() {
         if (audioRecorder != null) {
             audioRecorder.stop();
@@ -583,6 +578,11 @@ public class VoiceService extends Service {
         SpeakerVerifier.cancelEnrollment(this);
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit().putBoolean("assistant_enabled", false).apply();
         mainHandler.removeCallbacksAndMessages(null);
+        pendingTurn.setLength(0);
+        pendingTurnSnapshot = "";
+        speakerVectorSum = null;
+        speakerVectorCount = 0;
+        ChatMessageStore.clearDraft(this);
         stopRecorder();
         releaseWakeLock();
         if (raniTTS != null) { raniTTS.shutdown(); raniTTS = null; }
