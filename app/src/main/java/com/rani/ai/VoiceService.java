@@ -453,7 +453,7 @@ public class VoiceService extends Service {
         listeningForCommand = false;
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
-        Log.d(TAG, "OFFLINE COMMAND RECEIVED: " + command);
+        Log.d(TAG, "Voice command received; chars=" + (command == null ? 0 : command.length()));
         if (!speakerEnrollmentMode && SpeakerVerifier.consumeEnrollmentRequest(this)) {
             if (speechManager != null && speechManager.isSpeakerReady()) {
                 speakerEnrollmentMode = true;
@@ -507,19 +507,6 @@ public class VoiceService extends Service {
                 if (serviceRunning) respondAndResume(answer);
             });
         }, "RaniVoiceBrain").start();
-    }
-
-    private void handleUnrecognizedSpeech() {
-        if (!serviceRunning) return;
-        stopRecorder();
-        if (speakerEnrollmentMode) {
-            respondAndResume("نمونه صدا واضح تشخیص داده نشد. همان جمله را در محیط آرام‌تر و با صدای طبیعی دوباره بخوان.");
-            return;
-        }
-        if (pendingTurn.length() == 0) {
-            ChatMessageStore.append(this, "user", "[گفتار دریافت شد، اما متن قابل تشخیص نبود]");
-        }
-        respondAndResume("بخشی از گفتارت را نتوانستم به متن قابل اعتماد تبدیل کنم. واضح‌تر ادامه بده؛ اگر چند بخش داری، بعد از آخرین بخش بگو «تموم شد».");
     }
 
     private String enrollmentSentence(int completedSamples) {
