@@ -115,7 +115,7 @@ public final class DeviceActions {
     }
 
     private static boolean isCallRequest(String command) {
-        return has(command, "تماس با", "تماس بگیر", "زنگ بزن", "شماره گیری", "شماره‌گیری");
+        return has(command, "تماس با", "تماس بگیر", "زنگ بزن", "شماره گیری", "شماره‌گیری", "شماره رو بگیر", "شماره بگیر");
     }
 
     private static String prepareCall(Context context, String command) {
@@ -151,6 +151,7 @@ public final class DeviceActions {
         if (pending == null) return null;
         if (System.currentTimeMillis() - pending.createdAt > PENDING_CALL_TIMEOUT_MS) {
             pendingCall = null;
+            if (isCallRequest(command)) return null;
             return "مهلت تأیید تماس گذشت؛ اگر هنوز می‌خواهی تماس بگیری، دوباره فرمان بده.";
         }
         if (has(command, "نه", "لغو", "بیخیال", "بی خیال", "منصرف شدم")) {
@@ -246,7 +247,7 @@ public final class DeviceActions {
     private static String spokenDigit(String token) {
         switch (token) {
             case "صفر": case "zero": return "0";
-            case "یک": case "يه": case "one": return "1";
+            case "یک": case "يه": case "یه": case "one": return "1";
             case "دو": case "two": return "2";
             case "سه": case "three": return "3";
             case "چهار": case "four": return "4";
@@ -290,7 +291,7 @@ public final class DeviceActions {
 
     private static String extractCallName(String command) {
         String name = command;
-        String[] remove = {"زنگ بزن", "تماس بگیر", "تماس", "شماره گیری", "شماره‌گیری", "شماره"};
+        String[] remove = {"زنگ بزن", "تماس بگیر", "تماس", "شماره گیری", "شماره‌گیری", "شماره رو بگیر", "شماره بگیر", "شماره"};
         for (String phrase : remove) name = name.replace(phrase, " ");
         name = name.replace("به ", " ").replace("با ", " ").replace("برای ", " ")
                 .replace("را ", " ").replace(" رو", " ").replaceAll("\\s+", " ").trim();
