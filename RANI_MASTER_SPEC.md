@@ -780,3 +780,28 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 **Verification restrictions**
 - The source commits above are not proof of working behavior. No Gradle build, compile, tests, APK packaging, installation, or device testing has been run.
 - The no-build hold in section 14.8 remains active. Continue source/document review only until the user separately authorizes builds and device tests.
+
+
+### 14.19 Follow-up: owner voice enrollment completion gates (2026-12-28)
+
+This addendum makes the remaining owner-voice work explicit as release-blocking requirements. It supplements section 14.18 and does not change the no-build hold.
+
+**Required implementation order**
+1. Confirm whether owner voice recognition remains a supported feature. If retained, identify the exact CAM++ model artifact, upstream source, license/redistribution terms, architecture/runtime compatibility, expected size, and SHA-256. Bundle it with the APK and load it from the app's packaged assets; do not rely on a separately downloaded external model directory.
+2. Only after the bundled model is present and successfully loadable, remove the CAM++ download button, download prompt, and all related download-management UI. Do not remove the download control first and leave enrollment unusable.
+3. Keep speaker-model readiness independent from Sherpa-ONNX ASR readiness. Failure or absence of the optional speaker model must not stop microphone capture, wake phrase detection, ordinary Persian transcription, or assistant chat. Show a clear speaker-feature-specific diagnostic.
+4. For each of the three enrollment utterances, validate that actual audio was captured, the segment meets a justified minimum duration and voice-activity requirement, and the resulting embedding has the expected dimension, finite values, and nonzero norm. Reject silent, clipped, corrupt, too-short, or otherwise unusable samples; ask the user to repeat the same sample and do not increment the completed count.
+5. Before replacing an existing owner profile, validate consistency across all three new embeddings and confirm encrypted persistence succeeds. Preserve the previous valid profile if any new sample or save operation fails.
+6. Evaluate similarity thresholds using representative samples from the owner and non-owners, including normal changes in speaking style and recording conditions. Record false-acceptance and false-rejection results. The existing cosine threshold of 0.50 is provisional only and must not be described as accurate or calibrated until evidence supports it.
+7. Verify recorder start, active capture, read errors, stop/release, cancellation, interruption recovery, permission denial/revocation, and MIUI privacy restrictions. Distinguish microphone-capture failure from ASR model-load failure and optional speaker-model failure in diagnostics.
+
+**Required completion evidence**
+- Source review confirms all three enrollment samples pass the quality and consistency gates before a profile is saved.
+- The packaged CAM++ asset and all required runtime files have recorded provenance, license, version, size, and SHA-256, and load without an in-app download.
+- A later authorized POCO F3 test demonstrates successful three-sample enrollment, encrypted persistence across process restart, profile deletion/re-enrollment, owner acceptance, non-owner rejection, and uninterrupted ordinary ASR when speaker recognition is disabled or fails.
+- Report measured limitations and false-acceptance/false-rejection results; do not promise perfect identity verification. Speaker similarity is not a substitute for device authentication or liveness detection.
+
+**Current status and restrictions**
+- The AudioRecorder and VoiceService source changes recorded in section 14.18 remain source-level changes only; they have not been built or runtime-verified.
+- CAM++ packaging/loading, sample-quality validation, profile consistency protection, threshold evaluation, and POCO F3 acceptance checks remain open until evidence is recorded.
+- No Gradle build, compile, lint, test, APK packaging/release, installation, or device test is authorized under the current hold. Continue repository/source/document inspection and permitted source-only remediation. Obtain the user's separate authorization before any build or device-test activity.
