@@ -1,100 +1,139 @@
-# RANI AI — Repository Audit & Remediation Log
-**Date:** 2026-12-28  
-**Repository:** `samirani/RANI_AI_NEW`  
-**Branch:** `main`  
-**Audit baseline:** `9b90ab3c11d53902913ba7a5893a927555622d2e`  
-**Build-hold commit:** `edf6ebbb61d1f624b496d0c2b015deb20049820c`  
-**Device target:** Xiaomi POCO F3 / Android 13
+# RANI AI — Source Audit and Remediation Report
 
-> This is a source and repository inspection. No build, APK assembly, installation, or device test was run as part of this audit. The build hold in the master specification is active.
+**Audit date:** 2026-12-28  
+**Target device:** Xiaomi POCO F3 / Android 13 / ARM64  
+**Current source HEAD at this report:** `9a85ffbaf2dc702f7aeb0735ff04b4ef6249e4ff`  
+**Audit mode:** repository/source/history review only. **No APK was built, installed, or tested after the user's no-build instruction.**
 
 ## 1. Executive result
 
-The repository is not ready for a new APK. Several core requirements exist only in the specification or are partially implemented. The most serious confirmed gaps are: speech transcripts and answers are sent to notifications instead of the main chat; voice turns are finalized after a short silence rather than accumulated until «تموم شد»; optional speaker recognition is technically coupled to ASR; and model downloads are not protected by cryptographic integrity checks.
+The repository has received substantial source-level remediation, but the project is **not ready for an APK build or device test**. The build workflow is now hard-disabled. The current source changes have not been compiled, linted, or executed on the POCO F3, so they must not be described as verified working behavior.
 
-The repository-wide history comparison also shows that the files removed since the historical baseline are Vosk-specific. Since the user explicitly ordered complete Vosk removal, those files must stay removed. No other deleted source/configuration paths were identified in that comparison.
+The most important user-facing issue—showing spoken text and RANI's replies in the main chat screen rather than only in Android notifications—has now been connected in source through a package-scoped service/activity event bridge and a persistent app-private chat store. Multi-segment voice turns, the explicit «تموم شد» control, assistant replies as separate bubbles, scroll-position preservation, and status-only notifications are also implemented in source.
 
-## 2. Historical file recovery
+## 2. Historical file recovery and APK-size investigation
 
-Compared the recursive tree at `0c7f50c5ec0c5137621099ce5e26a394dd66b673` with the current tree.
+The earlier concern about a roughly 200 MB package has now been checked against Git history, release metadata, and historical trees.
 
-| Metric | Historical baseline | Current tree |
-|---|---:|---:|
-| Total paths | 93 | 57 |
-| File blobs | 67 | 41 |
-| Removed file paths | — | 26 |
-| Added file paths | — | 5 |
+### Repository-tree comparison
 
-All 26 removed paths are Vosk-related:
-- `VoskManager.java`
-- `app/src/main/assets/model/**`
-- `vosk_parts/**`
-- `extract-vosk.yml`
+Compared with historical baseline commit `0c7f50c5ec0c5137621099ce5e26a394dd66b673`:
 
-This is intentional and required by master spec section 14.5. **Do not restore any Vosk file or model.** The inspected historical tree contains no Shenava ONNX or Qwen LiteRT-LM weights. Their absence from the current source tree is consistent with the present runtime-download design, but the download flow still needs integrity validation.
+- Historical tree: 93 total paths, 67 file blobs.
+- Current tree at this audit: 60 total paths, 44 file blobs.
+- Removed file blobs: 31.
+- Added file blobs: 8.
+- **All 31 removed file paths are Vosk-specific**: Vosk manager/dependency/model assets, Vosk ZIP parts, and the Vosk extraction workflow. No non-Vosk project-owned source/configuration file was identified as missing in this comparison.
 
-This comparison covers the selected historical baseline. It cannot rule out losses before that commit or in an earlier user-held archive that is not present in Git history.
+This is consistent with the user's explicit decision to remove Vosk completely. **Do not restore any Vosk file or dependency.** The current source tree has no `VoskManager.java`, no Vosk model assets, no `vosk_parts`, and no Vosk dependency in `app/build.gradle`. Historical migration documents may still mention Vosk as history.
 
-## 3. Confirmed findings
+### Release-size timeline
 
-| ID | Severity | Area | Finding | Status |
-|---|---|---|---|---|
-| AUD-01 | Critical | Chat UI | `MainActivity` has no voice-service event receiver or durable conversation history. | Open |
-| AUD-02 | Critical | Voice service | `VoiceService` puts recognized speech and assistant answers into notification content. | Open |
-| AUD-03 | Critical | Turn-taking | A 1.1-second silence timer finalizes a turn; no multi-segment accumulation until «تموم شد» or UI end-turn control. | Open |
-| AUD-04 | High | ASR / speaker | CAM++ is mandatory in model completeness, model loading, and the ASR audio path, so optional speaker recognition can block ASR. | Open |
-| AUD-05 | High | Voice signature | Dedicated screen and three phrases exist, but no separate consent confirmation, no deletion confirmation, and no independent speaker enable/disable control. | Open |
-| AUD-06 | High | Model integrity | Shenava/CAM++ downloads rely on file-size checks, not pinned SHA-256 checksums; progress uses a hard-coded 100 MB estimate. | Open |
-| AUD-07 | High | Local LLM | Qwen3 LiteRT-LM download checks only a 300 MB minimum file length; no cryptographic integrity check. | Open |
-| AUD-08 | High | Online LLM | Online requests contain only the current user message, not conversation history. | Open |
-| AUD-09 | High | Online provider | Previous test returned HTTP 401 `invalid_api_key`; cause remains unverified. | Open |
-| AUD-10 | High | Build config | Both root `build.gradle` and `build.gradle.kts` exist with different AGP versions; no Gradle wrapper is tracked. | Open |
-| AUD-11 | Medium | Wake phrase | Wake phrase is matched against ASR text rather than a dedicated wake-word model; real reliability/background behavior is untested. | Open |
-| AUD-12 | Medium | TTS | Android Persian TTS is used if installed, but voice selection and user-adjustable volume are absent. | Open |
-| AUD-13 | Medium | Accessibility | Text click chooses the first partial text match; duplicate/ambiguous targets need rejection rather than first-match behavior. | Open |
-| AUD-14 | Medium | Tests/docs | No test source tree is present; README is only 13 bytes; legacy Persian spec conflicts with the master spec. | In progress |
+| Release | APK size | Verified change |
+|---|---:|---|
+| build154 / build163 | about 284.1 MB | Earlier universal/large package |
+| build164 | about 121.8 MB | The only source change between build163 and build164 was `app/build.gradle` adding the `arm64-v8a` ABI filter. The reduction is explained by dropping other native ABIs, not by deleting the Persian speech model. |
+| build237 | about 121.9 MB | Last large package before the Vosk removal change |
+| build243 | about 60.2 MB | Vosk manager, dependency, Vosk model assets, ZIP parts, and extraction workflow were removed as requested |
+| build253 | about 60.2 MB | Latest existing release before the current remediation series |
 
-## 4. Current technical facts
+Therefore, the reduction from about 284 MB to 122 MB was an ABI packaging change; the reduction from about 122 MB to 60 MB was the intentional Vosk removal. The 60 MB APK does not contain the new model weights. Current models are downloaded separately at runtime:
 
-- `app/build.gradle`: compileSdk 35, minSdk 24, targetSdk 35, Java/Kotlin target 17, arm64-v8a only, versionCode 230, versionName `2.9.0-bilingual-test`.
-- Dependencies: LiteRT-LM Android 0.20.0 and Sherpa-ONNX v2.0.4. No Vosk dependency appears in this module file.
-- `AndroidManifest.xml`: microphone foreground service and the app's requested permissions are declared; runtime permission UX and Android/OEM restrictions still require a detailed action-by-action audit.
-- Speech ASR candidate: Shenava Rizeh v1.6 streaming Zipformer2 through Sherpa-ONNX.
-- Speaker model: 3D-Speaker CAM++ trained on Chinese/English; Persian/Shirazi accuracy is not established.
-- Local LLM candidate: Qwen3-0.6B LiteRT-LM.
-- Online endpoint: `https://api.hooshi.ai/v1/chat/completions`; default model `gemini/gemini-3.6-flash`; key is encrypted with Android Keystore.
-- No Shenava, CAM++, or Qwen model weights are currently tracked in the repository tree.
-- The previous main-branch commit triggered GitHub Actions run 253 before the current no-build instruction. That run completed successfully. It is not evidence that the identified runtime requirements pass on the phone.
+- Shenava Rizeh v1.6 Sherpa-ONNX ASR: approximately 65 MiB for the selected streaming assets.
+- Optional CAM++ speaker model: approximately 28.3 MB.
+- Qwen3-0.6B LiteRT-LM: 328 MiB.
 
-## 5. Changes already made during this audit
+The earlier 284 MB package is not a suitable restore target: it includes Vosk and additional ABI payloads, both contrary to the current architecture and the user's explicit Vosk-removal instruction.
 
-1. **Build automation hold:** commit `edf6ebbb61d1f624b496d0c2b015deb20049820c` removed push-triggered APK builds and added a manual boolean opt-in gate. Do not enable it during this hold.
-2. **Master spec:** commit `a8513f85486282a4a1d6479bb84a063698fd7772` corrected the old Vosk-recovery wording and added sections 14.8–14.9.
-3. **Legacy spec alignment:** commit `46bafd74f0b48e7717cadcce28aa72ee79da95cf` marked `docs/RANI_PROJECT_SPEC_FA.md` as legacy and corrected its Vosk and build-policy contradictions.
+## 3. Source changes now present
 
-These are documentation/workflow corrections. They do not mean the runtime defects above are fixed.
+The following changes are in the current repository. They are **source-level implementations only** until a later authorized build and device test.
 
-## 6. Remediation sequence
+### Main chat and voice interaction
 
-1. Preserve the no-build hold.
-2. Fix service-to-main-chat event delivery, persisted chat history, live partial transcript, and notification privacy.
-3. Implement multi-segment turn accumulation and «تموم شد» / explicit end-turn behavior.
-4. Decouple ASR from optional speaker recognition; add independent speaker controls and consent/deletion confirmations.
-5. Add pinned model metadata and SHA-256 validation; separate ASR and speaker downloads; improve retry/resume/cancel and accurate progress.
-6. Fix online context handling and diagnose the provider's 401 without exposing the API key.
-7. Resolve Gradle configuration ambiguity and provide a reproducible phone-friendly workflow without running a build.
-8. Audit permission gates, action results, ambiguous Accessibility targets, TTS controls, wake-word reliability, and resource use.
-9. Add non-build static checks and source tests. Only after all source problems are addressed and the user separately authorizes a build may build/device acceptance begin.
+- Added `ChatMessageStore` for app-private persistent user/assistant chat messages and a transient voice draft.
+- Added package-scoped broadcasts from `VoiceService` for partial transcript, history changes, and actual service-state changes.
+- `MainActivity` receives those events while foregrounded and reloads stored history when it resumes.
+- Partial ASR text updates one live draft bubble rather than creating a bubble for every partial result.
+- Finalized voice segments accumulate in order; the user can say «تموم شد» or use the visible end-turn control.
+- The wake phrase handler preserves recognized words spoken immediately after «سلام رانی» in the same utterance.
+- User speech and RANI's textual answer are stored as separate messages. Text delivery does not depend on TTS success.
+- Notifications now contain service/model status only; the raw voice command is no longer written to Logcat.
+- Chat auto-scroll only follows new content when the user was already near the bottom, preserving manual history browsing.
+- If audio is detected but no transcript can be produced, the chat receives a visible non-verbatim recognition-failure marker.
 
-## 7. Acceptance gates
+### Speech and speaker recognition
 
-- Every spoken phrase appears on the main chat screen in order; partial text updates in place; one finalized user message is stored; assistant text appears separately.
-- A pause does not prematurely execute a command. RANI waits for «تموم شد» or the explicit end-turn control.
-- Notification content is status-only and contains no full private transcript or answer by default.
-- ASR remains operational with CAM++ absent, disabled, or failing.
-- Speaker enrollment requires informed affirmative consent; profile deletion requires confirmation; speaker recognition is independently switchable.
-- Every downloaded model is verified against pinned cryptographic metadata before loading.
-- Online requests preserve approved conversation context and the 401 failure is diagnosed with evidence.
-- All actions are permission-aware, confirmation-gated where consequential, and report only verified outcomes.
-- Build and device tests remain **not authorized** until the user lifts the hold.
+- Sherpa-ONNX + Shenava remains the ASR engine; Vosk is not restored.
+- CAM++ is a separate optional speaker-recognition download. Missing CAM++ must not prevent ordinary ASR.
+- ASR and speaker assets have SHA-256 checks and verification markers; a failed verification invalidates the marker so a clean re-download can be offered.
+- The voice enrollment screen has three fixed phrases, explicit consent, model download, progress/cancel controls, an independent speaker-recognition toggle, and confirmed deletion.
+- Speaker embeddings are now encrypted with Android Keystore AES-GCM. Partial enrollment sums remain in memory only. Existing plaintext profiles are migrated to encrypted storage where possible.
+- If speaker recognition is enabled but the profile/model is unavailable or cannot be decrypted, the command gate now fails closed instead of silently bypassing speaker verification.
+- Speaker matching is still a convenience check, not liveness detection or strong authentication.
 
+### Local and online language engines
+
+- Qwen3 model download and initialization now verify the pinned SHA-256. A corrupt file invalidates the verification marker.
+- The local engine seeds a bounded recent-chat context from the app-private history.
+- Online history transmission is off by default and has a separate explicit opt-in. Common Hooshi/OpenAI key and Bearer-token patterns are redacted before historical messages are sent.
+- Hooshi API key input is checked for the documented `hk-` prefix.
+- User-facing fallback responses now explain missing model/API/authentication state instead of returning a generic «نمی‌توانم».
+- The app warns that direct mobile API calls are not as safe as a server-side proxy.
+
+### Phone actions and safety
+
+- Accessibility text clicks now prefer exact labels and refuse ambiguous matches instead of clicking the first item.
+- App launch now refuses equal-scoring ambiguous app-name matches.
+- Contact lookup refuses ambiguous names/numbers before opening the dialer or SMS composer.
+- Microphone/notification permissions are requested when the user enables listening, not automatically on app launch.
+- A diagnostics screen now reports speech/local-model state, online key presence (never the key itself), validated internet, speaker profile state, permissions, Accessibility, and battery exemption.
+
+### Build and repository hygiene
+
+- README is no longer a placeholder; it documents architecture, model downloads, privacy, and blockers.
+- The Persian legacy spec now states that `RANI_MASTER_SPEC.md` is the authoritative document.
+- Root Groovy and Kotlin DSL plugin versions have been aligned.
+- CI versionCode is now based on `GITHUB_RUN_NUMBER` to avoid repeating the same versionCode on every future build.
+- GitHub Actions uses Gradle 8.14.4 and setup-java v5, disables the Gradle build cache for future verification, and is configured to run unit-test/lint tasks before packaging.
+- The build job has an explicit hard-false condition. It cannot produce an APK while the hold remains.
+- Future workflow execution requires a persistent signing key; it no longer falls back to a disposable debug keystore.
+
+## 4. Verified external/model facts
+
+- Shenava Rizeh v1.6 is a 60M-parameter Persian/English Zipformer2 RNN-T with streaming Sherpa-ONNX assets and is published as GPL-3.0-or-later. Review its license obligations before redistribution.
+- The selected Qwen3-0.6B LiteRT-LM artifact is 328 MiB with a 4096-token context. Its model card reports roughly 1.9 GB peak RSS on a Pixel 8a for a specified prompt/KV-cache test. This is a compact fallback, not a high-capability general assistant; POCO F3 performance and memory use are untested.
+- The selected CAM++ checkpoint is the Chinese/English advanced model. Persian/Shirazi speaker-recognition accuracy is not established by the model card and must be measured before relying on it.
+- Hooshi documents `Authorization: Bearer hk-...` and `https://api.hooshi.ai/v1`. Its authentication documentation says HTTP 401 `invalid_api_key` means the key is missing/invalid, disabled/expired, or the account is inactive. It explicitly advises against calling the API directly from a mobile app and recommends a server-side proxy.
+
+## 5. Remaining blockers and known risks
+
+1. **No build or runtime proof:** no compile, lint, unit test, APK build, install, or POCO F3 test has been run for the current remediation commits. Static review cannot rule out compilation or runtime defects.
+2. **Hooshi 401 unresolved:** the endpoint, Bearer header, and default model format are consistent with provider documentation, but the current key/account is not accepted. The key must not be pasted into chat or committed.
+3. **Mobile API-key architecture:** Android Keystore encryption at rest does not make a client-side API key equivalent to a server secret. A server-side proxy is required before public distribution.
+4. **Offline engine capability:** Qwen3-0.6B is a small fallback model and does not satisfy a claim of a very powerful general-purpose offline brain. The online brain must work, or a larger local model must be selected only after device RAM/latency tests.
+5. **Device resource tests:** ASR, optional speaker model, Qwen3, TTS, background microphone, heat, battery, and memory have not been measured on the POCO F3.
+6. **Speaker model language mismatch:** CAM++ selected checkpoint is trained for Chinese/English; Persian and Shirazi false-accept/false-reject rates are unknown. The 0.50 cosine threshold is provisional and uncalibrated.
+7. **Model distribution:** Shenava's GPL-3.0-or-later license needs review before bundling or redistributing its weights.
+8. **Download robustness:** model downloads still lack full resume/cancel/retry UX and comprehensive low-storage/network-interruption tests. The ASR `tokens.txt` is pinned by model revision and expected token count, but not yet protected by a direct SHA-256 check.
+9. **Test coverage:** there is no meaningful `app/src/test` or `app/src/androidTest` suite yet. The future workflow includes test/lint tasks, but tests still need to be written.
+10. **Build reproducibility:** the repository has no checked-in Gradle wrapper. The last existing build253 run used a disposable debug signing key because the persistent signing secret was not configured; do not assume a future APK can update an installed package without a stable keystore.
+11. **Previous CI evidence is weak:** build253 logs show `compileDebugKotlin` and `compileDebugJavaWithJavac` restored `FROM-CACHE`; they do not prove the current remediation source has been freshly compiled. That run did not perform POCO F3 installation/runtime tests.
+
+## 6. No-build enforcement
+
+The user explicitly instructed that no program be built until the problems are resolved.
+
+- No APK build was triggered after that instruction.
+- The latest existing Actions run is build253, created before the remediation series, on commit `9b90ab3c`.
+- The current workflow job is hard-disabled with `if: ${{ false }}`.
+- Do not re-enable the job, create an APK, publish a release, or ask the user to install anything until the blockers are reviewed and the user separately authorizes a build.
+
+## 7. Required next gates before any APK
+
+1. Finish source review and resolve all known compile/configuration concerns.
+2. Resolve the Hooshi key/account issue and decide whether a server-side proxy is required for the intended distribution.
+3. Decide whether Qwen3-0.6B remains only a lightweight offline fallback or replace it after device-memory research.
+4. Write tests for chat event ordering, draft recovery, turn accumulation, speaker enrollment, permission gates, contact/app ambiguity, and model integrity.
+5. Confirm persistent release signing key setup without exposing it in source/chat.
+6. Only after explicit user approval: run fresh no-cache compile, unit tests, lint, package verification, then install and exercise on POCO F3 Android 13.
