@@ -498,7 +498,7 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 ### 14.10 Updated repository audit and source-remediation status (2026-12-28; no build)
 
-**Audit baseline:** source snapshot `d2897ae3aa6cb4c76540aba65c1c63852ca1148c`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
+**Audit baseline:** source snapshot `624fa95c3fde36d72c8d678a81e859865b04b629`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
 
 **Historical recovery and release-size accounting**
 - Compared with historical commit `0c7f50c5ec0c5137621099ce5e26a394dd66b673`, the current tree has 60 total paths and 44 file blobs; the historical tree had 93 total paths and 67 file blobs. The comparison finds 31 removed file blobs and 8 added file blobs. Every removed file blob is Vosk-specific. No other deleted source/configuration/documentation file was identified in this selected baseline comparison.
@@ -512,7 +512,7 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 3. Sherpa-ONNX/Shenava remains the ASR path. CAM++ is optional and independently downloaded; its absence must not disable ordinary ASR. ASR and speaker assets have SHA-256 checks; failed checks invalidate their completion markers.
 4. Voice enrollment uses the three fixed phrases, explicit consent, an independent speaker-recognition toggle, confirmed deletion, encrypted AES-GCM speaker profile storage through Android Keystore, and in-memory-only partial enrollment vectors. An enabled speaker gate fails closed when the profile/model is unavailable.
 5. Qwen3 local model download and initialization verify a pinned SHA-256; local language context can use a bounded recent-chat history.
-6. Online history transmission is off by default and separately opt-in. Common Hooshi/API-key and Bearer patterns are redacted before historical messages are sent. The key input validates the `hk-` prefix and the UI warns that direct mobile API calls are less secure than a server proxy.
+6. Online history transmission is off by default and separately opt-in. Common Hooshi/API-key and Bearer patterns are redacted from both the current online prompt and opt-in history before transmission. The key input validates the `hk-` prefix and the UI warns that direct mobile API calls are less secure than a server proxy.
 7. Generic AI refusal paths were replaced with explanations of missing model/API/authentication state. Accessibility clicks, app launches, and contact lookups now reject ambiguous matches rather than selecting the first candidate. Raw voice text was removed from Logcat.
 8. Microphone/notification permissions are requested when listening is enabled rather than on app launch.
 9. README is expanded; the Persian legacy spec now explicitly defers to this master spec. Root plugin versions are aligned; CI versionCode is based on `GITHUB_RUN_NUMBER`.
