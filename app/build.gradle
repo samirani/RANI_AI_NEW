@@ -102,7 +102,7 @@ def raniModelFiles = [
         path: 'rani_models/qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
         url: 'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/2670e142a0d16a1b685be6604e5b4f2b31a826d7/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
         sha256: '96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9',
-        minBytes: 314572800L
+        minBytes: 344686592L
     ]
 ]
 
