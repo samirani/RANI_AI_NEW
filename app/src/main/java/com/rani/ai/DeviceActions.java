@@ -190,6 +190,11 @@ public final class DeviceActions {
         return null;
     }
 
+    public static String cancelPendingCall() {
+        pendingCall = null;
+        return "درخواست تماس لغو شد؛ هیچ تماسی برقرار نمی‌شود.";
+    }
+
     public static String openPendingCallInDialer(Context context) {
         PendingCall pending = pendingCall;
         if (pending == null) return "درخواست تماس فعالی برای باز کردن شماره‌گیر وجود ندارد.";
