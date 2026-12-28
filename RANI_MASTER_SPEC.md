@@ -381,3 +381,22 @@ The user explicitly requires that **all deleted project files be restored** and 
 - Do not restore Vosk assets during the deleted-file recovery audit. Restore other deleted project files and assets according to section 14.1, while treating Vosk-specific files as intentionally excluded by this explicit user decision.
 - Do not claim Vosk has already been removed until a repository diff confirms there are no active Vosk dependencies, imports, classes, assets, or runtime references and a clean build plus POCO F3 speech-recognition test verifies the replacement.
 - Acceptance: repository-wide Vosk search has no active implementation references; Sherpa-ONNX loads the selected Persian ASR model; partial and final Persian transcripts work in the app; wake/session and turn-ending behavior pass regression tests on POCO F3.
+
+
+### 14.6 Dedicated voice recognition and voice-signature setup area (user-approved requirement, 2026-12-28)
+
+- The app must contain a clearly separate, dedicated screen/section named **«تشخیص صدا و امضای صوتی»**. It must not be hidden inside general settings or mixed into ordinary speech-recognition controls.
+- Explain the distinction on that screen:
+  - **Speech recognition (ASR):** converts what the user says into text and is powered by Sherpa-ONNX + the selected Persian Shenava model.
+  - **Speaker recognition / voice signature:** checks whether the speaker resembles the voice profile the user explicitly enrolled. This is separate from ASR and is not reliable proof of identity or liveness.
+- Provide a guided enrollment flow with exactly these three prepared Persian sentences, shown one at a time in large readable text for the user to read aloud:
+  1. «سلام رانی، امروز می‌خوام صدای خودم رو برای شناسایی ثبت کنم.»
+  2. «وقتی هوا آرامه، صدای من رو واضح و طبیعی می‌شنوی.»
+  3. «من صاحب این گوشی هستم و اجازه می‌دم رانی صدای من رو تشخیص بده.»
+- Show clear progress (sentence 1/3, 2/3, 3/3), recording/listening state, sample quality feedback, retry for the current sentence, cancel, and restart. Do not mark a sample accepted unless a valid speaker embedding is produced and passes quality checks.
+- Before first enrollment, explain what is processed, what is stored, where it is stored, how it is used, and how to delete it. Obtain explicit affirmative consent before recording or saving a persistent voice profile. No automatic enrollment and no enrollment merely because the user starts ordinary voice chat.
+- Process audio locally where technically possible. Store only the minimum necessary speaker representation in app-private storage; do not retain raw enrollment recordings unless a separate explicit consent and documented need exist. Provide a visible **«حذف امضای صوتی»** action and confirm before deletion.
+- Make it clear that speaker matching can be fooled by replayed or synthesized audio and must never be the sole authorization for sensitive actions such as payments, account changes, sending messages, or deleting data. Those actions still require the appropriate Android permission and explicit confirmation.
+- Keep the speaker-profile feature independently switchable from speech recognition. If no voice signature is enrolled, ordinary speech recognition and assistant use must continue normally; do not block RANI because speaker enrollment is incomplete.
+- Acceptance tests: the screen is reachable; all three exact sentences appear in order; progress/retry/cancel/restart work; consent is required; the saved profile survives app restart; deletion works; no raw audio is retained by default; and ordinary ASR works when speaker recognition is disabled or not enrolled.
+- Existing enrollment code and UI must be audited against this specification. Do not claim this requirement is fully implemented until the screen, consent flow, storage, deletion, and on-device tests are verified.
