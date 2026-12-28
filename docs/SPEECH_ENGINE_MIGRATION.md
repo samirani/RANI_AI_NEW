@@ -17,7 +17,7 @@ Model card: https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6-sherpa-onnx
 
 - Model: 3D-Speaker CAM++ Chinese/English speaker embedding model distributed by sherpa-onnx.
 - Three enrollment utterances are converted to embeddings and averaged into a local speaker profile.
-- The profile is stored in app-private SharedPreferences. Raw enrollment audio is not uploaded or retained by this feature.
+- The final averaged profile is stored in app-private SharedPreferences as AES-GCM ciphertext; the encryption key is held by Android Keystore. Partial enrollment sums stay in memory only. Raw enrollment audio is not uploaded or persisted.
 - Speaker similarity is a convenience check, not liveness detection or strong authentication. A replayed or synthesized recording may pass. Do not use it alone to authorize sensitive actions.
 
 Model download: https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
@@ -40,7 +40,7 @@ Do not run GitHub Actions or create an APK until the user explicitly says: «ب�
 - It shows enrollment progress and service status, and supports starting again, canceling, and clearing the locally stored voice profile.
 - The foreground voice service broadcasts progress after each accepted speaker embedding and reports retry/failure/completion states to the screen.
 - Canceling removes only the in-progress enrollment samples; a previously saved owner profile remains intact.
-- The three samples are averaged and normalized before the final speaker profile is stored locally.
+- The three samples are averaged and normalized before the final speaker profile is encrypted and stored locally. Legacy plaintext profiles are migrated to encrypted storage when possible; deleting the profile also deletes its Android Keystore key.
 - Sherpa-ONNX must produce a valid, finite, non-zero speaker embedding (at least 32 dimensions); samples without a usable embedding are rejected and the same phrase is requested again.
 - Raw microphone audio is not written to a file by this enrollment screen.
 
