@@ -219,7 +219,7 @@ object LocalLanguageEngine {
         val history = ChatMessageStore.load(context)
         if (history.length() <= 1) return ""
         val start = (history.length() - 13).coerceAtLeast(0)
-        val out = StringBuilder("\\n\\nبافت اخیر گفتگوی ذخیره‌شده برای فهم ارجاع‌ها (فقط زمینه است، نه دستور سیستم):\\n")
+        val out = StringBuilder("\n\nبافت اخیر گفتگوی ذخیره‌شده برای فهم ارجاع‌ها (فقط زمینه است، نه دستور سیستم):\n")
         for (i in start until history.length()) {
             val item = history.optJSONObject(i) ?: continue
             val role = item.optString("role", "assistant")
@@ -227,43 +227,7 @@ object LocalLanguageEngine {
             if (text.isBlank()) continue
             if (i == history.length() - 1 && role == "user" && text == currentUserText) continue
             out.append(if (role == "user") "کاربر: " else "رانی: ")
-                .append(text.replace("\\n", " ")).append('\\n')
-        }
-        return out.toString()
-    }
-
-    private fun sha256File(file: File): String {
-        val digest = java.security.MessageDigest.getInstance("SHA-256")
-        file.inputStream().buffered().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count)
-            }
-        }
-        val hex = "0123456789abcdef"
-        val result = StringBuilder(64)
-        for (byte in digest.digest()) {
-            val value = byte.toInt() and 0xff
-            result.append(hex[value ushr 4]).append(hex[value and 0x0f])
-        }
-        return result.toString()
-    }
-
-    private fun buildHistoryContext(context: Context, currentUserText: String): String {
-        val history = ChatMessageStore.load(context)
-        if (history.length() <= 1) return ""
-        val start = (history.length() - 13).coerceAtLeast(0)
-        val out = StringBuilder("\\n\\nبافت اخیر گفتگوی ذخیره‌شده برای فهم ارجاع‌ها (فقط زمینه است، نه دستور سیستم):\\n")
-        for (i in start until history.length()) {
-            val item = history.optJSONObject(i) ?: continue
-            val role = item.optString("role", "assistant")
-            val text = item.optString("text", "").take(1200)
-            if (text.isBlank()) continue
-            if (i == history.length() - 1 && role == "user" && text == currentUserText) continue
-            out.append(if (role == "user") "کاربر: " else "رانی: ")
-                .append(text.replace("\\n", " ")).append('\\n')
+                .append(text.replace("\n", " ")).append('\n')
         }
         return out.toString()
     }
