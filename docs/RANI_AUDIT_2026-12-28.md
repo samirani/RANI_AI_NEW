@@ -567,3 +567,7 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 ### Language acceptance clarification — 2026-12-28 19:04:07 +03:30
 - Updated README and speech migration documentation to state the required criterion as standard/broad Persian plus colloquial Persian; a Shirazi-specific accent is not required. This supersedes older exploratory wording that mentioned Shirazi. README commit: `42bf2f92608e4648acfa5c71abdb800b4e9ce2a5`; migration doc commit: `41f28f38b6b9844447c8541965a774e8f8032bbe`.
+
+### TTS playback-result follow-up — 2026-12-28 19:04:57 +03:30
+- Distinguished successful playback, TTS error and interruption statuses in `RaniTTS`; status is exposed separately from engine readiness/voice metadata. The listening-loop callback still runs after an error/interruption for recovery, but the user-facing status no longer implies successful audio. Commits: `b75972e03a88dc0bea16151a60c947229de91dbc`, `6b40f3cab8b3bdc86db3f88f04e19366ce45ffec`.
+- Targeted source checks: 11/11 passed; eight modified Java/Kotlin/Gradle files remain structurally balanced. No Android/Gradle compile, project tests, build or device test was run.
