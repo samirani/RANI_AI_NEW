@@ -1051,3 +1051,14 @@ Scope inspected: AndroidManifest, app/build.gradle, VoiceService, HybridSpeechMa
 
 ### Status
 This is a first-pass source audit, not a completed full audit. Findings above are source-level and have not been validated by compilation or runtime tests. No source fixes made in this audit entry. No build/test/APK/Actions/install/device test. No-build hold remains active.
+
+
+## 14.29 Mandatory contemporaneous master-document logging — 2026-12-28
+
+- Recorded at: 2026-12-28 18:35:01 (UTC+03:30; user-local timestamp returned by the ChatGPT time service).
+- User instruction: «اوک هر کاری می‌کنی همزمان داخل سند مادر همراه تاریخ و ساعت ثبت کن».
+- Binding workflow from this point forward: before treating any project action as complete or moving to the next task, append its record to this master document in the same work session. This applies to repository inspection, source review, research, technical decisions, code edits, documentation changes, and any build/test action if separately authorized.
+- Every log entry must include the exact date and time with timezone, action/review description, scope and affected file paths or external references, findings/result, whether any source was changed, commit identifier when applicable, verification level (inspection/research/static check/build/test/device test), and remaining blockers/next step.
+- For a multi-step task, log each meaningful step as it happens; do not defer all documentation until the end. If the master document cannot be fetched or updated, stop further project work and tell the user what prevented contemporaneous logging. Never claim an entry was saved unless GitHub confirms the update.
+- Existing no-build hold is unchanged: no build, lint, test, APK, Actions dispatch, installation, or device test without separate explicit authorization after source blockers are resolved.
+- Status: workflow requirement recorded in the master document. This entry itself is a documentation-only change; no application source, build, test, or device state changed.
