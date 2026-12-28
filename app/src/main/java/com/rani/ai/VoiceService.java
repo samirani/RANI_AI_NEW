@@ -412,7 +412,6 @@ public class VoiceService extends Service {
         speechDetectedDuringCommand = false;
         listeningForCommand = false;
         mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-        stopRecorder();
         clearChatDraft();
         ChatMessageStore.append(this, "user", command);
         handleCommand(command, resultJson);
