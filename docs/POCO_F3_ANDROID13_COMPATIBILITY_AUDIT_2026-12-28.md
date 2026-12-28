@@ -31,8 +31,8 @@
 - The optional CAM++ Chinese-English speaker model is about 28 MB and is not validated for Persian-language owner verification. Speaker similarity is not strong authentication.
 - The verification workflow runs JVM unit tests and Android Lint only. It never runs APK packaging or publishing.
 - The APK-producing workflow remains hard-disabled with `if: ${{ false }}`.
-- Nine JVM normalization tests have passed in a prior CI run. The latest source/Lint verification still needs a completed successful run after the latest changes.
-- No APK has been assembled, signed, uploaded, installed, or tested on the POCO F3.
+- The latest CI run completed all 12 JVM tests and Android Lint successfully (run #61, commit `a4b7992a62ac8703f1a9e4620ab3fdbc82324125`). The Lint report contains 12 non-blocking warnings: one Play Store battery-exemption policy warning and the rest hardcoded Persian UI text/translation warnings.
+- The latest CI run verified tests and Lint only. No APK has been assembled, signed, uploaded, installed, or tested on the POCO F3.
 
 ## Known risks / unresolved items
 
