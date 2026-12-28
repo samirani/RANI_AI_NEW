@@ -248,3 +248,15 @@ The user has instructed that project work be completed one item at a time. Do no
 - This is a promising way to avoid the Rizeh GPL-3.0-or-later distribution concern while retaining a similar ASR package size, but it is not selected. Exact files/hashes, license notices/dataset terms, runtime compatibility, and target-device accuracy remain to be checked.
 - Source: https://huggingface.co/Nimruz/Nava-Nano-v1
 - No model selection, source-code change, build, or device test occurred. Stage 2 remains in progress.
+
+
+### Stage 2 compatibility addendum — Nava Nano Q8 and CAM++ disposition (2026-12-28)
+- Inspected the exact `q8/` bundle and upstream inference script for Nimruz/Nava-Nano-v1. Runtime files: encoder 70,489,381 bytes; decoder 1,333,331 bytes; joiner 1,058,251 bytes; tokens 29,118 bytes; total 72,910,081 bytes (72.9 decimal MB). A separate 525-byte SHA256SUMS.json is provided.
+- Recorded all four upstream SHA-256 pins in master specification section 14.13. The upstream script uses sherpa-onnx streaming transducer, 16 kHz / 80 features, CPU, two threads, modified beam search with four paths, and endpoint detection disabled.
+- Compared with current `HybridSpeechManager.kt`: the app already uses sherpa-onnx v2.0.4's Kotlin online-transducer configuration, Zipformer2 model type, 16 kHz / 80-dim features, CPU, and four-path modified beam search. Nava Nano is therefore source/configuration compatible in principle with the current API shape. This is not a binary/runtime proof: exact Android v2.0.4 loading and POCO F3 inference remain untested.
+- Identified required loader mapping changes: Nava assets are all under `q8/`; the current code expects a different Shenava directory layout. Updating only URLs is insufficient. Pin SHA-256 for tokens as well as all three ONNX files.
+- CAM++ is not necessary for core ASR/LLM/TTS/phone-command operation. It will not be treated as a mandatory first-install APK asset. Any future speaker-identity feature requires a separate exact model-license check and Persian/Shirazi suitability decision; no model redistribution is approved by this review.
+- Nava Nano is the leading ASR replacement candidate, not final-selected. The endpoint policy, audio preprocessing, exact Android runtime, attribution notices and device behavior remain to be resolved.
+- TTS remains a separate blocker: current app delegates to Android system TextToSpeech and does not bundle a Persian neural voice. An installed offline Persian system voice may work, but this has not been verified.
+- Files reviewed: `HybridSpeechManager.kt`, `app/build.gradle`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`, Nava Nano model card, q8 file listing, checksum manifest, inference script, and sherpa speaker-identification documentation.
+- Application source changes: none. Model binaries added: none. Build/Actions/APK/install/device test: none. Stage 2 remains in progress.
