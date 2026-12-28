@@ -515,9 +515,9 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 6. Online history transmission is off by default and separately opt-in. Common Hooshi/API-key and Bearer patterns are redacted from both the current online prompt and opt-in history before transmission. The key input validates the `hk-` prefix and the UI warns that direct mobile API calls are less secure than a server proxy.
 7. Generic AI refusal paths were replaced with explanations of missing model/API/authentication state. Accessibility clicks, app launches, and contact lookups now reject ambiguous matches rather than selecting the first candidate. Raw voice text was removed from Logcat.
 8. Persian TTS now prefers an identifiable installed offline male voice, offers a Persian voice picker, and has a configurable 10–100% volume control; actual loudness remains bounded by Android system volume.
-8. Microphone/notification permissions are requested when listening is enabled rather than on app launch.
-9. README is expanded; the Persian legacy spec now explicitly defers to this master spec. Root plugin versions are aligned; CI versionCode is based on `GITHUB_RUN_NUMBER`.
-10. GitHub Actions uses Gradle 8.14.4, setup-java v5, no build cache for future verification, test/lint tasks before packaging, a required persistent signing key, and a hard-disabled build job.
+9. Microphone/notification permissions are requested when listening is enabled rather than on app launch.
+10. README is expanded; the Persian legacy spec now explicitly defers to this master spec. Root plugin versions are aligned; CI versionCode is based on `GITHUB_RUN_NUMBER`.
+11. GitHub Actions uses Gradle 8.14.4, setup-java v5, no build cache for future verification, test/lint tasks before packaging, a required persistent signing key, and a hard-disabled build job.
 
 **Open blockers — do not build yet**
 - No compile, lint, unit test, APK build, install, or POCO F3 Android 13 test has been run for these source changes. Static review cannot prove the current branch compiles.
