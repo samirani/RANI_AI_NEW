@@ -1504,3 +1504,13 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Important unresolved risks: no project test source set is present; no compile/lint/test has been run; Qwen's 2250 MiB available-memory gate may reject initialization on some device states; ASR endpoint/wake accuracy and background microphone behavior are device-dependent; Persian TTS remains dependent on an installed offline system voice; signing continuity depends on the configured persistent keystore/secrets; action coverage and Android permission/MIUI behavior require device tests.
 - No source code or build workflow was changed in this checkpoint. The build workflow remains hard-disabled. Before any build dispatch, the workflow's manual approval gate and signing-secret availability must be checked and documented. No APK, install or device test is claimed.
 - Next: finish source-level review of any remaining edge cases, then prepare a manually gated test build only after verifying the persistent signing setup; record every change and build result in both this master document and the audit report.
+
+
+## 11. 2026-12-28 2026-12-28T21:14:50.182+03:30 — User confirmed persistent signing setup; manual trial-build gate
+
+- The user confirmed that the persistent signing key has been configured in GitHub Actions Secrets. This is user-reported; secret values and presence cannot be inspected through this integration and must never be requested in chat.
+- The Actions workflow was changed from an unconditional hard hold to an explicit manual gate: the build job runs only when the user manually dispatches the workflow and sets the required boolean input `allow_build=true`.
+- No workflow was dispatched by this assistant, and no APK/build/test result is claimed. The GitHub integration available in this session has no workflow-dispatch action.
+- Remaining sequence: user starts the manual workflow in GitHub Actions; inspect its logs/artifact; resolve any build errors; then conduct POCO F3 install/update and functional tests. Keep signing continuity; do not uninstall a working app to work around a signature mismatch.
+- Files changed: `.github/workflows/build.yml`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
+- Status: **manual build gate prepared; APK not built; device testing not started**.
