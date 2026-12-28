@@ -1329,3 +1329,11 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Removed those five orphaned localization cases so stale download/dictionary labels are no longer retained in the active UI translation mapper.
 - No other source UI entry point was found in the repository-tree and MainActivity checks. Legacy `DictionaryActivity.java` and `DictionaryManager.kt` remain unreferenced and unregistered; they are retained as dormant historical source pending a separate deletion decision.
 - No build, lint, test, Actions, APK, install, or device test. No-build hold remains active.
+
+
+## 14.37 — Enforce actual offline Persian TTS voice availability (2026-12-28 19:52:00 +03:30)
+
+- Source audit found a false-readiness path in `RaniTTS.onInit`: Android `setLanguage(fa)` could report language support while `getPersianVoices()` contained no offline Persian voice (the helper deliberately excludes network-required voices). The old code still set `ready=true`, which could make RANI attempt speech through a network-backed/default voice despite the offline requirement.
+- Corrected `RaniTTS.java`: readiness now requires a selectable Persian voice whose metadata says no network connection is required, and `setVoice()` must succeed. If either condition fails, speech is marked unavailable, the text reply remains in chat, and the callback still allows the conversation loop to recover.
+- The user previously reported installing/configuring AvaCore; that installation does not by itself prove that an offline Persian voice is exposed to Android TTS. Actual device detection remains required.
+- No compile, lint, test, build, Actions, APK, installation, or POCO F3 device test. No-build hold remains active.

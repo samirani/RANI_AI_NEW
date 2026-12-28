@@ -591,3 +591,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Post-commit verification showed the removed dictionary-download UI labels remained only as five unused localization switch cases in `MainActivity.java`. Removed those stale cases as well.
 - The settings UI no longer contains the dictionary download entry; the manifest no longer registers DictionaryActivity; no code path in MainActivity launches it. The two legacy dictionary source files remain dormant and unregistered.
 - No build or runtime validation was performed; the no-build hold remains active.
+
+
+### 11. Offline TTS readiness correction (2026-12-28 19:52:00 +03:30)
+- Found and corrected a source-level false-positive: language-level Persian support could set TTS ready even if the TTS engine exposed no selectable offline Persian voice. The code now requires a non-network Persian Voice and successful `setVoice()` before enabling speech playback.
+- Failure remains graceful: assistant text stays visible and the callback resumes the listening loop; the app no longer treats a network-only/default voice as confirmed offline speech.
+- Changed file: `app/src/main/java/com/rani/ai/RaniTTS.java`, plus this log and `RANI_MASTER_SPEC.md`.
+- No build or runtime validation; no-build hold unchanged.

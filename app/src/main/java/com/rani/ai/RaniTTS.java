@@ -63,32 +63,43 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                     result = tts.setLanguage(new Locale("fa"));
                 }
 
-                ready = result != TextToSpeech.LANG_MISSING_DATA
+                boolean languageAvailable = result != TextToSpeech.LANG_MISSING_DATA
                         && result != TextToSpeech.LANG_NOT_SUPPORTED
                         && result >= TextToSpeech.LANG_AVAILABLE;
+                // setLanguage() can succeed even when the only matching voice is network-backed.
+                // RANI's offline voice path is ready only after an offline Persian Voice is found
+                // and Android accepts it through setVoice().
+                ready = languageAvailable && !getPersianVoices().isEmpty();
 
                 if (ready) {
                     Voice selected = chooseInitialPersianVoice();
                     boolean selectedApplied = selected != null && tts.setVoice(selected) != TextToSpeech.ERROR;
-                    if (selectedApplied) selectedVoiceName = selected.getName();
-                    boolean male = selectedApplied && isMaleVoice(selected);
-                    tts.setSpeechRate(0.90f);
-                    tts.setPitch(male ? 0.96f : 0.90f);
-                    voiceStatus = male
-                            ? "صدای فارسی‌ای که موتور با برچسب مردانه معرفی کرده انتخاب شد؛ این برچسب به اطلاعات موتور وابسته است."
-                            : "صدای فارسی آماده است؛ صدای مردانه آفلاین مشخصی پیدا نشد و زیر و بمی پایین‌تر انتخاب شد. برای آفلاین ماندن، صدای فارسی آفلاین را در موتور TTS گوشی نصب کن.";
-                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                        @Override public void onStart(String id) { }
-                        @Override public void onDone(String id) { finishUtterance(id, "پاسخ صوتی با موفقیت پخش شد."); }
-                        @Override public void onError(String id) {
-                            finishUtterance(id, "پخش صوتی پاسخ با خطا مواجه شد؛ متن پاسخ در گفتگو باقی است.");
-                        }
-                        @Override public void onStop(String id, boolean interrupted) {
-                            finishUtterance(id, "پخش صوتی پاسخ متوقف شد؛ متن پاسخ در گفتگو باقی است.");
-                        }
-                    });
+                    if (!selectedApplied) {
+                        ready = false;
+                        voiceStatus = "صدای فارسی آفلاین پیدا شد، اما موتور TTS نتوانست آن را فعال کند؛ متن پاسخ همچنان در گفتگو نمایش داده می‌شود.";
+                    } else {
+                        selectedVoiceName = selected.getName();
+                        boolean male = isMaleVoice(selected);
+                        tts.setSpeechRate(0.90f);
+                        tts.setPitch(male ? 0.96f : 0.90f);
+                        voiceStatus = male
+                                ? "صدای فارسی آفلاینی که موتور با برچسب مردانه معرفی کرده انتخاب شد؛ این برچسب به اطلاعات موتور وابسته است."
+                                : "صدای فارسی آفلاین آماده است؛ صدای مردانه مشخصی در اطلاعات موتور پیدا نشد.";
+                        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                            @Override public void onStart(String id) { }
+                            @Override public void onDone(String id) { finishUtterance(id, "پاسخ صوتی با موفقیت پخش شد."); }
+                            @Override public void onError(String id) {
+                                finishUtterance(id, "پخش صوتی پاسخ با خطا مواجه شد؛ متن پاسخ در گفتگو باقی است.");
+                            }
+                            @Override public void onStop(String id, boolean interrupted) {
+                                finishUtterance(id, "پخش صوتی پاسخ متوقف شد؛ متن پاسخ در گفتگو باقی است.");
+                            }
+                        });
+                    }
                 } else {
-                    voiceStatus = "صدای فارسی نصب نیست؛ از تنظیمات تبدیل متن به گفتار، داده فارسی را نصب کن";
+                    voiceStatus = languageAvailable
+                            ? "موتور TTS صدای فارسی آفلاینِ قابل انتخاب ندارد؛ صدای فارسی آفلاین را در موتور گفتار گوشی نصب کن."
+                            : "صدای فارسی نصب نیست؛ از تنظیمات تبدیل متن به گفتار، داده فارسی را نصب کن.";
                 }
             } catch (Exception e) {
                 ready = false;
