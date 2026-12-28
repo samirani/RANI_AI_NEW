@@ -18,7 +18,7 @@ public class LanguageNormalizationTest {
     @Test
     public void normalizesPoliteFlashlightCommand() {
         assertEquals(
-                "چراغ قوه رو روشن کن",
+                "چراغ قوه روشن کن",
                 IntentNormalizer.normalize("لطفاً چراغ قوه رو روشن کن")
         );
     }
@@ -26,7 +26,7 @@ public class LanguageNormalizationTest {
     @Test
     public void mapsFlashlightSynonymToCanonicalCommand() {
         assertEquals(
-                "چراغ قوه رو روشن کن",
+                "چراغ قوه روشن کن",
                 IntentNormalizer.normalize("فلش رو روشن کن")
         );
     }
