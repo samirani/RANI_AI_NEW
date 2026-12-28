@@ -37,7 +37,7 @@ class HybridSpeechManager {
     @Synchronized
     fun loadModel(context: Context): Boolean {
         close()
-        if (!isModelDownloaded(context)) return false
+        if (!isModelDownloaded(context) || !verifyAsrAssets(context)) return false
         return try {
             val dir = modelDir(context)
             val modelConfig = OnlineModelConfig(
@@ -220,6 +220,18 @@ class HybridSpeechManager {
         recognizer = null
         speakerExtractor = null
         modelReady = false
+    }
+
+    private fun verifyAsrAssets(context: Context): Boolean {
+        return try {
+            val dir = modelDir(context)
+            ASR_ASSETS.all { asset ->
+                val expected = asset.sha256
+                expected == null || sha256(File(dir, asset.name)) == expected
+            }
+        } catch (_: Throwable) {
+            false
+        }
     }
 
     private fun sha256(file: File): String {
