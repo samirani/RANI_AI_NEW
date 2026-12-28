@@ -769,3 +769,10 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Source changes were committed to main and their paths/content were reviewed. No Gradle task, compilation, lint, test, model download, build workflow, APK build, install, or device test was run.
 - Existing runtime loaders and download UI have not yet been migrated. Until subsequent Stage 3 changes are complete, the app still has the old runtime download implementation; the new installer is not yet wired into those loaders.
 - Stage 3A is **implemented at source level, not compiled or runtime-verified**. Keep the no-build hold active.
+
+
+### Stage 3B — runtime loader migration (2026-12-28)
+- Updated `LocalLanguageEngine.kt` (commit `ba22c79ebb63e7ed1b6f468215a8779bb97e7da7`): removed its HTTP model downloader and listener API. Qwen initialization now calls `BundledModelInstaller.ensureQwenInstalled()` and loads only the verified app-private bundled model path. Re-fetch confirmed no `HttpURLConnection`, `downloadModel`, or floating model URL remains in this file.
+- Replaced `HybridSpeechManager.kt` (commit `0a4f896f36e52104cb64cec018bc9e8950671a73`): removed Shenava/CAM++ model network code and loads Nava Nano Q8 from the bundled installer using sherpa-onnx's Zipformer2 transducer configuration.
+- Temporary compatibility methods remain for old MainActivity and VoiceService call sites until the obsolete download UI and speaker-enrollment feature are removed. The ASR compatibility method only copies APK assets locally; it does not use a network. Speaker-model methods are disabled and never download.
+- No compilation, lint, test, build, workflow dispatch, APK, installation, or device test. UI and service cleanup remain. No-build hold remains active.
