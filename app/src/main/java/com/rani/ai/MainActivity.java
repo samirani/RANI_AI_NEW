@@ -363,18 +363,15 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("باز کردن صفحه عیب‌یابی ممکن نشد.", false); }
         });
         phoneSection.addView(diagnosticsButton, params(-1, dp(42), 0, 3, 0, 6));
-        addPermissionButton(phoneSection, "مخاطبین • خواندن و ویرایش", new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS});
-        addPermissionButton(phoneSection, "تماس • شماره‌گیری و وضعیت تماس", new String[]{Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE});
-        addPermissionButton(phoneSection, "پیامک • خواندن و ارسال", new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS});
-        addPermissionButton(phoneSection, "مکان • تقریبی و دقیق", new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
-        addPermissionButton(phoneSection, "دوربین", new String[]{Manifest.permission.CAMERA});
+        addPermissionButton(phoneSection, "مخاطبین • فقط خواندن", new String[]{Manifest.permission.READ_CONTACTS});
+        addPermissionButton(phoneSection, "تماس مستقیم • شماره‌گیری", new String[]{Manifest.permission.CALL_PHONE});
+        addPermissionButton(phoneSection, "چراغ‌قوه • دسترسی دوربین", new String[]{Manifest.permission.CAMERA});
         if (Build.VERSION.SDK_INT >= 33) {
-            addPermissionButton(phoneSection, "عکس، ویدئو و صوت", new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO});
-        } else {
-            addPermissionButton(phoneSection, "رسانه و حافظه", new String[]{Manifest.permission.READ_EXTERNAL_STORAGE});
+            addPermissionButton(phoneSection, "اعلان سرویس • اختیاری", new String[]{Manifest.permission.POST_NOTIFICATIONS});
         }
-        addPermissionButton(phoneSection, "تقویم • خواندن و ویرایش", new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR});
-        if (Build.VERSION.SDK_INT >= 31) addPermissionButton(phoneSection, "بلوتوث و دستگاه‌های نزدیک", new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN});
+        TextView limitedAccessNote = text("پیامک با برنامه پیامک و تأیید خودت باز می‌شود؛ انتخاب فایل و ساخت رویداد تقویم هم از پنجره‌های رسمی اندروید استفاده می‌کند و به مجوز گسترده نیاز ندارد.", 12, Color.rgb(190,205,224), false);
+        limitedAccessNote.setPadding(0, dp(6), 0, dp(8));
+        phoneSection.addView(limitedAccessNote);
         Button appSettingsButton = actionButton("مدیریت همه مجوزها و لغو دسترسی‌ها", Color.rgb(145, 65, 65), Color.WHITE);
         appSettingsButton.setOnClickListener(v -> {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
@@ -798,7 +795,7 @@ public class MainActivity extends Activity {
                 prefs.edit().putBoolean("assistant_enabled", true).apply();
                 addMessage("حالت شنیدن روشن شد. بگو «سلام رانی».", false);
             } catch (Exception e) {
-                addMessage("سرویس صوتی شروع نشد. مجوز میکروفون و اعلان‌ها رو بررسی کن.", false);
+                addMessage("سرویس صوتی شروع نشد. مجوز میکروفون و وضعیت سرویس رو بررسی کن.", false);
             }
         } else {
             stopService(intent);
@@ -846,7 +843,6 @@ public class MainActivity extends Activity {
     private void requestPermissionsIfNeeded() {
         java.util.ArrayList<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.POST_NOTIFICATIONS);
         if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
     }
 
