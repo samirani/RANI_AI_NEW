@@ -28,7 +28,7 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 
 **Vosk is intentionally removed and must not be restored.** The current repository has no active Vosk dependency, manager, model assets, or extraction workflow. Historical Vosk files are excluded from recovery by the user's explicit decision.
 
-The Shenava model is distributed under GPL-3.0-or-later; review its license and distribution obligations before distributing a package that downloads or bundles it. CAM++ speaker matching is a convenience feature, not liveness detection or strong authentication. Its selected checkpoint is trained on Chinese/English speech; Persian and Shirazi accuracy still requires real-device validation.
+The Shenava model is distributed under GPL-3.0 (as declared in the model repository); review its license and distribution obligations before distributing a package that downloads or bundles it. CAM++ speaker matching is a convenience feature, not liveness detection or strong authentication. Its selected checkpoint is trained on Chinese/English speech; Persian and Shirazi accuracy still requires real-device validation.
 
 Qwen3-0.6B is a compact local fallback, not a substitute for a large general reasoning model. Its RAM use, speed, heat and battery impact must be measured on the POCO F3 before calling the offline engine powerful or reliable.
 
