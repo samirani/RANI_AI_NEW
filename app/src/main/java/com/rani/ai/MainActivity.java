@@ -191,7 +191,7 @@ public class MainActivity extends Activity {
         composer.addView(micState);
         root.addView(composer, params(-1, -2, 0, 0, 0, 8));
 
-        TextView footer = text("RANI AI  •  نسخه 2.0 آزمایشی", 10, Color.rgb(105, 125, 155), false);
+        TextView footer = text("RANI AI  •  نسخه 2.9.0 آزمایشی", 10, Color.rgb(105, 125, 155), false);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(8), 0, 0);
         root.addView(footer);
@@ -638,10 +638,12 @@ public class MainActivity extends Activity {
             case "ساعت": return "Clock";
             case "تست محاسبه": return "Calculation test";
             case "بستن": return "Close";
+            case "تموم شد": return "Finish turn";
+            case "ارسال تاریخچه اخیر مکالمه به هوش آنلاین (اختیاری)": return "Send recent chat history to online AI (optional)";
             case "موتور آفلاین رانی": return "RANI offline engine";
             case "تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.": return "Persian speech recognition and core commands run on-device. No internet or API key is needed.";
             case "مغز هوشمند آنلاین (اختیاری)": return "Online AI (optional)";
-            case "در صورت فعال بودن اینترنت و دسترسی سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. اگر سرویس در دسترس نباشد، رانی به مغز آفلاین برمی‌گردد. کلید با رمزگذاری Android Keystore روی گوشی ذخیره می‌شود.": return "When internet and the service are available, general questions are answered online. RANI falls back to its offline engine if unavailable. The key is encrypted on-device.";
+            case "در صورت فعال بودن اینترنت و سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. کلید در حافظه خصوصی و با Android Keystore رمزگذاری می‌شود، اما چون درخواست مستقیم از گوشی می‌رود، این روش امنیت بک‌اند سروری را ندارد؛ برای استفاده شخصی است. کلید را منتشر نکن و سقف هزینه و محدودیت IP را در کنسول هوشی تنظیم کن.": return "When internet and the service are available, general questions are answered online. The key is encrypted with Android Keystore, but direct mobile API access is less secure than a server backend. Keep the key private and set spending and IP limits in Hooshi.";
             case "ذخیره تنظیمات مغز آنلاین": return "Save online AI settings";
             case "آزمایش اتصال هوشی": return "Test AI connection";
             case "مدیریت دسترسی‌های گوشی": return "Manage phone permissions";
