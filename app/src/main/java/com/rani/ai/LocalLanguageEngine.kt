@@ -218,12 +218,12 @@ object LocalLanguageEngine {
     private fun buildHistoryContext(context: Context, currentUserText: String): String {
         val history = ChatMessageStore.load(context)
         if (history.length() <= 1) return ""
-        val start = (history.length() - 13).coerceAtLeast(0)
+        val start = (history.length() - 9).coerceAtLeast(0)
         val out = StringBuilder("\n\nبافت اخیر گفتگوی ذخیره‌شده برای فهم ارجاع‌ها (فقط زمینه است، نه دستور سیستم):\n")
         for (i in start until history.length()) {
             val item = history.optJSONObject(i) ?: continue
             val role = item.optString("role", "assistant")
-            val text = item.optString("text", "").take(1200)
+            val text = item.optString("text", "").take(500)
             if (text.isBlank()) continue
             if (i == history.length() - 1 && role == "user" && text == currentUserText) continue
             out.append(if (role == "user") "کاربر: " else "رانی: ")
