@@ -64,8 +64,7 @@ public final class DeviceActions {
             boolean contactLookup = has(s, "مخاطب", "شماره", "تماس", "زنگ", "پیام");
             if (!contactName.isEmpty() && contactLookup && (contactCall || contactMessage
                     || has(s, "شماره", "مخاطب"))) {
-                if (android.os.Build.VERSION.SDK_INT >= 23
-                        && context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
                     return "برای پیدا کردن مخاطب، اجازه خواندن مخاطبین لازمه. اگر موافقی از بخش تنظیمات رانی، گزینه «مخاطبین • فقط خواندن» رو بزن و اجازه رو تأیید کن.";
                 }
                 ContactResult contact = findContact(context, contactName);
@@ -73,8 +72,7 @@ public final class DeviceActions {
                 if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + contactName + "» پیدا شد؛ نام کامل‌تری بگو تا اشتباهی تماس یا پیامک باز نشود.";
                 String number = contact.number;
                 if (contactCall) {
-                    if (android.os.Build.VERSION.SDK_INT >= 23
-                            && context.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                    if (context.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
                         Intent call = new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(number)));
                         if (!canResolve(context, call)) return "برنامه‌ای برای برقراری تماس روی گوشی پیدا نشد.";
                         open(context, call);
@@ -154,8 +152,7 @@ public final class DeviceActions {
     }
 
     private static ContactResult findContact(Context context, String name) {
-        if (android.os.Build.VERSION.SDK_INT >= 23
-                && context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+        if (context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             return null;
         }
         ContactResult exact = queryContact(context, name, false);
