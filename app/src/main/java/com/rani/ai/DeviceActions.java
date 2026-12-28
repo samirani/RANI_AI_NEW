@@ -72,14 +72,12 @@ public final class DeviceActions {
                 if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + contactName + "» پیدا شد؛ نام کامل‌تری بگو تا اشتباهی تماس یا پیامک باز نشود.";
                 String number = contact.number;
                 if (contactCall) {
-                    if (context.checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
-                        Intent call = new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(number)));
-                        if (!canResolve(context, call)) return "برنامه‌ای برای برقراری تماس روی گوشی پیدا نشد.";
-                        open(context, call);
-                        return "درخواست تماس مستقیم با «" + contactName + "» به گوشی داده شد.";
-                    }
-                    open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
-                    return "برای تماس مستقیم، اجازه «تماس مستقیم • شماره‌گیری» رو از تنظیمات رانی فعال کن؛ فعلاً شماره‌گیر برای «" + contactName + "» باز شد تا خودت تماس رو بزنی.";
+                    // Always require the user to review the recipient and press Call
+                    // in the system dialer. RANI never places a call silently.
+                    Intent dial = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number)));
+                    if (!canResolve(context, dial)) return "برنامه شماره‌گیر روی گوشی پیدا نشد.";
+                    open(context, dial);
+                    return "شماره‌گیر برای «" + contactName + "» باز شد؛ نام و شماره رو بررسی کن و فقط اگر خواستی خودت دکمه تماس رو بزن.";
                 }
                 if (contactMessage) {
                     open(context, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number))));
