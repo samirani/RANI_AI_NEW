@@ -1998,3 +1998,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** User preference clarified and recorded; current implementation path and Android behavior remain unverified.
 - **Change restriction:** This is a requirement update only. No code, settings, architecture, UI, or APK changes are authorized. Continue read-only audit until complete and obtain explicit approval before implementation.
 - **Source:** Direct clarification from the user in the current conversation.
+
+
+## 2026-12-29 01:28:17 +03:30 (Asia/Tehran) — Contact command must not require the «تمام شد» phrase
+
+- **Direct user feedback:** The current interaction requires the user to say «تمام شد» after every request. The user says this makes the contact-call flow even longer and wants that extra phrase removed.
+- **Expected contact flow:** User says «با فلانی تماس بگیر» once; RANI detects the natural end of the spoken command, resolves the contact, and initiates the call without requiring «تمام شد» and without a redundant confirmation. After successful call initiation, RANI gives the concise success response previously requested.
+- **Clarification behavior:** Ask a short question only if the contact match is ambiguous; that follow-up question should itself be handled through natural speech endpointing, not a mandatory «تمام شد» phrase.
+- **Broader requirement connection:** This is part of the existing continuous-conversation / natural end-of-turn requirement. It must be validated in the user's real noisy workplace environment and must not prematurely cut off pauses inside a sentence.
+- **Read-only audit targets:** trace the command path from wake/listening state through VAD/ASR endpointing, accumulated transcript and end-phrase logic, turn manager, command execution, and post-action response. Determine why command execution currently waits for the explicit end phrase and whether there is a safe natural endpoint already available.
+- **Status:** Requirement and user pain point recorded; current implementation behavior/root cause still requires source inspection and device validation.
+- **Change restriction:** No code, settings, architecture, UI, or APK changes until the complete audit is reported and the user explicitly approves.
+- **Source:** Direct user feedback in the current conversation.
