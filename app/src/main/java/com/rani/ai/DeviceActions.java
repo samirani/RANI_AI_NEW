@@ -66,7 +66,7 @@ public final class DeviceActions {
                     || has(s, "شماره", "مخاطب"))) {
                 if (android.os.Build.VERSION.SDK_INT >= 23
                         && context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-                    return "برای پیدا کردن مخاطب، اجازه خواندن مخاطبین لازمه. اگر موافقی از بخش تنظیمات رانی، گزینه «مخاطبین • خواندن و ویرایش» رو بزن و اجازه رو تأیید کن.";
+                    return "برای پیدا کردن مخاطب، اجازه خواندن مخاطبین لازمه. اگر موافقی از بخش تنظیمات رانی، گزینه «مخاطبین • فقط خواندن» رو بزن و اجازه رو تأیید کن.";
                 }
                 ContactResult contact = findContact(context, contactName);
                 if (contact == null) return "برای «" + contactName + "» شماره‌ای در مخاطبین پیدا نکردم.";
@@ -81,7 +81,7 @@ public final class DeviceActions {
                         return "درخواست تماس مستقیم با «" + contactName + "» به گوشی داده شد.";
                     }
                     open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
-                    return "برای تماس مستقیم، اجازه «تماس • شماره‌گیری و وضعیت تماس» رو از تنظیمات رانی فعال کن؛ فعلاً شماره‌گیر برای «" + contactName + "» باز شد تا خودت تماس رو بزنی.";
+                    return "برای تماس مستقیم، اجازه «تماس مستقیم • شماره‌گیری» رو از تنظیمات رانی فعال کن؛ فعلاً شماره‌گیر برای «" + contactName + "» باز شد تا خودت تماس رو بزنی.";
                 }
                 if (contactMessage) {
                     open(context, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number))));

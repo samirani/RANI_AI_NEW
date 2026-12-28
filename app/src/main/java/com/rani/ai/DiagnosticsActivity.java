@@ -107,22 +107,18 @@ public class DiagnosticsActivity extends Activity {
         int ttsVolume = Math.max(10, Math.min(100, Math.round(getSharedPreferences("rani_settings", MODE_PRIVATE)
                 .getFloat("tts_volume", 1.0f) * 100f)));
         out.append("بلندی خروجی TTS: ").append(ttsVolume).append("%\n");
-        out.append("\nمجوزها و محدودیت‌های گوشی\n");
+        out.append("\nسازگاری و مجوزهای گوشی\n");
+        out.append("سازنده/مدل: ").append(Build.MANUFACTURER).append(" ").append(Build.MODEL).append("\n");
+        out.append("اندروید: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n");
         out.append(line("مجوز میکروفون", hasPermission(android.Manifest.permission.RECORD_AUDIO)));
-        out.append(line("مجوز اعلان‌ها", Build.VERSION.SDK_INT < 33 ||
+        out.append(line("مجوز اعلان‌ها (در Android 13 اختیاری)", Build.VERSION.SDK_INT < 33 ||
                 hasPermission(android.Manifest.permission.POST_NOTIFICATIONS)));
-        out.append(line("مجوز مخاطبین", hasPermission(android.Manifest.permission.READ_CONTACTS)));
-        out.append(line("مجوز تماس", hasPermission(android.Manifest.permission.CALL_PHONE)));
-        out.append(line("مجوز پیامک", hasPermission(android.Manifest.permission.SEND_SMS) &&
-                hasPermission(android.Manifest.permission.READ_SMS)));
-        out.append(line("مجوز دوربین", hasPermission(android.Manifest.permission.CAMERA)));
-        out.append(line("مجوز تقویم", hasPermission(android.Manifest.permission.READ_CALENDAR)));
-        out.append(line("مجوز مکان دقیق", hasPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)));
-        if (Build.VERSION.SDK_INT >= 31) {
-            out.append(line("مجوز بلوتوث دستگاه‌های نزدیک", hasPermission(android.Manifest.permission.BLUETOOTH_CONNECT)));
-        }
+        out.append(line("مجوز مخاطبین فقط‌خواندنی", hasPermission(android.Manifest.permission.READ_CONTACTS)));
+        out.append(line("مجوز تماس مستقیم", hasPermission(android.Manifest.permission.CALL_PHONE)));
+        out.append(line("مجوز چراغ‌قوه/دوربین", hasPermission(android.Manifest.permission.CAMERA)));
         out.append(line("سرویس دسترس‌پذیری رانی", isAccessibilityEnabled()));
-        out.append(line("محدودیت باتری برداشته شده", isIgnoringBatteryOptimizations()));
+        out.append(line("محدودیت استاندارد باتری اندروید برداشته شده", isIgnoringBatteryOptimizations()));
+        out.append("نکته MIUI: در صورت متوقف‌شدن سرویس در پس‌زمینه، Autostart و Battery saver برنامه را دستی در تنظیمات شیائومی بررسی کن. این تنظیمات با مجوز اندروید قابل تغییر خودکار نیستند.\n");
 
         out.append("\nیادآوری: «فایل دانلود شده» با «مدل بارگذاری‌شده و سالم» یکی نیست. نتیجه نهایی فقط پس از آزمایش واقعی روی POCO F3 تأیید می‌شود.");
         report.setText(out.toString());

@@ -56,7 +56,31 @@ android {
 
 dependencies {
     implementation 'com.google.ai.edge.litertlm:litertlm-android:0.20.0'
+    // Sherpa-ONNX is shared by the existing offline ASR and the new offline Persian TTS.
     implementation 'com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4'
+    // External Piper phonemizer is required by Sherpa-ONNX 2.x for Piper VITS text input.
+    // Note: piper-phonemize is GPL-3.0-or-later; retain its notices and review app distribution licensing.
+    implementation 'com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1'
 
     testImplementation 'junit:junit:4.13.2'
+}
+
+// Provision the pinned neural voice at build time, never on the user's phone.
+// The resulting model and phonemizer data are packaged as APK assets.
+def provisionRaniTtsAssets = tasks.register('provisionRaniTtsAssets', Exec) {
+    def provisionScript = rootProject.file('tools/provision_rani_tts.sh')
+    def ttsAssets = file('src/main/assets/tts')
+    inputs.file(provisionScript)
+    outputs.files(
+            new File(ttsAssets, 'model_fa.onnx'),
+            new File(ttsAssets, 'tokens_fa.txt'),
+            new File(ttsAssets, '.rani_tts_assets_v1')
+    )
+    outputs.dir(new File(ttsAssets, 'espeak-ng-data'))
+    workingDir rootProject.projectDir
+    commandLine 'bash', provisionScript.absolutePath
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(provisionRaniTtsAssets)
 }

@@ -103,7 +103,7 @@ public class VoiceService extends Service {
                             .putBoolean("speaker_engine_loaded", ready).apply();
                     broadcastServiceState();
                     mainHandler.post(() -> updateNotification(ready
-                            ? "مدل اختیاری تشخیص گوینده بارگذاری شد"
+                            ? "مدل تشخیص صدای صاحب گوشی بارگذاری شد"
                             : "مدل تشخیص گوینده بارگذاری نشد؛ ASR همچنان فعال است"));
                 }, "RaniSpeakerModelReload").start();
             } else stopSelf();
@@ -142,7 +142,7 @@ public class VoiceService extends Service {
         new Thread(() -> {
                 try {
                     speechManager = new HybridSpeechManager();
-                    updateNotification("در حال بارگذاری موتور گفتار؛ شناسایی گوینده اختیاری است");
+                    updateNotification("در حال بارگذاری موتور گفتار؛ احراز صدای صاحب گوشی الزامی است");
                     boolean loaded = speechManager.loadModel(getApplicationContext());
                     if (!serviceRunning) return;
                     if (!loaded) {
@@ -163,7 +163,7 @@ public class VoiceService extends Service {
                         return;
                     }
                     updateNotification(speechManager.isSpeakerReady()
-                            ? "رانی آماده است؛ موتور گفتار و مدل اختیاری گوینده بارگذاری شدند"
+                            ? "رانی آماده است؛ موتور گفتار و مدل تشخیص صدای صاحب گوشی بارگذاری شد"
                             : "رانی آماده است؛ موتور گفتار مستقل فعال است");
                     if (pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
                 } catch (Exception e) {
@@ -193,6 +193,15 @@ public class VoiceService extends Service {
     private boolean startRecorder() {
         if (!serviceRunning || speechManager == null) return false;
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
+        audioRecorder.setErrorListener(errorCode -> mainHandler.post(() -> {
+            if (!serviceRunning) return;
+            listeningForCommand = false;
+            updateNotification("ضبط میکروفون متوقف شد؛ کد خطا: " + errorCode + " . مجوز میکروفون و دسترسی حریم خصوصی MIUI را بررسی کن.");
+            if (speakerEnrollmentMode) {
+                speakerEnrollmentMode = false;
+                broadcastEnrollment("ضبط نمونه صوتی متوقف شد؛ کد خطا: " + errorCode + ". دوباره ثبت را شروع کن.", SpeakerVerifier.enrollmentCount(this), true);
+            }
+        }));
         boolean started = audioRecorder.start((data, length) -> {
             if (!serviceRunning || speechManager == null) return;
             if (wakeWordDetected && listeningForCommand && !commandHandled) {
@@ -236,8 +245,9 @@ public class VoiceService extends Service {
                 }
             }
         });
-        if (started && pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
-        return started;
+        boolean actuallyRecording = started && audioRecorder != null && audioRecorder.isRecording();
+        if (actuallyRecording && pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
+        return actuallyRecording;
     }
 
     private void broadcastServiceState() {
@@ -276,9 +286,9 @@ public class VoiceService extends Service {
         if (!speechManager.isSpeakerReady()) {
             pendingSpeakerEnrollment = false;
             SpeakerVerifier.cancelEnrollment(this);
-            updateNotification("مدل اختیاری تشخیص گوینده آماده نیست؛ ASR همچنان فعال است");
+            updateNotification("مدل تشخیص صدای صاحب گوشی آماده نیست؛ فرمان‌ها تا آماده‌شدن آن مسدود هستند");
             broadcastEnrollment("ابتدا مدل تشخیص گوینده را از همین صفحه دانلود کن.", 0, true);
-            raniTTS.speak("مدل اختیاری تشخیص گوینده هنوز آماده نیست. از صفحه امضای صوتی آن را دانلود کن.");
+            raniTTS.speak("مدل ضروری تشخیص گوینده هنوز آماده نیست. ابتدا آن را از صفحه امضای صوتی آماده کن.");
             return;
         }
         pendingSpeakerEnrollment = false;
@@ -499,7 +509,7 @@ public class VoiceService extends Service {
                 speakerEnrollmentMode = true;
                 updateNotification("ثبت صدای صاحب رانی شروع شد؛ سه جمله با صدای طبیعی بگو");
             } else {
-                respondAndResume("مدل اختیاری تشخیص گوینده آماده نیست. از صفحه امضای صوتی آن را دانلود کن.");
+                respondAndResume("مدل ضروری تشخیص گوینده آماده نیست. ابتدا آن را از صفحه امضای صوتی آماده کن.");
                 return;
             }
         }
@@ -524,22 +534,23 @@ public class VoiceService extends Service {
             }
             return;
         }
-        boolean speakerRecognitionEnabled = getSharedPreferences("rani_settings", MODE_PRIVATE)
-                .getBoolean("speaker_recognition_enabled", false);
+        // Owner voice verification is mandatory for every recognized command.
+        // A disabled UI preference must never create an unauthenticated command path.
+        boolean speakerRecognitionEnabled = true;
         if (speakerRecognitionEnabled) {
             if (!SpeakerVerifier.isEnrolled(this)) {
                 String profileError = SpeakerVerifier.getLastError();
                 respondAndResume(profileError == null
-                        ? "امضای صوتی ثبت‌شده در دسترس نیست؛ فرمان اجرا نشد. دوباره ثبت کن یا شناسایی گوینده را از صفحه امضای صوتی خاموش کن."
-                        : profileError + " برای امنیت، فرمان اجرا نشد. امضا را دوباره ثبت کن یا شناسایی گوینده را خاموش کن.");
+                        ? "امضای صوتی ثبت‌شده در دسترس نیست؛ فرمان اجرا نشد. از صفحه امضای صوتی دوباره ثبت کن."
+                        : profileError + " برای امنیت، فرمان اجرا نشد. امضای صوتی را دوباره ثبت کن.");
                 return;
             }
             if (speechManager == null || !speechManager.isSpeakerReady()) {
-                respondAndResume("مدل اختیاری تشخیص گوینده آماده نیست؛ فرمان اجرا نشد. مدل را دانلود کن یا شناسایی گوینده را از صفحه امضای صوتی خاموش کن.");
+                respondAndResume("مدل تشخیص صدای صاحب گوشی آماده نیست؛ فرمان اجرا نشد. مدل ضروری را از صفحه امضای صوتی آماده کن.");
                 return;
             }
             if (speakerVector == null) {
-                respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ فرمان اجرا نشد. یک جمله کامل‌تر و واضح‌تر بگو یا شناسایی گوینده را خاموش کن.");
+                respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ فرمان اجرا نشد. یک جمله کامل‌تر و واضح‌تر بگو تا صدایت بهتر بررسی شود.");
                 return;
             }
             if (!SpeakerVerifier.verify(this, speakerVector)) {
@@ -557,7 +568,7 @@ public class VoiceService extends Service {
         }
         updateNotification("در حال فهم درخواست و اجرای فرمان");
         new Thread(() -> {
-            String answer = OfflineBrain.respond(this, command);
+            String answer = OfflineBrain.respond(this, command, true);
             mainHandler.post(() -> {
                 if (serviceRunning) respondAndResume(answer);
             });

@@ -21,6 +21,7 @@ import java.util.Set;
  */
 public class RaniTTS implements TextToSpeech.OnInitListener {
     private final Context appContext;
+    private final RaniNeuralTTS neuralTts;
     private TextToSpeech tts;
     private volatile boolean ready = false;
     private volatile boolean initialized = false;
@@ -34,6 +35,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
 
     public RaniTTS(Context context) {
         appContext = context.getApplicationContext();
+        neuralTts = new RaniNeuralTTS(appContext);
         tts = new TextToSpeech(appContext, this);
     }
 
@@ -53,30 +55,37 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                     result = tts.setLanguage(new Locale("fa"));
                 }
 
-                ready = result != TextToSpeech.LANG_MISSING_DATA
+                boolean languageAvailable = result != TextToSpeech.LANG_MISSING_DATA
                         && result != TextToSpeech.LANG_NOT_SUPPORTED
                         && result >= TextToSpeech.LANG_AVAILABLE;
 
-                if (ready) {
+                if (languageAvailable) {
                     Voice selected = chooseInitialPersianVoice();
                     boolean selectedApplied = selected != null && tts.setVoice(selected) != TextToSpeech.ERROR;
-                    if (selectedApplied) selectedVoiceName = selected.getName();
-                    boolean male = selectedApplied && isMaleVoice(selected);
-                    tts.setSpeechRate(0.90f);
-                    tts.setPitch(male ? 0.96f : 0.90f);
-                    voiceStatus = male
-                            ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
-                            : "صدای فارسی آماده است؛ صدای مردانه آفلاین مشخصی پیدا نشد و زیر و بمی پایین‌تر انتخاب شد. برای آفلاین ماندن، صدای فارسی آفلاین را در موتور TTS گوشی نصب کن.";
-                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                        @Override public void onStart(String id) { }
-                        @Override public void onDone(String id) { finishUtterance(id); }
-                        @Override public void onError(String id) { finishUtterance(id); }
-                        @Override public void onStop(String id, boolean interrupted) {
-                            finishUtterance(id);
-                        }
-                    });
+                    // Never let the system silently fall back to a network voice.
+                    ready = selectedApplied && !selected.isNetworkConnectionRequired();
+                    if (ready) {
+                        selectedVoiceName = selected.getName();
+                        boolean male = isMaleVoice(selected);
+                        tts.setSpeechRate(0.90f);
+                        tts.setPitch(male ? 0.96f : 0.90f);
+                        voiceStatus = male
+                                ? "صدای جایگزین فارسی مردانه و آفلاین آماده است."
+                                : "صدای جایگزین فارسی آفلاین آماده است.";
+                        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                            @Override public void onStart(String id) { }
+                            @Override public void onDone(String id) { finishUtterance(id); }
+                            @Override public void onError(String id) { finishUtterance(id); }
+                            @Override public void onStop(String id, boolean interrupted) {
+                                finishUtterance(id);
+                            }
+                        });
+                    } else {
+                        voiceStatus = "صدای جایگزین فارسی آفلاین نصب نیست؛ رانی فقط از موتور عصبی بسته‌بندی‌شده استفاده می‌کند.";
+                    }
                 } else {
-                    voiceStatus = "صدای فارسی نصب نیست؛ از تنظیمات تبدیل متن به گفتار، داده فارسی را نصب کن";
+                    ready = false;
+                    voiceStatus = "صدای فارسی آفلاین در موتور جایگزین موجود نیست.";
                 }
             } catch (Exception e) {
                 ready = false;
@@ -145,14 +154,20 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     }
 
     public synchronized List<String> getAvailablePersianVoiceNames() {
+        if (neuralTts.isReady() || (neuralTts.isAvailable() && neuralTts.isInitializing())) {
+            return Collections.singletonList(neuralTts.getVoiceName());
+        }
         List<String> names = new ArrayList<>();
         for (Voice voice : getPersianVoices()) names.add(voice.getName());
         return names;
     }
 
-    public synchronized String getSelectedVoiceName() { return selectedVoiceName; }
+    public synchronized String getSelectedVoiceName() {
+        return neuralTts.isReady() ? neuralTts.getVoiceName() : selectedVoiceName;
+    }
 
     public synchronized void reloadVoiceSettings() {
+        if (neuralTts.isReady()) return;
         if (!ready || tts == null) return;
         Voice selected = chooseInitialPersianVoice();
         boolean applied = selected != null && tts.setVoice(selected) != TextToSpeech.ERROR;
@@ -166,7 +181,9 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
 
 
     public synchronized boolean setVoiceByName(String name) {
-        if (!ready || tts == null || name == null) return false;
+        if (name == null) return false;
+        if (name.equals(neuralTts.getVoiceName())) return neuralTts.isReady() || neuralTts.isInitializing();
+        if (!ready || tts == null) return false;
         for (Voice voice : getPersianVoices()) {
             if (name.equals(voice.getName())) {
                 try {
@@ -192,7 +209,15 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     public synchronized void speak(String text, Runnable onDone) {
         boolean speechEnabled = appContext.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("speech_enabled", true);
-        if (!speechEnabled || text == null || text.trim().isEmpty() || tts == null) {
+        if (!speechEnabled || text == null || text.trim().isEmpty()) {
+            if (onDone != null) onDone.run();
+            return;
+        }
+        if (neuralTts.isReady() || (neuralTts.isAvailable() && neuralTts.isInitializing())) {
+            neuralTts.speak(text, onDone);
+            return;
+        }
+        if (tts == null) {
             if (onDone != null) onDone.run();
             return;
         }
@@ -237,10 +262,16 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
         if (callback != null) callback.run();
     }
 
-    public boolean isReady() { return ready; }
-    public String getVoiceStatus() { return voiceStatus; }
+    public boolean isReady() { return neuralTts.isReady() || ready; }
+    public String getVoiceStatus() {
+        if (neuralTts.isReady() || (neuralTts.isAvailable() && neuralTts.isInitializing())) {
+            return neuralTts.getStatus();
+        }
+        return voiceStatus;
+    }
 
     public void stop() {
+        neuralTts.stop();
         TextToSpeech engine = tts;
         if (engine != null) engine.stop();
         String id;
@@ -249,6 +280,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     }
 
     public synchronized void shutdown() {
+        neuralTts.shutdown();
         if (tts != null) {
             tts.stop();
             tts.shutdown();
