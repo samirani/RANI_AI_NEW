@@ -696,3 +696,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Added to read-only audit; no implementation conclusion yet.
 - **Restriction:** No code, settings, architecture, UI, dependency, or APK changes until the full audit is reported and the user explicitly approves.
 - **Source:** Direct user report in conversation, 2026-12-29.
+
+
+## 2026-12-29 01:40:58 +03:30 (Asia/Tehran) — User makes app discovery/launch and owner voiceprint core planned capabilities
+
+- **User direction (explicit):** RANI must be planned to recognize installed phone applications and open whichever app the user requests; it must also capture/register the user's voice signature (voiceprint) within RANI so it can recognize the owner and distinguish the owner's commands from other people's speech.
+- **App discovery and launch expected behavior:** Discover installed launchable applications dynamically rather than relying on a tiny hard-coded allowlist; understand Persian, English, and common spoken aliases; resolve to the correct package/launchable activity; launch only the requested app; handle absent, disabled, non-launchable, or ambiguous apps honestly; never claim success unless Android confirms launch. Audit Android 11+ package visibility, launcher queries, intents, exceptions, and result propagation.
+- **Voice enrollment and verification expected behavior:** Provide an explicit owner-enrollment flow with multiple spoken sample phrases, sample-quality checks, local voiceprint/embedding creation and persistence, runtime speaker verification before accepting commands, and rejection/low-confidence handling for unknown speakers. Support re-enrollment and deletion, protect stored voice data, and test false acceptance/rejection in quiet and noisy environments.
+- **Privacy/platform boundary:** Interpret «هر طریقی که شده» as pursuing the strongest technically feasible approach within Android's legitimate APIs, app sandbox, permission model, and user consent—not bypassing security or secretly recording. Voice samples and voiceprint should remain local/offline unless the user separately authorizes otherwise; investigate secure local storage and lifecycle. Do not claim biometric-grade identity assurance unless evidence supports it.
+- **Audit relationship:** These requirements reinforce the existing app-launch regression audit and speaker-verification/voiceprint audit; consolidate duplicate investigation rather than creating conflicting implementations. Verify actual source/runtime behavior before proposing changes.
+- **Status:** Requirements reaffirmed and elevated as core planned capabilities. Actual implementation and target-device acceptance remain unverified.
+- **Change restriction:** Read-only audit only. No code, settings, architecture, UI, dependencies, project APK, or implementation changes until the complete audit is reported and the user explicitly approves.
+- **Source:** Direct user instruction in conversation, 2026-12-29.
