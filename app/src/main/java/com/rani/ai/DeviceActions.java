@@ -115,6 +115,7 @@ public final class DeviceActions {
     }
 
     private static String prepareCall(Context context, String command) {
+        if (containsMultiplePhoneNumbers(command)) return "چند شماره در فرمان شنیدم؛ لطفاً هر بار فقط یک شماره را بگو.";
         String number = extractPhoneNumber(command);
         String label;
         if (number != null) {
@@ -134,7 +135,7 @@ public final class DeviceActions {
             number = normalizePhoneNumber(contact.number);
             label = name + " (" + number + ")";
         }
-        if (number == null || number.replaceAll("[^0-9]", "").length() < 5) {
+        if (number == null || number.replaceAll("[^0-9]", "").length() < 7) {
             return "شماره تلفن کامل و معتبری پیدا نکردم؛ شماره را دوباره بگو.";
         }
         pendingCall = new PendingCall(number, label);
@@ -196,10 +197,21 @@ public final class DeviceActions {
         context.sendBroadcast(request);
     }
 
+    private static boolean containsMultiplePhoneNumbers(String command) {
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?<![0-9])\\+?[0-9][0-9\\s().-]{4,}[0-9]")
+                .matcher(toEnglishDigits(command));
+        return matcher.find() && matcher.find();
+    }
+
     private static String extractPhoneNumber(String command) {
-        String digits = toEnglishDigits(command).replaceAll("[^0-9+]", "");
-        if (digits.replaceAll("[^0-9]", "").length() < 5) return null;
-        return normalizePhoneNumber(digits);
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?<![0-9])\\+?[0-9][0-9\\s().-]{4,}[0-9]")
+                .matcher(toEnglishDigits(command));
+        if (!matcher.find()) return null;
+        String number = normalizePhoneNumber(matcher.group());
+        if (number == null || number.replaceAll("[^0-9]", "").length() < 7) return null;
+        return number;
     }
 
     private static String normalizePhoneNumber(String value) {
