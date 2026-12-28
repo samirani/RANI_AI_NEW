@@ -454,3 +454,9 @@ Static comparison against the master spec found that §14.6's approved voice-sig
 - app/build.gradle: removed the unsupported CAM++ Chinese-English model from the pinned asset list, generated model manifest and bundled third-party notices. This also removes the stale incorrect SHA-256 from the build-time model fetch task.
 - LocalLanguageEngine.kt: removed persisted chat history from the trusted systemInstruction. Up to six previous messages are now serialized as bounded JSON and passed as explicitly untrusted context in the first user turn after model initialization. The pending context is cleared only after a successful inference response, so a failed first inference does not silently discard it.
 - These are source edits only. No compile, lint, unit/instrumentation test, APK build, Actions dispatch, installation or POCO F3 test was run. Do not lift the no-build hold.
+
+### Comparison-pass follow-up — action safety and source syntax (2026-12-28)
+- DeviceActions.java: direct-call confirmation no longer accepts generic acknowledgements such as bare «بله»، «آره»، «اوکی» or «باشه». It now requires explicit call-specific wording (for example «بله تماس بگیر» or «تأیید تماس»), reducing the chance that an unrelated acknowledgement starts a phone call.
+- CommandExecutor.java: fixed a missing Java semicolon in the flashlight SecurityException handler, a source-level compile blocker found during the comparison audit.
+- Static content checks confirm CAM++ is absent from the Gradle asset list/manifest/notices; local history is no longer appended to systemInstruction; generic call acknowledgements are absent; and the flashlight return now terminates correctly.
+- These checks are text-level inspections only, not compilation. No build, test, APK, Actions dispatch, installation or device test was run. No-build hold remains active.
