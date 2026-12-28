@@ -307,7 +307,6 @@ public final class CommandExecutor {
 
     private static String setTorch(Context context, boolean enabled) {
         try {
-            if (android.os.Build.VERSION.SDK_INT < 23) return "این گوشی از کنترل چراغ‌قوه پشتیبانی نمی‌کنه.";
             if (context.checkSelfPermission(android.Manifest.permission.CAMERA)
                     != PackageManager.PERMISSION_GRANTED) {
                 return "برای چراغ‌قوه اجازه دوربین لازمه؛ مجوز دوربین رو از تنظیمات رانی فعال کن.";
