@@ -419,7 +419,13 @@ public class MainActivity extends Activity {
         voiceSection.addView(volumeNote, params(-1, -2, 0, 0, 0, 6));
         Button chooseTtsVoiceButton = actionButton("وضعیت و انتخاب صدای فارسی (ترجیح: مردانه)", Color.rgb(38, 125, 95), Color.WHITE);
         chooseTtsVoiceButton.setOnClickListener(v -> {
-            List<String> voiceNames = speaker == null ? java.util.Collections.emptyList() : speaker.getAvailablePersianVoiceNames();
+            if (speaker == null || !speaker.isReady()) {
+                new AlertDialog.Builder(this).setTitle("صدای فارسی رانی")
+                        .setMessage(speaker == null ? "موتور تبدیل متن به گفتار آماده نیست." : speaker.getVoiceStatus())
+                        .setPositiveButton("باشه", null).show();
+                return;
+            }
+            List<String> voiceNames = speaker.getAvailablePersianVoiceNames();
             if (voiceNames.isEmpty()) {
                 new AlertDialog.Builder(this).setTitle("صدای فارسی رانی")
                         .setMessage(speaker == null ? "موتور تبدیل متن به گفتار آماده نیست." : speaker.getVoiceStatus())
