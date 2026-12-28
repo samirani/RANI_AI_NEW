@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Fully offline Persian neural TTS using the already bundled Sherpa-ONNX runtime
- * and the pinned Piper fa_IR-reza_ibrahim-medium model. No Android/network TTS service.
+ * and the pinned Piper fa_IR-ganji-medium model. No Android/network TTS service.
  */
 public final class RaniNeuralTTS {
     private static final String TAG = "RaniNeuralTTS";
@@ -98,8 +98,8 @@ public final class RaniNeuralTTS {
                     .setModel(model.getAbsolutePath())
                     .setTokens(tokens.getAbsolutePath())
                     .setLexicon("")
-                    .setNoiseScale(0.5f)
-                    .setNoiseScaleW(0.333f)
+                    .setNoiseScale(0.667f)
+                    .setNoiseScaleW(0.8f)
                     .setLengthScale(1.0f)
                     .build();
 
@@ -124,7 +124,7 @@ public final class RaniNeuralTTS {
                 engineLease = true;
                 engine = sharedEngine;
                 ready = true;
-                status = "موتور عصبی فارسی آفلاین آماده است؛ صدای مردانهٔ رضا ابراهیم فعال شد.";
+                status = "موتور عصبی فارسی آفلاین آماده است؛ صدای مردانهٔ گنجی فعال شد.";
                 Log.i(TAG, "Offline Persian Piper TTS ready; sampleRate=" + sharedEngine.getSampleRate()
                         + ", threads=" + threads + ", sharedReferences=" + sharedEngineReferences);
             }
@@ -240,7 +240,7 @@ public final class RaniNeuralTTS {
     public boolean isAvailable() { return available; }
     public boolean isInitializing() { return !initializationFinished; }
     public String getStatus() { return status; }
-    public String getVoiceName() { return "رضا ابراهیم — فارسی مردانه، آفلاین"; }
+    public String getVoiceName() { return "گنجی — فارسی مردانه، آفلاین"; }
 
     public void speak(String text, Runnable onDone) {
         if (text == null || text.trim().isEmpty() || closed) {
