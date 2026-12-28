@@ -28,23 +28,27 @@ public class AudioRecorder {
         if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) return false;
         if (recording) return true;
+        AudioRecord candidate = null;
         try {
             int minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             if (minimum <= 0) return false;
             int recorderBuffer = Math.max(minimum * 2, READ_BUFFER_BYTES * 2);
-            final AudioRecord recorder = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
+            candidate = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
                     SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, recorderBuffer);
-            if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
-                recorder.release();
+            if (candidate.getState() != AudioRecord.STATE_INITIALIZED) {
+                candidate.release();
+                candidate = null;
                 return false;
             }
-            recorder.startRecording();
-            if (recorder.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
-                recorder.release();
+            candidate.startRecording();
+            if (candidate.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                candidate.release();
+                candidate = null;
                 return false;
             }
+            final AudioRecord recorder = candidate;
             audioRecord = recorder;
             recording = true;
             recordingThread = new Thread(() -> {
@@ -89,6 +93,9 @@ public class AudioRecorder {
             recordingThread.start();
             return true;
         } catch (Exception e) {
+            if (candidate != null && candidate != audioRecord) {
+                try { candidate.release(); } catch (Exception ignored) { }
+            }
             stop();
             return false;
         }
