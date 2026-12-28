@@ -67,7 +67,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                     tts.setPitch(male ? 0.96f : 0.90f);
                     voiceStatus = male
                             ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
-                            : "صدای فارسی آماده است؛ صدای مردانه مشخصی در موتور نصب‌شده پیدا نشد و زیر و بمی پایین‌تر انتخاب شد.";
+                            : "صدای فارسی آماده است؛ صدای مردانه آفلاین مشخصی پیدا نشد و زیر و بمی پایین‌تر انتخاب شد. برای آفلاین ماندن، صدای فارسی آفلاین را در موتور TTS گوشی نصب کن.";
                     tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                         @Override public void onStart(String id) { }
                         @Override public void onDone(String id) { finishUtterance(id); }
@@ -105,7 +105,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
             if (all == null) return Collections.emptyList();
             List<Voice> result = new ArrayList<>();
             for (Voice voice : all) {
-                if (voice == null || voice.getLocale() == null) continue;
+                if (voice == null || voice.getLocale() == null || voice.isNetworkConnectionRequired()) continue;
                 if ("fa".equalsIgnoreCase(voice.getLocale().getLanguage())) result.add(voice);
             }
             result.sort(Comparator.comparing(Voice::getName, String.CASE_INSENSITIVE_ORDER));
