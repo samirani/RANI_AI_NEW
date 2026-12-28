@@ -386,3 +386,11 @@ Static comparison against the master spec found that §14.6's approved voice-sig
 - Found a critical behavior conflict in historical `VoiceService.handleCommand`: when speaker recognition is enabled, missing profile/model/vector or a low similarity score prevents command execution. This is explicitly forbidden by the approved current requirement.
 - Decision: do not copy the archived service gate or screen unchanged. Port enrollment independently, and ensure speaker matching can never block normal assistant commands. Require a verified, build-bundled model before enabling enrollment; no runtime download UI.
 - This is a completed source review, not an implementation. No source change, build, test, APK, installation or device test was performed. Stage 7 remains in progress.
+
+
+### Stage 7 item 2 — CAM++ source artifact, digest and license review (2026-12-28)
+- Verified official sherpa-onnx release asset: `3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx`, release tag `speaker-recongition-models`, asset ID `766772457`, size `28,281,165` bytes, SHA-256 `53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b` (from official GitHub release API metadata).
+- Verified Apache-2.0 provenance against the upstream ModelScope 3D-Speaker repository license and CAM++ model-card metadata; sherpa-onnx provides the ONNX export. Required bundled notices: Apache-2.0 license plus clear 3D-Speaker/ModelScope and sherpa-onnx attribution.
+- The model is Chinese-English, not Persian. Persian/Shirazi performance is not validated. Feature remains experimental, opt-in, and must not gate normal assistant use.
+- Important checksum correction: do not reuse historical mirror hashes such as `aa3cfc...` or third-party export hashes such as `945bce...` for this exact official release asset. Use only the official release digest above.
+- No model binary was fetched into the project or committed. No code change/build/test/device validation. Stage 7 remains in progress.
