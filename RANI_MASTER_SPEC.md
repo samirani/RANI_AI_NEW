@@ -2021,3 +2021,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Design proposal only; user has not yet explicitly approved this technical approach. Current implementation and root cause remain unverified by read-only source audit.
 - **Change restriction:** No code, settings, architecture, UI, dependency, or APK changes. Continue read-only inspection only until the full audit is reported and the user explicitly approves changes.
 - **Source:** Direct user discussion on 2026-12-29.
+
+
+## 2026-12-29 01:32:45 +03:30 (Asia/Tehran) — User selects «اوکی» as spoken end-of-utterance marker
+
+- **User decision:** The user rejects the earlier «بس» suggestion and explicitly selects «اوکی» as the short spoken word RANI should recognize to indicate that the current sentence/request is complete.
+- **Expected interaction:** The user may say a request and finish it with «اوکی»; RANI should then finalize the current turn and process the request without requiring «تمام شد».
+- **Recognition consideration:** Because «اوکی» is also a common conversational acknowledgment, the implementation/audit must distinguish a standalone or terminal marker from ordinary occurrences within a sentence, to reduce premature turn-finalization. This is a design consideration, not a change to the user's selected word.
+- **Status:** User-selected interaction requirement recorded. Runtime recognition and implementation remain unverified.
+- **Change restriction:** No code, settings, architecture, UI, dependency, or APK changes. Read-only audit only until the full audit is reported and the user explicitly approves changes.
+- **Source:** Direct user clarification on 2026-12-29.
