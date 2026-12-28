@@ -756,3 +756,16 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - The optional offline dictionary has a separate data-download flow; it is not one of the ASR/LLM/TTS model downloads and is not included in this removal unless inspection shows it is actually a model artifact. Preserve the dictionary's own functionality and UI.
 - No source file has been changed in this inventory step. No model binaries were added. No build, workflow dispatch, APK, installation, or device test was performed.
 - Stage 3 is now in progress. Make source changes in small, reviewable commits and update this master specification and the audit log alongside each change.
+
+
+### Stage 3A — build-time model staging and local installer skeleton (2026-12-28)
+
+**Source changes committed:**
+- Added `app/src/main/java/com/rani/ai/BundledModelInstaller.kt` (commit `d4d06d6d5da8160c1e80dd29754e4d8badc97bfe`). It copies only APK-bundled assets into app-private storage, validates SHA-256, writes temporary files, syncs them, and renames verified files into place. It contains no network API and defines separate Nava ASR and Qwen installation/readiness methods.
+- Updated `app/build.gradle` (commit `7b4daf27b3d2c1dbca0e7aab2bf469350d8606c4`) with a `stageRaniModelAssets` preBuild dependency. It fetches the four Nava Q8 files and Qwen3 from immutable model revisions, verifies pinned SHA-256 values and minimum byte lengths, stages them under generated APK assets, and disables ZIP compression for ONNX/LiteRT-LM model extensions.
+- The staging task writes a preliminary third-party model notice into generated assets. Before implementation is complete, the notice still needs the full required Apache-2.0 license text and a source-controlled, reviewable attribution notice; the current short notice alone is not the final license package.
+
+**Validation and limitations:**
+- Source changes were committed to main and their paths/content were reviewed. No Gradle task, compilation, lint, test, model download, build workflow, APK build, install, or device test was run.
+- Existing runtime loaders and download UI have not yet been migrated. Until subsequent Stage 3 changes are complete, the app still has the old runtime download implementation; the new installer is not yet wired into those loaders.
+- Stage 3A is **implemented at source level, not compiled or runtime-verified**. Keep the no-build hold active.
