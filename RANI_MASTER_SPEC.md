@@ -686,3 +686,30 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 **Status**
 - Screenshot-based observation and requirements only; underlying TTS engine state and actual persisted volume are not independently verified.
 - Not yet corrected, built, or device-tested. Keep the no-build hold in section 14.8 active.
+
+### 14.16 User-reported failure to record the user's voice (2026-12-28)
+
+**User report**
+- The user reports that RANI does not record/capture their voice at all. This is a separate blocking defect from TTS playback: the app is not successfully capturing the user's microphone audio as expected.
+- The exact screen/action where recording fails, whether Android microphone permission is granted, and whether the failure affects voice enrollment, wake-word/listening, or both are not yet established. Do not guess or mark any one subsystem as the confirmed root cause.
+
+**Required investigation**
+- Trace every microphone-capture entry point, including voice enrollment and the assistant listening/recognition service, and establish which one the user is trying to use when the failure occurs.
+- Verify Android 13 runtime microphone permission state and permission-request flow; a manifest declaration alone is not sufficient.
+- Verify microphone foreground-service startup, service lifecycle, audio-recording initialization, audio source/configuration, recorder state/error callbacks, and cleanup/release behavior.
+- Check whether another app or Android/MIUI privacy control is blocking microphone access; surface actionable Persian error messages instead of silently failing.
+- Confirm that audio frames actually reach the selected Sherpa-ONNX recognition/enrollment pipeline. Do not treat a visible listening indicator or service state as proof that audio is being captured.
+- Keep microphone access consent-based and show an accurate listening/recording state. Never save or transmit raw audio beyond the feature's disclosed purpose and consent.
+- Test voice enrollment separately from ordinary speech recognition and wake-phrase listening; report which paths work or fail.
+
+**POCO F3 acceptance checks**
+1. With microphone permission denied, RANI explains the missing permission and does not claim to be recording.
+2. After the user grants microphone permission, start each supported recording/listening flow and verify microphone capture initializes without error.
+3. Speak a short Persian phrase and verify the audio reaches recognition and produces the expected live/final transcript; separately verify voice-enrollment capture if that is the failing flow.
+4. Revoke permission, stop/restart the service, and test again to ensure state and errors remain accurate.
+5. Test MIUI microphone privacy controls and microphone use by another app; show a clear actionable failure when capture is blocked.
+6. Verify recording stops and the microphone is released when the user stops the relevant feature or leaves a flow that should not continue recording.
+
+**Status**
+- User-reported, not independently reproduced or diagnosed.
+- Open blocking defect. Not yet corrected, built, or device-tested. Keep the global no-build hold in section 14.8 active.
