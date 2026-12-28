@@ -217,6 +217,10 @@ public final class DeviceActions {
         }
     }
 
+    public static void requestPermissionAtPointOfUse(Context context, String permission, String reason) {
+        requestPermission(context, permission, reason);
+    }
+
     private static void requestPermission(Context context, String permission, String reason) {
         context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).edit()
                 .putString("pending_voice_permission", permission)
