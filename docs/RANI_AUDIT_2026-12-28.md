@@ -317,3 +317,13 @@ The user has instructed that project work be completed one item at a time. Do no
 - Updated README, speech migration notes and archived legacy spec banner (commits `b05682c2b0550524985927d661347cad1edb81e5`, `30ace103ece8c7ef5d8aab37378d157460ec17c3`, `452030db94fe0f2c257dd81cc4a42386c320f4a4`).
 - Static review re-fetched six primary source files; brace counts balanced and no stale speaker or model-download UI/API references remained in them. Only Gradle build-time staging contains model-host URLs/network access. Dictionary downloads remain separate by design.
 - Visible end-turn button is still present and awaits Stage 4; spoken «تموم شد» remains. Stage 3 remains open for final static review. No compile, lint, test, build, Actions dispatch, APK, installation or device test. No-build hold remains active.
+
+
+## 13. Stage 3 closure — source/static review complete (2026-12-28)
+- Added generated `rani_models/model-manifest.json` to build-time assets, containing immutable model revisions, source URLs, asset paths, license identifiers, minimum lengths and SHA-256 values (commit `3f73f77a00d2d36e8a36f33379ba92711dde0465`).
+- Added first-run private-storage preflight with a 128 MiB safety margin and localized failure reporting (commit `7b815f864909166c24b0c00aa8e99dcd4895104d`); VoiceService and OfflineBrain surface the install error rather than asking the user to download models (commits `f05b68dc76b47d168d28d03bab02f8a422612e50`, `5fc66af3e67660d1cd398847b7636fc028a9dd5a`). Qwen uses a 2250 MiB available-memory guard.
+- Re-checked repository tree: bundled installer/loaders/build script exist; VoiceEnrollmentActivity and SpeakerVerifier are deleted; no model binaries are committed. Model weights will be staged into APK assets only at build time.
+- Re-fetched primary runtime files and confirmed balanced braces and no model-download UI/API or speaker-enrollment references. Only the Gradle staging task contains model-host network URLs. Dictionary data download remains separate.
+- README, migration notes and legacy Persian spec banner were reconciled. Historical audit entries describing the old downloader remain intentionally for traceability and are superseded by Stage 3 closure.
+- **Stage 3 is complete at source/static-review level only.** No Gradle task, compilation, lint, tests, build, Actions dispatch, APK, installation or device test has been run. Model size, extraction, runtime compatibility, accuracy, RAM/thermal impact and TTS remain unverified. No-build hold remains active.
+- Next stage: Stage 4 remove visible end-turn button, preserve spoken «تموم شد», then implement voice-initiated calls.
