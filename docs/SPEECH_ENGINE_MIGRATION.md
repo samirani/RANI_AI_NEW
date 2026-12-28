@@ -38,7 +38,7 @@
 
 ## Speaker identity
 
-The former optional CAM++ speaker-enrollment and speaker-verification feature has been removed from the current product baseline. The selected checkpoint was not validated for Persian/Shirazi speech and is not required for ASR, local language inference, TTS or phone commands. No CAM++ weights are bundled.
+The former optional CAM++ speaker-enrollment and speaker-verification feature has been removed from the current product baseline. The selected checkpoint was not validated for Persian speech and is not required for ASR, local language inference, TTS or phone commands. No CAM++ weights are bundled.
 
 ## Text-to-speech
 
