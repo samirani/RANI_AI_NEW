@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
             }
         }
     };
-    private Button voiceButton, speechButton, modelButton, speechModelButton, enrollVoiceButton, onlineToggleButton;
+    private Button voiceButton, speechButton, onlineToggleButton;
     private EditText onlineApiKeyInput, onlineModelInput;
     private CheckBox onlineHistoryCheckBox;
     private boolean speechEnabled = true;
@@ -219,16 +219,11 @@ public class MainActivity extends Activity {
         TextView note = text("تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.", 13, Color.rgb(190, 205, 224), false);
         note.setPadding(0, dp(7), 0, dp(10));
         offlineSection.addView(note);
-        speechModelButton = actionButton(
-                HybridSpeechManager.isModelDownloaded(this) ? "مدل گفتار شنوا ریزه آماده است" : "دانلود مدل گفتار فارسی شنوا ریزه • حدود ۶۵ مگابایت",
-                Color.rgb(38, 166, 154), Color.WHITE);
-        speechModelButton.setOnClickListener(v -> downloadSpeechModel());
-        offlineSection.addView(speechModelButton, params(-1, dp(44), 0, 5, 0, 8));
-        modelButton = actionButton(
-                LocalLanguageEngine.isModelDownloaded(this) ? "موتور هوشمند دانلود شده" : "دانلود مغز هوشمند آفلاین • حدود ۳۲۹ مگابایت",
-                Color.rgb(38, 125, 95), Color.WHITE);
-        modelButton.setOnClickListener(v -> downloadLanguageModel());
-        offlineSection.addView(modelButton, params(-1, dp(44), 0, 5, 0, 8));
+        TextView bundledModelsNote = text(
+                "مدل گفتار فارسی و مغز هوشمند آفلاین همراه برنامه نصب می‌شوند و برای آماده‌سازی اولیه به دانلود جداگانه نیاز ندارند.",
+                13, Color.rgb(190, 205, 224), false);
+        bundledModelsNote.setPadding(0, dp(7), 0, dp(10));
+        offlineSection.addView(bundledModelsNote);
 
         onlineSection.addView(text("مغز هوشمند آنلاین (اختیاری)", 16, Color.WHITE, true),
                 params(-1, -2, 0, 10, 0, 2));
@@ -449,22 +444,7 @@ public class MainActivity extends Activity {
                     }).setNegativeButton("بستن", null).show();
         });
         voiceSection.addView(chooseTtsVoiceButton, params(-1, dp(42), 0, 2, 0, 8));
-        enrollVoiceButton = actionButton(
-                SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده",
-                Color.rgb(38, 125, 95), Color.WHITE);
-        enrollVoiceButton.setOnClickListener(v -> startVoiceEnrollment());
-        voiceSection.addView(enrollVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
-        Button clearVoiceButton = actionButton("پاک کردن نمونه صدای ثبت‌شده", Color.rgb(145, 65, 65), Color.WHITE);
-        clearVoiceButton.setOnClickListener(v -> new AlertDialog.Builder(this)
-                .setTitle("پاک‌کردن امضای صوتی")
-                .setMessage("پروفایل صوتی ذخیره‌شده و نمونه‌های نیمه‌تمام از این گوشی پاک می‌شوند. ادامه می‌دهی؟")
-                .setNegativeButton("انصراف", null)
-                .setPositiveButton("پاک کن", (dialog, which) -> {
-                    SpeakerVerifier.clear(this);
-                    prefs.edit().putBoolean("speaker_recognition_enabled", false).apply();
-                    addMessage("امضای صوتی از حافظه محلی گوشی پاک شد و شناسایی گوینده خاموش شد.", false);
-                }).show());
-        voiceSection.addView(clearVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
+
 
         LinearLayout languageSection = new LinearLayout(this);
         languageSection.setOrientation(LinearLayout.VERTICAL);
@@ -521,58 +501,6 @@ public class MainActivity extends Activity {
         boolean enabled = OpenRouterClient.isEnabled(this);
         onlineToggleButton.setText(enabled ? (isEnglishUi() ? "Online AI is ON • Turn off" : "مغز آنلاین روشن است • خاموش کردن") : (isEnglishUi() ? "Online AI is OFF • Turn on" : "مغز آنلاین خاموش است • روشن کردن"));
         onlineToggleButton.setBackground(round(enabled ? Color.rgb(25, 155, 92) : Color.rgb(145, 65, 65), 14));
-    }
-
-    private void startVoiceEnrollment() {
-        try {
-            startActivity(new Intent(this, VoiceEnrollmentActivity.class));
-        } catch (Exception e) {
-            addMessage("باز کردن صفحه امضای صوتی ممکن نشد.", false);
-        }
-    }
-
-    private void downloadSpeechModel() {
-        if (HybridSpeechManager.isModelDownloaded(this)) {
-            addMessage("مدل شنوا ریزه از قبل دانلود شده است. رانی را خاموش و روشن کن تا موتور جدید بارگذاری شود.", false);
-            return;
-        }
-        speechModelButton.setEnabled(false);
-        speechModelButton.setText("در حال دانلود مدل گفتار...");
-        addMessage("دانلود مدل شنوا ریزه حدود ۶۵ مگابایت است. بهتره با وای‌فای انجامش بدی. فایل‌ها فقط روی گوشی ذخیره می‌شوند.", false);
-        HybridSpeechManager.downloadModel(this, new HybridSpeechManager.DownloadListener() {
-            @Override public void onProgress(int percent) {
-                runOnUiThread(() -> speechModelButton.setText("دانلود فایل‌های موتور گفتار: " + Math.max(1, (percent + 24) / 25) + " از ۴"));
-            }
-            @Override public void onComplete(boolean success, String message) {
-                runOnUiThread(() -> {
-                    speechModelButton.setEnabled(true);
-                    speechModelButton.setText(success ? "مدل گفتار آماده است • رانی را دوباره روشن کن" : "تلاش دوباره برای دانلود مدل گفتار");
-                    addMessage(message, false);
-                });
-            }
-        });
-    }
-
-    private void downloadLanguageModel() {
-        if (LocalLanguageEngine.isModelDownloaded(this)) {
-            addMessage("موتور هوشمند قبلاً دانلود شده؛ اولین پرسش آزاد ممکنه چند ثانیه برای بارگذاری زمان ببره.", false);
-            return;
-        }
-        modelButton.setEnabled(false);
-        modelButton.setText("در حال اتصال به سرور...");
-        addMessage("دانلود موتور هوشمند حدود ۳۲۹ مگابایت است. بهتره با وای‌فای انجامش بدی؛ پس از دانلود، برای پاسخ‌گویی به اینترنت نیاز نیست.", false);
-        LocalLanguageEngine.downloadModel(this, new LocalLanguageEngine.DownloadListener() {
-            @Override public void onProgress(int percent) {
-                runOnUiThread(() -> modelButton.setText("دانلود موتور هوشمند: " + percent + "%"));
-            }
-            @Override public void onComplete(boolean success, String message) {
-                runOnUiThread(() -> {
-                    modelButton.setEnabled(true);
-                    modelButton.setText(success ? "موتور هوشمند آماده است" : "تلاش دوباره برای دانلود موتور");
-                    addMessage(message, false);
-                });
-            }
-        });
     }
 
     private void addOfflineButton(LinearLayout parent, String title, String command) {
@@ -895,8 +823,6 @@ public class MainActivity extends Activity {
         renderConversationHistory(false);
         showVoiceDraft(ChatMessageStore.getDraft(this));
         if (statusText != null) refreshState();
-        if (enrollVoiceButton != null) enrollVoiceButton.setText(
-                SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده");
     }
     @Override protected void onPause() {
         if (chatReceiverRegistered) {
