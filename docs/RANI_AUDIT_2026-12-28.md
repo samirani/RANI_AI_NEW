@@ -812,3 +812,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Privacy/platform safeguards:** No default upload of personal memory, contacts, voiceprints, raw audio or complete chat history. Respect Android APIs, package visibility, permissions and explicit consent. Online capability must be optional, visible and controllable.
 - **Status:** Requirement and documentation-retention instruction confirmed. This does not authorize implementation or revise the approved offline-only runtime baseline. The read-only audit restriction remains active; no code, manifest, permission, dependency, setting, architecture, data store or APK change was made or authorized.
 - **Source:** Direct explicit user instruction, 2026-12-29.
+
+
+## 2026-12-29 01:57:28 +03:30 (Asia/Tehran) — User prioritizes preserving current offline behavior and preventing regressions
+
+- **User clarification:** The user accepts that internet-dependent voice output may stop when internet is disconnected and that an online-AI feature will be unavailable offline. The user does not want offline voice/online AI artificially forced to work without internet; they want the app to continue working exactly as it currently does offline.
+- **Required offline behavior:** Preserve the current offline operation and all currently working local/device capabilities. Loss of connectivity should affect only features that genuinely require a remote service; it must not disable or damage the local assistant path.
+- **Non-regression principle:** Protect existing working behavior. Avoid broad rewrites, replacement of current subsystems, unnecessary refactors, or architecture changes merely to add optional online search/AI. Add future approved capabilities as isolated and optional changes with minimal impact.
+- **Voice:** The user accepts loss of current internet-dependent speech output offline. Do not modify voice/TTS solely to make it offline-capable unless separately proposed, justified, and explicitly approved.
+- **Required process:** Complete read-only audit first; establish a baseline; map affected components; plan regression and rollback tests; after any future explicit approval, verify the existing offline behavior on the POCO F3. Remote failures must fail gracefully without affecting local functions.
+- **Status/restriction:** This is a confirmed non-regression and offline-continuity requirement, not authorization to change code or architecture. The read-only restriction and existing approved offline-only baseline remain active until a specific design is presented and explicitly approved. No code, manifest, permission, dependency, setting, architecture or APK change was made.
+- **Source:** Direct user clarification, 2026-12-29.
