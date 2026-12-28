@@ -1,5 +1,7 @@
 package com.rani.ai;
 
+import android.annotation.SuppressLint;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -884,6 +886,7 @@ public class MainActivity extends Activity {
     }
     private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
 
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override protected void onResume() {
         super.onResume();
         IntentFilter filter = new IntentFilter();
