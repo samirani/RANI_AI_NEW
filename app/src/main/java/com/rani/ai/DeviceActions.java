@@ -24,6 +24,10 @@ public final class DeviceActions {
     public static String execute(Context context, String raw) {
         String s = IntentNormalizer.normalize(raw);
         try {
+            String pendingCallResponse = handlePendingCall(context, s);
+            if (pendingCallResponse != null) return pendingCallResponse;
+            if (isCallRequest(s)) return prepareCall(context, s);
+
             if (has(s, "اعلان های اخیر", "اعلان های گوشی", "اعلان ها چی اومده", "پیام های اعلان", "نوتیفیکیشن های اخیر")) {
                 String notifications = RaniNotificationListener.getRecent(context);
                 return notifications == null || notifications.isEmpty()
@@ -94,6 +98,139 @@ public final class DeviceActions {
             return "این قابلیت روی گوشی در دسترس نبود یا برنامهٔ لازم نصب نیست.";
         }
         return null;
+    }
+
+    private static final long PENDING_CALL_TIMEOUT_MS = 60_000L;
+    private static volatile PendingCall pendingCall;
+
+    private static final class PendingCall {
+        final String number;
+        final String label;
+        final long createdAt;
+        PendingCall(String number, String label) {
+            this.number = number;
+            this.label = label;
+            this.createdAt = System.currentTimeMillis();
+        }
+    }
+
+    private static boolean isCallRequest(String command) {
+        return has(command, "تماس با", "تماس بگیر", "زنگ بزن", "شماره گیری", "شماره‌گیری");
+    }
+
+    private static String prepareCall(Context context, String command) {
+        String number = extractPhoneNumber(command);
+        String label;
+        if (number != null) {
+            label = number;
+        } else {
+            String name = extractCallName(command);
+            if (name.isEmpty()) return "نام مخاطب یا شماره تلفن را واضح بگو.";
+            if (android.os.Build.VERSION.SDK_INT >= 23
+                    && context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermission(context, Manifest.permission.READ_CONTACTS,
+                        "برای پیدا کردن شماره مخاطبی که گفتی، رانی به اجازه خواندن مخاطبین نیاز دارد. فقط نام و شماره لازم برای همین تماس خوانده می‌شود.");
+                return "برای پیدا کردن شماره مخاطب، اجازه مخاطبین لازم است. پنجره مجوز اندروید را بررسی کن؛ اگر نمایش داده نشد، برنامه رانی را باز کن و دوباره فرمان بده.";
+            }
+            ContactResult contact = findContact(context, name);
+            if (contact == null) return "مخاطبی با نام «" + name + "» و شماره قابل استفاده پیدا نکردم.";
+            if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + name + "» پیدا شد؛ نام کامل‌تر یا شماره دقیق را بگو تا اشتباهی تماس نگیرم.";
+            number = normalizePhoneNumber(contact.number);
+            label = name + " (" + number + ")";
+        }
+        if (number == null || number.replaceAll("[^0-9]", "").length() < 5) {
+            return "شماره تلفن کامل و معتبری پیدا نکردم؛ شماره را دوباره بگو.";
+        }
+        pendingCall = new PendingCall(number, label);
+        return "شماره " + label + " را پیدا کردم. می‌خواهی تماس بگیرم؟ برای تأیید بگو «بله تماس بگیر»؛ برای لغو بگو «نه».";
+    }
+
+    private static String handlePendingCall(Context context, String command) {
+        PendingCall pending = pendingCall;
+        if (pending == null) return null;
+        if (System.currentTimeMillis() - pending.createdAt > PENDING_CALL_TIMEOUT_MS) {
+            pendingCall = null;
+            return "مهلت تأیید تماس گذشت؛ اگر هنوز می‌خواهی تماس بگیری، دوباره فرمان بده.";
+        }
+        if (has(command, "نه", "لغو", "بیخیال", "بی خیال", "منصرف شدم")) {
+            pendingCall = null;
+            return "باشه، تماس لغو شد.";
+        }
+        if (has(command, "بله تماس بگیر", "آره تماس بگیر", "اره تماس بگیر",
+                "بله", "آره", "اره", "تأیید", "تایید", "اوکی", "باشه")) {
+            if (android.os.Build.VERSION.SDK_INT >= 23
+                    && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+                requestPermission(context, Manifest.permission.CALL_PHONE,
+                        "برای شروع تماس تلفنی، رانی به اجازه شماره‌گیری نیاز دارد. پس از تأیید مجوز، دوباره بگو «بله تماس بگیر» تا تماس شروع شود.");
+                return "برای تماس مستقیم اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن؛ بعد دوباره بگو «بله تماس بگیر». اگر پنجره نمایش داده نشد، برنامه رانی را باز کن و مجوز تماس را فعال کن.";
+            }
+            try {
+                Intent call = new Intent(Intent.ACTION_CALL, Uri.fromParts("tel", pending.number, null));
+                open(context, call);
+                pendingCall = null;
+                return "درخواست تماس با " + pending.label + " به برنامه تلفن سپرده شد؛ وضعیت برقراری تماس را از صفحه تماس بررسی کن.";
+            } catch (SecurityException e) {
+                requestPermission(context, Manifest.permission.CALL_PHONE,
+                        "برای تماس مستقیم، اجازه شماره‌گیری تلفنی لازم است.");
+                return "اجازه تماس مستقیم فعال نیست. مجوز تماس را تأیید کن و دوباره بگو «بله تماس بگیر».";
+            } catch (Exception e) {
+                try {
+                    open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
+                    pendingCall = null;
+                    return "تماس مستقیم در دسترس نبود؛ شماره‌گیر با شماره " + pending.label + " باز شد تا خودت تماس را آغاز کنی.";
+                } catch (Exception ignored) {
+                    pendingCall = null;
+                    return "باز کردن صفحه تماس ممکن نشد؛ شماره را دوباره بررسی کن.";
+                }
+            }
+        }
+        pendingCall = null;
+        return null;
+    }
+
+    private static void requestPermission(Context context, String permission, String reason) {
+        Intent request = new Intent(VoiceService.ACTION_PERMISSION_NEEDED);
+        request.setPackage(context.getPackageName());
+        request.putExtra(VoiceService.EXTRA_PERMISSION_NAME, permission);
+        request.putExtra(VoiceService.EXTRA_PERMISSION_REASON, reason);
+        context.sendBroadcast(request);
+    }
+
+    private static String extractPhoneNumber(String command) {
+        String digits = toEnglishDigits(command).replaceAll("[^0-9+]", "");
+        if (digits.replaceAll("[^0-9]", "").length() < 5) return null;
+        return normalizePhoneNumber(digits);
+    }
+
+    private static String normalizePhoneNumber(String value) {
+        if (value == null) return null;
+        String digits = toEnglishDigits(value).replaceAll("[^0-9+]", "");
+        int plus = digits.indexOf('+');
+        if (plus > 0) digits = digits.replace("+", "");
+        if (digits.indexOf('+') == 0) digits = "+" + digits.substring(1).replace("+", "");
+        else digits = digits.replace("+", "");
+        return digits;
+    }
+
+    private static String toEnglishDigits(String value) {
+        if (value == null) return "";
+        StringBuilder out = new StringBuilder(value.length());
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c >= '۰' && c <= '۹') c = (char) ('0' + (c - '۰'));
+            else if (c >= '٠' && c <= '٩') c = (char) ('0' + (c - '٠'));
+            out.append(c);
+        }
+        return out.toString();
+    }
+
+    private static String extractCallName(String command) {
+        String name = command;
+        String[] remove = {"زنگ بزن", "تماس بگیر", "تماس", "شماره گیری", "شماره‌گیری", "شماره"};
+        for (String phrase : remove) name = name.replace(phrase, " ");
+        name = name.replace("به ", " ").replace("با ", " ").replace("برای ", " ")
+                .replace("را ", " ").replace(" رو", " ").replaceAll("\\s+", " ").trim();
+        return name;
     }
 
     private static final class ContactResult {
