@@ -16,6 +16,9 @@ import org.json.JSONObject;
 public class VoiceService extends Service {
     private static final String TAG = "RANI_AI";
     public static final String ACTION_CHAT_PARTIAL = "com.rani.ai.action.CHAT_PARTIAL";
+    public static final String ACTION_PERMISSION_NEEDED = "com.rani.ai.action.PERMISSION_NEEDED";
+    public static final String EXTRA_PERMISSION_NAME = "permission_name";
+    public static final String EXTRA_PERMISSION_REASON = "permission_reason";
     public static final String ACTION_CHAT_HISTORY_UPDATED = "com.rani.ai.action.CHAT_HISTORY_UPDATED";
     public static final String ACTION_RELOAD_TTS_SETTINGS = "com.rani.ai.action.RELOAD_TTS_SETTINGS";
     public static final String ACTION_SERVICE_STATE_CHANGED = "com.rani.ai.action.SERVICE_STATE_CHANGED";
