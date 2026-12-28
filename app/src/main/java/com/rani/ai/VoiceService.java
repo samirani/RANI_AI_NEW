@@ -22,6 +22,8 @@ public class VoiceService extends Service {
     public static final String ACTION_CHAT_HISTORY_UPDATED = "com.rani.ai.action.CHAT_HISTORY_UPDATED";
     public static final String ACTION_RELOAD_TTS_SETTINGS = "com.rani.ai.action.RELOAD_TTS_SETTINGS";
     public static final String ACTION_SERVICE_STATE_CHANGED = "com.rani.ai.action.SERVICE_STATE_CHANGED";
+    public static final String EXTRA_SERVICE_STATUS = "service_status";
+    public static final String EXTRA_SERVICE_DETAIL = "service_detail";
     public static final String EXTRA_CHAT_TEXT = "chat_text";
     public static final String EXTRA_CHAT_MESSAGE_ID = "chat_message_id";
     private static final String CHANNEL_ID = "rani_voice_channel";
@@ -40,6 +42,7 @@ public class VoiceService extends Service {
     private volatile boolean listeningForCommand = false;
     private volatile boolean commandHandled = false;
     private volatile boolean speechDetectedDuringCommand = false;
+    private volatile boolean startupFailed = false;
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
@@ -74,6 +77,7 @@ public class VoiceService extends Service {
             return START_NOT_STICKY;
         }
         if (serviceRunning) return START_STICKY;
+        startupFailed = false;
         startForeground(NOTIFICATION_ID, createNotification("در حال آماده‌سازی رانی آفلاین..."));
         acquireWakeLock();
         serviceRunning = true;
@@ -81,36 +85,39 @@ public class VoiceService extends Service {
                 .putBoolean("assistant_enabled", true)
                 .putBoolean("speech_engine_loaded", false)
                 .apply();
-        broadcastServiceState();
+        setServiceStatus("starting", "سرویس صوتی در حال شروع است");
         new Thread(() -> {
                 try {
                     speechManager = new HybridSpeechManager();
+                    setServiceStatus("loading_asr", "در حال بارگذاری مدل گفتار فارسی");
                     updateNotification("در حال بارگذاری مدل گفتار بسته‌بندی‌شده...");
                     boolean loaded = speechManager.loadModel(getApplicationContext());
                     if (!serviceRunning) return;
                     if (!loaded) {
+                        String modelError = speechManager.getLastError();
                         String installError = BundledModelInstaller.getLastErrorMessage();
-                        updateNotification(installError == null || installError.trim().isEmpty()
-                                ? "مدل گفتار بسته‌بندی‌شده بارگذاری نشد؛ نصب برنامه را بررسی کن"
-                                : installError);
-                        stopSelf();
+                        String detail = modelError == null || modelError.trim().isEmpty()
+                                ? installError : modelError;
+                        if (detail == null || detail.trim().isEmpty()) detail = "مدل گفتار بارگذاری نشد؛ فایل‌های مدل یا سازگاری موتور را بررسی کن";
+                        failVoiceService("asr_initialization", detail, null);
                         return;
                     }
                     getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
                             .putBoolean("speech_engine_loaded", true)
                             .apply();
-                    broadcastServiceState();
+                    setServiceStatus("starting_mic", "مدل آماده شد؛ در حال شروع ضبط میکروفون");
                     audioRecorder = new AudioRecorder();
                     if (!startRecorder()) {
-                        updateNotification("میکروفون فعال نشد؛ مجوز را بررسی کن");
-                        stopSelf();
+                        String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
+                        if (detail == null || detail.trim().isEmpty()) detail = "AudioRecord نتوانست ضبط را آغاز کند";
+                        failVoiceService("microphone_start", detail, null);
                         return;
                     }
-                    updateNotification("رانی آماده است؛ مدل گفتار فارسی فعال است");
-                } catch (Exception e) {
-                    Log.e(TAG, "Voice service error", e);
-                    updateNotification("خطا در راه‌اندازی سرویس آفلاین رانی");
-                    stopSelf();
+                    setServiceStatus("ready", "میکروفون و مدل گفتار آماده‌اند؛ در انتظار «سلام رانی»");
+                    updateNotification("رانی آماده است؛ مدل گفتار و میکروفون فعال‌اند");
+                } catch (Throwable e) {
+                    failVoiceService("startup_exception",
+                            e.getClass().getSimpleName() + ": " + (e.getMessage() == null ? "بدون جزئیات" : e.getMessage()), e);
                 }
             }, "RaniOfflineStartup").start();
         return START_STICKY;
@@ -146,6 +153,11 @@ public class VoiceService extends Service {
                 }
             }
             String result = speechManager.processAudio(data, length);
+            String asrError = speechManager.getLastError();
+            if (asrError != null && !asrError.trim().isEmpty()) {
+                failVoiceService("asr_decode", asrError, null);
+                return;
+            }
             if (result == null || result.isEmpty()) return;
 
             if (!wakeWordDetected) {
@@ -172,8 +184,38 @@ public class VoiceService extends Service {
                     mainHandler.post(() -> acceptSpeechSegment(finalText, result));
                 }
             }
+        }, (stage, code, error) -> {
+            String detail = "AudioRecord/" + stage + " (code=" + code + ")" +
+                    (error == null ? "" : ": " + error.getClass().getSimpleName() + ": " + error.getMessage());
+            mainHandler.post(() -> failVoiceService("microphone_" + stage, detail, error));
         });
         return started;
+    }
+
+    private void setServiceStatus(String status, String detail) {
+        getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                .putString("voice_service_status", status)
+                .putString("voice_service_detail", detail == null ? "" : detail)
+                .apply();
+        Intent update = new Intent(ACTION_SERVICE_STATE_CHANGED);
+        update.setPackage(getPackageName());
+        update.putExtra(EXTRA_SERVICE_STATUS, status);
+        update.putExtra(EXTRA_SERVICE_DETAIL, detail == null ? "" : detail);
+        sendBroadcast(update);
+    }
+
+    private void failVoiceService(String stage, String detail, Throwable error) {
+        if (startupFailed || !serviceRunning) return;
+        startupFailed = true;
+        String safeDetail = detail == null || detail.trim().isEmpty() ? "خطای نامشخص در راه‌اندازی شنیدن" : detail.trim();
+        Log.e(TAG, "Voice service failed at " + stage + ": " + safeDetail, error);
+        getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                .putBoolean("assistant_enabled", false)
+                .putBoolean("speech_engine_loaded", false)
+                .apply();
+        setServiceStatus("error", stage + ": " + safeDetail);
+        updateNotification("شنیدن رانی فعال نشد: " + safeDetail);
+        stopSelf();
     }
 
     private void broadcastServiceState() {
@@ -427,7 +469,8 @@ public class VoiceService extends Service {
                 .putBoolean("assistant_enabled", false)
                 .putBoolean("speech_engine_loaded", false)
                 .apply();
-        broadcastServiceState();
+        if (!startupFailed) setServiceStatus("off", "سرویس صوتی خاموش است");
+        else broadcastServiceState();
         mainHandler.removeCallbacksAndMessages(null);
         pendingTurn.setLength(0);
         pendingTurnSnapshot = "";
