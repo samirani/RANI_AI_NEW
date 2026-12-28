@@ -21,6 +21,7 @@ import android.view.Gravity;
 import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -58,6 +59,7 @@ public class MainActivity extends Activity {
     };
     private Button voiceButton, speechButton, modelButton, speechModelButton, enrollVoiceButton, onlineToggleButton;
     private EditText onlineApiKeyInput, onlineModelInput;
+    private CheckBox onlineHistoryCheckBox;
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
@@ -234,6 +236,18 @@ public class MainActivity extends Activity {
         TextView onlineNote = text("در صورت فعال بودن اینترنت و دسترسی سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. اگر سرویس در دسترس نباشد، رانی به مغز آفلاین برمی‌گردد. کلید با رمزگذاری Android Keystore روی گوشی ذخیره می‌شود.", 12, Color.rgb(190, 205, 224), false);
         onlineNote.setPadding(0, dp(5), 0, dp(7));
         onlineSection.addView(onlineNote);
+        onlineHistoryCheckBox = new CheckBox(this);
+        onlineHistoryCheckBox.setText("ارسال تاریخچه اخیر مکالمه به هوش آنلاین (اختیاری)");
+        onlineHistoryCheckBox.setTextColor(Color.WHITE);
+        onlineHistoryCheckBox.setTextSize(13);
+        onlineHistoryCheckBox.setChecked(prefs.getBoolean("online_history_enabled", false));
+        onlineHistoryCheckBox.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean("online_history_enabled", checked).apply();
+            addMessage(checked
+                    ? "با فعال‌کردن این گزینه، حداکثر ۱۲ پیام اخیر مکالمه همراه درخواست به سرویس آنلاین فرستاده می‌شود."
+                    : "ارسال تاریخچه به سرویس آنلاین خاموش شد؛ فقط پیام فعلی ارسال می‌شود.", false);
+        });
+        onlineSection.addView(onlineHistoryCheckBox, params(-1, -2, 0, 0, 0, 6));
         onlineApiKeyInput = new EditText(this);
         onlineApiKeyInput.setSingleLine(true);
         onlineApiKeyInput.setTextSize(13);
