@@ -15,8 +15,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Safe device actions for RANI. Sensitive actions open the system's own
- * confirmation/editor UI; this class never silently sends messages or places calls.
+ * Safe device actions for RANI. Calls require explicit spoken confirmation
+ * and CALL_PHONE permission; SMS opens the system composer for user approval.
  */
 public final class DeviceActions {
     private DeviceActions() {}
@@ -68,15 +68,11 @@ public final class DeviceActions {
                     if (contact == null) return "شماره‌ای برای «" + name + "» پیدا نکردم؛ مجوز مخاطبین رو بررسی کن.";
                     if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + name + "» پیدا شد؛ نام کامل‌تری بگو تا اشتباهی تماس یا پیامک باز نشود.";
                     String number = contact.number;
-                    if (has(s, "تماس", "زنگ", "شماره گیری")) {
-                        open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
-                        return "صفحه تماس با «" + name + "» باز شد؛ تماس رو خودت تأیید کن.";
-                    }
                     if (has(s, "پیام", "پیامک", "اس ام اس")) {
                         open(context, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number))));
                         return "صفحه پیامک برای «" + name + "» باز شد؛ متن و ارسال با تأیید خودته.";
                     }
-                    return "شماره «" + name + "» پیدا شد. بگو تماس یا پیامک؟";
+                    return "شماره «" + name + "» پیدا شد: " + normalizePhoneNumber(number) + ". اگر می‌خواهی تماس بگیرم، بگو «به " + name + " زنگ بزن»؛ برای پیامک هم بگو پیامک به " + name + ".";
                 }
             }
             if (has(s, "رویداد جدید", "قرار ملاقات", "ثبت قرار", "یادآور تقویم")) {
@@ -189,6 +185,10 @@ public final class DeviceActions {
     }
 
     private static void requestPermission(Context context, String permission, String reason) {
+        context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).edit()
+                .putString("pending_voice_permission", permission)
+                .putString("pending_voice_permission_reason", reason)
+                .apply();
         Intent request = new Intent(VoiceService.ACTION_PERMISSION_NEEDED);
         request.setPackage(context.getPackageName());
         request.putExtra(VoiceService.EXTRA_PERMISSION_NAME, permission);
