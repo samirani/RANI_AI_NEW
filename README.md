@@ -56,5 +56,9 @@ The GitHub Actions workflow is intentionally hard-disabled during remediation. I
 4. The Qwen3 local model's capability and memory use must be evaluated on the target phone.
 5. The speaker model's Persian/Shirazi accuracy and threshold need validation.
 6. Automated source tests and a reproducible build/test workflow are still incomplete.
+7. Android action coverage is partial: the current command layer is fixed branches, and several system toggles open Settings rather than changing the setting automatically.
+8. Wake-word detection uses continuous ASR rather than a dedicated low-power wake-word model; battery and false-activation behavior are untested.
+9. A male Persian TTS voice and Shirazi accent cannot be guaranteed by the installed Android TTS engine; voice selection is best-effort and system volume remains the loudness limit.
+10. Chat history is app-private but not encrypted at rest and currently retains up to 300 messages.
 
 The source code may contain changes that have not yet been compiled. Treat all newly implemented behavior as **unverified until a later authorized build and device test pass**.
