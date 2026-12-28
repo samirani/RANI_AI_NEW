@@ -100,6 +100,16 @@ public class DiagnosticsActivity extends Activity {
         out.append(line("مجوز میکروفون", hasPermission(android.Manifest.permission.RECORD_AUDIO)));
         out.append(line("مجوز اعلان‌ها", Build.VERSION.SDK_INT < 33 ||
                 hasPermission(android.Manifest.permission.POST_NOTIFICATIONS)));
+        out.append(line("مجوز مخاطبین", hasPermission(android.Manifest.permission.READ_CONTACTS)));
+        out.append(line("مجوز تماس", hasPermission(android.Manifest.permission.CALL_PHONE)));
+        out.append(line("مجوز پیامک", hasPermission(android.Manifest.permission.SEND_SMS) &&
+                hasPermission(android.Manifest.permission.READ_SMS)));
+        out.append(line("مجوز دوربین", hasPermission(android.Manifest.permission.CAMERA)));
+        out.append(line("مجوز تقویم", hasPermission(android.Manifest.permission.READ_CALENDAR)));
+        out.append(line("مجوز مکان دقیق", hasPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)));
+        if (Build.VERSION.SDK_INT >= 31) {
+            out.append(line("مجوز بلوتوث دستگاه‌های نزدیک", hasPermission(android.Manifest.permission.BLUETOOTH_CONNECT)));
+        }
         out.append(line("سرویس دسترس‌پذیری رانی", isAccessibilityEnabled()));
         out.append(line("محدودیت باتری برداشته شده", isIgnoringBatteryOptimizations()));
 
