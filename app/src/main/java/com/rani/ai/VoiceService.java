@@ -142,7 +142,7 @@ public class VoiceService extends Service {
         new Thread(() -> {
                 try {
                     speechManager = new HybridSpeechManager();
-                    updateNotification("در حال بارگذاری موتور گفتار؛ شناسایی گوینده اختیاری است");
+                    updateNotification("در حال بارگذاری موتور گفتار؛ احراز صدای صاحب گوشی الزامی است");
                     boolean loaded = speechManager.loadModel(getApplicationContext());
                     if (!serviceRunning) return;
                     if (!loaded) {
@@ -163,7 +163,7 @@ public class VoiceService extends Service {
                         return;
                     }
                     updateNotification(speechManager.isSpeakerReady()
-                            ? "رانی آماده است؛ موتور گفتار و مدل اختیاری گوینده بارگذاری شدند"
+                            ? "رانی آماده است؛ موتور گفتار و مدل تشخیص صدای صاحب گوشی بارگذاری شد"
                             : "رانی آماده است؛ موتور گفتار مستقل فعال است");
                     if (pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
                 } catch (Exception e) {
@@ -286,7 +286,7 @@ public class VoiceService extends Service {
         if (!speechManager.isSpeakerReady()) {
             pendingSpeakerEnrollment = false;
             SpeakerVerifier.cancelEnrollment(this);
-            updateNotification("مدل اختیاری تشخیص گوینده آماده نیست؛ ASR همچنان فعال است");
+            updateNotification("مدل تشخیص صدای صاحب گوشی آماده نیست؛ فرمان‌ها تا آماده‌شدن آن مسدود هستند");
             broadcastEnrollment("ابتدا مدل تشخیص گوینده را از همین صفحه دانلود کن.", 0, true);
             raniTTS.speak("مدل اختیاری تشخیص گوینده هنوز آماده نیست. از صفحه امضای صوتی آن را دانلود کن.");
             return;
@@ -534,8 +534,9 @@ public class VoiceService extends Service {
             }
             return;
         }
-        boolean speakerRecognitionEnabled = getSharedPreferences("rani_settings", MODE_PRIVATE)
-                .getBoolean("speaker_recognition_enabled", false);
+        // Owner voice verification is mandatory for every recognized command.
+        // A disabled UI preference must never create an unauthenticated command path.
+        boolean speakerRecognitionEnabled = true;
         if (speakerRecognitionEnabled) {
             if (!SpeakerVerifier.isEnrolled(this)) {
                 String profileError = SpeakerVerifier.getLastError();
@@ -545,7 +546,7 @@ public class VoiceService extends Service {
                 return;
             }
             if (speechManager == null || !speechManager.isSpeakerReady()) {
-                respondAndResume("مدل اختیاری تشخیص گوینده آماده نیست؛ فرمان اجرا نشد. مدل را دانلود کن یا شناسایی گوینده را از صفحه امضای صوتی خاموش کن.");
+                respondAndResume("مدل تشخیص صدای صاحب گوشی آماده نیست؛ فرمان اجرا نشد. مدل را دانلود کن یا شناسایی گوینده را از صفحه امضای صوتی خاموش کن.");
                 return;
             }
             if (speakerVector == null) {
