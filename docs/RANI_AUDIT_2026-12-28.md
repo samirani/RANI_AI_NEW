@@ -54,10 +54,11 @@ The following changes are in the current repository. They are **source-level imp
 - Added `ChatMessageStore` for app-private persistent user/assistant chat messages and a transient voice draft.
 - Added package-scoped broadcasts from `VoiceService` for partial transcript, history changes, and actual service-state changes.
 - `MainActivity` receives those events while foregrounded and reloads stored history when it resumes.
-- Partial ASR text updates one live draft bubble rather than creating a bubble for every partial result.
+- Partial ASR text updates one live draft bubble rather than creating a bubble for every partial result. If an endpoint/final transcript is missing, the latest partial is retained instead of being silently discarded.
 - Finalized voice segments accumulate in order; the user can say «تموم شد» or use the visible end-turn control.
 - The wake phrase handler preserves recognized words spoken immediately after «سلام رانی» in the same utterance.
 - User speech and RANI's textual answer are stored as separate messages. Text delivery does not depend on TTS success.
+- RaniTTS prefers an identifiable installed offline Persian male voice, exposes a Persian voice picker, and has a configurable 10–100% output-volume slider; Android system volume remains the final loudness limit.
 - Notifications now contain service/model status only; the raw voice command is no longer written to Logcat.
 - Chat auto-scroll only follows new content when the user was already near the bottom, preserving manual history browsing.
 - If audio is detected but no transcript can be produced, the chat receives a visible non-verbatim recognition-failure marker.
@@ -76,7 +77,7 @@ The following changes are in the current repository. They are **source-level imp
 
 - Qwen3 model download and initialization now verify the pinned SHA-256. A corrupt file invalidates the verification marker.
 - The local engine seeds a bounded recent-chat context from the app-private history.
-- Online history transmission is off by default and has a separate explicit opt-in. Common Hooshi/OpenAI key and Bearer-token patterns are redacted before historical messages are sent.
+- Online history transmission is off by default and has a separate explicit opt-in. Common Hooshi/API-key and Bearer-token patterns are redacted from both the current prompt and opt-in history before transmission.
 - Hooshi API key input is checked for the documented `hk-` prefix.
 - User-facing fallback responses now explain missing model/API/authentication state instead of returning a generic «نمی‌توانم».
 - The app warns that direct mobile API calls are not as safe as a server-side proxy.
