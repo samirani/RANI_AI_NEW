@@ -775,7 +775,7 @@ public class MainActivity extends Activity {
                     .show();
             return;
         }
-        new AlertDialog.Builder(this)
+        AlertDialog.Builder requestDialog = new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(reason == null ? "برای اجرای فرمان صوتی این دسترسی لازم است." : reason)
                 .setPositiveButton("ادامه و درخواست اجازه", (dialog, which) -> {
@@ -783,8 +783,12 @@ public class MainActivity extends Activity {
                     requestPermissions(new String[]{permission}, REQUEST_PERMISSIONS);
                 })
                 .setNegativeButton("فعلاً نه", (dialog, which) ->
-                        addMessage("درخواست این دسترسی لغو شد؛ بدون اجازه، رانی این فرمان را اجرا نمی‌کند.", false))
-                .show();
+                        addMessage("درخواست این دسترسی لغو شد؛ بدون اجازه، رانی این فرمان را اجرا نمی‌کند.", false));
+        if (Manifest.permission.CALL_PHONE.equals(permission)) {
+            requestDialog.setNeutralButton("شماره‌گیر دستی", (dialog, which) ->
+                    addMessage(DeviceActions.openPendingCallInDialer(this), false));
+        }
+        requestDialog.show();
     }
 
     private void requestPermissionsIfNeeded() {
