@@ -59,10 +59,9 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
 
                 if (ready) {
                     Voice selected = chooseInitialPersianVoice();
-                    boolean male = selected != null && isMaleVoice(selected);
-                    if (selected != null && tts.setVoice(selected) != TextToSpeech.ERROR) {
-                        selectedVoiceName = selected.getName();
-                    }
+                    boolean selectedApplied = selected != null && tts.setVoice(selected) != TextToSpeech.ERROR;
+                    if (selectedApplied) selectedVoiceName = selected.getName();
+                    boolean male = selectedApplied && isMaleVoice(selected);
                     tts.setSpeechRate(0.90f);
                     tts.setPitch(male ? 0.96f : 0.90f);
                     voiceStatus = male
