@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    if: false # HARD HOLD: re-enable only after audit closure and separate user approval
+    if: ${{ false }} # HARD HOLD: re-enable only after audit closure and separate user approval
     runs-on: ubuntu-latest
 
     steps:
