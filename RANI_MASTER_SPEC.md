@@ -816,3 +816,9 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 **Important validation boundary:** Stage 3 is complete at the source/static-review level only. No Gradle task was executed; no compile, lint, test, build, workflow dispatch, APK, installation, or POCO F3 device test has been performed. The 397.5 MiB model payload, extracted footprint, runtime compatibility, Persian/Shirazi recognition quality, RAM/thermal behavior and AvaCore TTS behavior remain unverified. Keep the no-build hold active.
 
 Next stage: Stage 4 — remove the visible end-turn button completely while preserving the spoken phrase «تموم شد» as the turn-ending command. After Stage 4 review/documentation, proceed to voice-initiated phone calls.
+
+
+## 14.19 Stage 4 — visible end-turn control removal (2026-12-28)
+- The current chat composer still contains the visible `endTurnButton` and `requestEndVoiceTurn()` callback in `MainActivity.java`. `VoiceService.java` exposes `ACTION_END_TURN` and `finishCurrentTurn()` solely to support this control.
+- Required change: remove the visible button, field, callback, translation label, service action and button-only method. Preserve spoken end-turn recognition for «تموم شد», «تمام شد», «تمومش کن» and «پایان صحبت» in the speech-segment parser.
+- No source change in this inventory step. No build/test/device action. Stage 4 is now in progress.
