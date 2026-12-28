@@ -1468,3 +1468,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 14.55 — Translate new TTS and notification settings
 
 - Added missing English translations for the AvaCore/Android TTS settings shortcut and its offline-voice requirement, plus the optional status-notification permission control.
+
+
+### 14.56 — Make model diagnostics describe the state actually checked
+
+- Diagnostics previously labeled `BundledModelInstaller.isAsrReady/isQwenReady` as APK-bundled asset checks, but those methods check extracted, hash-verified files in app-private storage. Updated the labels and README wording to accurately describe the installed private-storage state.

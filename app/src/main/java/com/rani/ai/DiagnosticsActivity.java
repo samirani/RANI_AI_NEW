@@ -69,13 +69,13 @@ public class DiagnosticsActivity extends Activity {
         out.append("وضعیت سرویس و موتور گفتار\n");
         boolean serviceRunning = VoiceService.isRunning();
         out.append(line("سرویس شنیدن واقعاً در حال اجراست", serviceRunning));
-        out.append(line("فایل‌های مدل ASR بسته‌بندی‌شده Nava Nano", BundledModelInstaller.isAsrReady(this)));
+        out.append(line("فایل‌های مدل ASR در حافظه خصوصی استخراج و اعتبارسنجی شده‌اند", BundledModelInstaller.isAsrReady(this)));
         out.append(line("موتور ASR در حافظه", serviceRunning && getSharedPreferences("rani_settings", MODE_PRIVATE)
                 .getBoolean("speech_engine_loaded", false)));
 
 
         out.append("\nموتور هوشمند آفلاین\n");
-        out.append(line("فایل مدل بسته‌بندی‌شده Qwen3", BundledModelInstaller.isQwenReady(this)));
+        out.append(line("فایل مدل Qwen3 در حافظه خصوصی استخراج و اعتبارسنجی شده", BundledModelInstaller.isQwenReady(this)));
         out.append(line("موتور محلی بارگذاری شده", LocalLanguageEngine.isReady()));
         String selectedVoice = getSharedPreferences("rani_settings", MODE_PRIVATE).getString("tts_voice_name", "");
         out.append("صدای فارسی TTS: ").append(selectedVoice == null || selectedVoice.isEmpty()
