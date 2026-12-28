@@ -472,7 +472,7 @@ public class MainActivity extends Activity {
         addMessage("دانلود مدل شنوا ریزه حدود ۶۵ مگابایت است. بهتره با وای‌فای انجامش بدی. فایل‌ها فقط روی گوشی ذخیره می‌شوند.", false);
         HybridSpeechManager.downloadModel(this, new HybridSpeechManager.DownloadListener() {
             @Override public void onProgress(int percent) {
-                runOnUiThread(() -> speechModelButton.setText("دانلود مدل گفتار: " + percent + "%"));
+                runOnUiThread(() -> speechModelButton.setText("دانلود فایل‌های موتور گفتار: " + Math.max(1, (percent + 24) / 25) + " از ۴"));
             }
             @Override public void onComplete(boolean success, String message) {
                 runOnUiThread(() -> {
