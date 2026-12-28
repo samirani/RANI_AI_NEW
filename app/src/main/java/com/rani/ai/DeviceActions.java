@@ -57,23 +57,29 @@ public final class DeviceActions {
                 open(context, map);
                 return "مسیریابی به «" + destination + "» باز شد؛ مسیر رو بررسی کن.";
             }
-            if (has(s, "مخاطب ", "شماره ", "شماره تماس ")) {
-                String name = extractAfter(s, new String[]{"مخاطب ", "شماره تماس ", "شماره "});
-                if (!name.isEmpty() && has(s, "شماره", "مخاطب")) {
-                    ContactResult contact = findContact(context, name);
-                    if (contact == null) return "شماره‌ای برای «" + name + "» پیدا نکردم؛ مجوز مخاطبین رو بررسی کن.";
-                    if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + name + "» پیدا شد؛ نام کامل‌تری بگو تا اشتباهی تماس یا پیامک باز نشود.";
-                    String number = contact.number;
-                    if (has(s, "تماس", "زنگ", "شماره گیری")) {
-                        open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
-                        return "صفحه تماس با «" + name + "» باز شد؛ تماس رو خودت تأیید کن.";
-                    }
-                    if (has(s, "پیام", "پیامک", "اس ام اس")) {
-                        open(context, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number))));
-                        return "صفحه پیامک برای «" + name + "» باز شد؛ متن و ارسال با تأیید خودته.";
-                    }
-                    return "شماره «" + name + "» پیدا شد. بگو تماس یا پیامک؟";
+            String contactName = extractContactName(s);
+            boolean contactCall = has(s, "تماس", "زنگ", "زنگ بزن", "شماره گیری", "شماره‌گیری");
+            boolean contactMessage = has(s, "پیام", "پیامک", "اس ام اس", "sms");
+            boolean contactLookup = has(s, "مخاطب", "شماره", "تماس", "زنگ", "پیام");
+            if (!contactName.isEmpty() && contactLookup && (contactCall || contactMessage
+                    || has(s, "شماره", "مخاطب"))) {
+                if (android.os.Build.VERSION.SDK_INT >= 23
+                        && context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                    return "برای پیدا کردن مخاطب، اجازه خواندن مخاطبین لازمه. اگر موافقی از بخش تنظیمات رانی، گزینه «مخاطبین • خواندن و ویرایش» رو بزن و اجازه رو تأیید کن.";
                 }
+                ContactResult contact = findContact(context, contactName);
+                if (contact == null) return "برای «" + contactName + "» شماره‌ای در مخاطبین پیدا نکردم.";
+                if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + contactName + "» پیدا شد؛ نام کامل‌تری بگو تا اشتباهی تماس یا پیامک باز نشود.";
+                String number = contact.number;
+                if (contactCall) {
+                    open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))));
+                    return "صفحه شماره‌گیر برای «" + contactName + "» باز شد؛ تماس رو خودت تأیید کن.";
+                }
+                if (contactMessage) {
+                    open(context, new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number))));
+                    return "صفحه پیامک برای «" + contactName + "» باز شد؛ متن و ارسال با تأیید خودته.";
+                }
+                return "شماره «" + contactName + "» پیدا شد. بگو تماس یا پیامک؟";
             }
             if (has(s, "رویداد جدید", "قرار ملاقات", "ثبت قرار", "یادآور تقویم")) {
                 Intent event = new Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI);
@@ -94,6 +100,39 @@ public final class DeviceActions {
             return "این قابلیت روی گوشی در دسترس نبود یا برنامهٔ لازم نصب نیست.";
         }
         return null;
+    }
+
+    /**
+     * Extracts a person's name from common spoken Persian call/message commands.
+     * The returned name is intentionally conservative; unknown phrasing is not guessed.
+     */
+    private static String extractContactName(String command) {
+        String s = normalize(command).replaceAll("\\s+", " ").trim();
+        String[] prefixes = {
+                "به ", "با ", "برای ", "مخاطب ", "شماره تماس ", "شماره "
+        };
+        String[] suffixes = {
+                " زنگ بزن", " زنگ بزن به من", " تماس بگیر", " تماس بزن",
+                " پیام بده", " پیامک بده", " اس ام اس بده",
+                " رو پیدا کن", " را پیدا کن", " رو بیار", " را بیار",
+                " شماره رو پیدا کن", " شماره را پیدا کن", " تماس بگیر"
+        };
+        boolean contactIntent = has(s, "تماس", "زنگ", "پیام", "پیامک", "اس ام اس", "شماره", "مخاطب");
+        if (!contactIntent) return "";
+        String name = s;
+        for (String prefix : prefixes) {
+            if (name.startsWith(prefix)) { name = name.substring(prefix.length()).trim(); break; }
+        }
+        for (String suffix : suffixes) {
+            if (name.endsWith(suffix)) { name = name.substring(0, name.length() - suffix.length()).trim(); break; }
+        }
+        if (name.startsWith("زنگ بزن به ")) name = name.substring("زنگ بزن به ".length()).trim();
+        if (name.startsWith("تماس با ")) name = name.substring("تماس با ".length()).trim();
+        if (name.startsWith("پیامک به ")) name = name.substring("پیامک به ".length()).trim();
+        name = name.replaceAll("^(رو|را)\\s+", "").replaceAll("\\s+(رو|را)$", "").trim();
+        if (name.isEmpty() || name.matches(".*[0-9+].*")
+                || has(name, "من", "خودم", "شماره", "مخاطب", "تماس", "زنگ", "پیام")) return "";
+        return name;
     }
 
     private static final class ContactResult {
