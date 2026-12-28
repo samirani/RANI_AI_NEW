@@ -1089,3 +1089,9 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - Add unit/instrumentation tests for Persian normalization, FTS queries, ranking, duplicate handling, provenance fields, SHA-256 validation, and graceful failure.
 - Validate on POCO F3 Android 13 that FTS4 is available, database initialization is off the UI thread, query latency is acceptable, and the index does not cause memory spikes.
 - Add a curated Persian benchmark set and evaluate retrieval precision/recall and answer faithfulness before adding large external corpora.
+
+**Follow-up integration hardening**
+- Retrieval scoring now includes indexed keywords as well as title/body, so keyword-only matches are not silently discarded: `cc364fe29406a701e3b0d4df3ed71234a38328bb`.
+- Added a conservative extractive fallback that returns one directly retrieved entry with its source metadata when the local LLM is unavailable; it does not claim a synthesized answer: `b9b8d7db54c8220a21ca8296630fb738349501d1`.
+- Wired that fallback into the core brain before the legacy online fallback: `126f970f91fb184aaa69f0e7fbf1ebcbae30a0a6`.
+- This does not complete the offline-only migration; OpenRouter/Hooshi remains as a legacy fallback for questions not answered by the local model or current seed library.
