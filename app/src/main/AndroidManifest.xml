@@ -58,6 +58,7 @@
 
         <activity android:name=".DictionaryActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".VoiceEnrollmentActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".DiagnosticsActivity" android:exported="false" android:screenOrientation="portrait" />
 
         <activity
             android:name=".MainActivity"
