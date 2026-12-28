@@ -354,7 +354,9 @@ public class VoiceService extends Service {
     private void acceptSpeechSegment(String text, String resultJson) {
         if (!serviceRunning) return;
         currentPartialText = "";
-        if ("شب خوش رانی".equals(PersianLanguage.normalize(text == null ? "" : text))) {
+        String combinedSleepPhrase = pendingTurn.length() == 0 ? (text == null ? "" : text)
+                : pendingTurn.toString() + " " + (text == null ? "" : text);
+        if ("شب خوش رانی".equals(PersianLanguage.normalize(combinedSleepPhrase))) {
             endConversation();
             return;
         }
@@ -376,10 +378,7 @@ public class VoiceService extends Service {
         String combined = pendingTurn.length() == 0 ? value : pendingTurn.toString() + " " + value;
         String endCheck = PersianLanguage.normalize(combined);
         boolean okEnd = endCheck.equals("اوکی") || endCheck.endsWith(" اوکی");
-        boolean end = okEnd || endCheck.equals("تموم شد") || endCheck.endsWith(" تموم شد")
-                || endCheck.equals("تمام شد") || endCheck.endsWith(" تمام شد")
-                || endCheck.equals("تمومش کن") || endCheck.endsWith(" تمومش کن")
-                || endCheck.equals("پایان صحبت") || endCheck.endsWith(" پایان صحبت");
+        boolean end = okEnd;
         if (end) {
             if (okEnd) {
                 combined = combined.replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "")
