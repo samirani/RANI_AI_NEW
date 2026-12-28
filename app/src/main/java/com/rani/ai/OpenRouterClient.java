@@ -42,7 +42,7 @@ public final class OpenRouterClient {
 
     public static boolean saveApiKey(Context context, String apiKey) {
         String normalizedKey = normalizeApiKey(apiKey);
-        if (normalizedKey.isEmpty()) return false;
+        if (!normalizedKey.startsWith("hk-") || normalizedKey.length() < 12) return false;
         try {
             SecretKey key = getOrCreateKey();
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
@@ -113,6 +113,7 @@ public final class OpenRouterClient {
 
     private static String request(Context context, String userText, boolean allowHistory) {
         HttpURLConnection connection = null;
+        lastError = null;
         try {
             String apiKey = normalizeApiKey(readApiKey(context));
             if (apiKey.isEmpty()) {
@@ -154,7 +155,7 @@ public final class OpenRouterClient {
             connection = (HttpURLConnection) new URL(API_URL).openConnection();
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(12000);
-            connection.setReadTimeout(25000);
+            connection.setReadTimeout(60000);
             connection.setDoOutput(true);
             connection.setRequestProperty("Authorization", "Bearer " + apiKey);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
