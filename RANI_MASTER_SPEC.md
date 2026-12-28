@@ -692,3 +692,47 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Sherpa-ONNX Persian Piper amir model and v2.0.4 Android TTS reference: https://k2-fsa.github.io/sherpa/onnx/tts/all/Persian/vits-piper-fa_IR-amir-medium.html
 - Sherpa-ONNX v2.x phonemization migration note: https://k2-fsa.github.io/sherpa/onnx/faqs/update-v1.x-to-v2.x-espeak-ng.html
 - Tiny Ava model, voices, interface and license: https://huggingface.co/mehdi-hf/tiny-ava
+
+
+## 14.15 Stage 2 — pinned model manifest and packaging design (2026-12-28)
+
+### Qwen3 artifact and runtime compatibility
+- The selected Qwen artifact is `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`, 328 MiB, Apache-2.0, with a 4096-token model context.
+- The current app dependency is LiteRT-LM Android `0.20.0`. The current Qwen export's Android GPU path requires 0.19.0 or newer; the app currently selects `Backend.CPU()`, so the GPU-specific requirement does not apply to the selected backend. LiteRT-LM 0.20.0 is newer than the documented minimum.
+- Pinned upstream repository revision for this artifact: `2670e142a0d16a1b685be6604e5b4f2b31a826d7`. Existing source SHA-256 pin: `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9`. Build-time staging must use the full immutable revision URL and verify this SHA-256 before packaging; do not use a floating `main` URL.
+- The current source uses CPU inference, limits output to 220 tokens, and includes a bounded recent-chat context. These are useful starting safeguards but do not prove acceptable POCO F3 memory or latency. The upstream report shows about 1.9 GiB peak RSS for a specified Pixel 8a test of this export; device, prompt, cache and runtime conditions differ. Preserve a graceful initialization-failure path and add a preflight memory guard before enabling the model.
+
+### Chosen baseline manifest (design selection; no binaries added)
+| Component | Pinned source | Required files | Integrity / license |
+|---|---|---|---|
+| Persian streaming ASR | `Nimruz/Nava-Nano-v1`, revision `30233584c981e593b36394812b99525d887b08bd`, subfolder `q8/` | `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, `tokens.txt` | Four upstream SHA-256 values in section 14.13; Apache-2.0; retain attribution/modification notices |
+| Offline local language model | `litert-community/Qwen3-0.6B`, revision `2670e142a0d16a1b685be6604e5b4f2b31a826d7` | `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm` | SHA-256 `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9`; Apache-2.0 |
+| Speaker verification | Not in mandatory baseline | None | CAM++ excluded; no unvalidated Persian/Shirazi speaker checkpoint is redistributed |
+| Persian speech output | Android system TTS, AvaCore on the user's configured phone | No RANI-managed model file in this target-device baseline | RANI uses the public Android TTS API; detect missing offline Persian voice and explain the dependency |
+
+### Build-time packaging and first-run extraction design
+1. A dedicated Gradle staging task (or a CI pre-build staging step) downloads only the exact pinned artifacts from immutable revision URLs. It must not run as an application runtime network task.
+2. Each downloaded file is checked against its pinned SHA-256 and exact expected byte length before it can enter the APK. Any mismatch fails the staging/build task; no silent fallback to a newer model revision.
+3. Include upstream license/attribution notices and a generated manifest containing component name, source repository, immutable revision, relative asset path, byte length, SHA-256, and license.
+4. Package the verified model files under a stable APK asset directory. Avoid unnecessary recompression of already-compressed model formats; inspect APK packaging configuration before finalizing.
+5. On first launch, copy each model from APK assets into a temporary file in app-private storage, verify its SHA-256 again, flush/close it, then atomically rename it into its final path. Write a single completion marker only after every required file passes verification. A failed/incomplete copy must be safely retried locally and must never start a network download.
+6. Load the ASR and Qwen engines only from the verified app-private paths. If a required asset is missing or corrupt, show a clear repair/reinstall message; do not expose model download controls.
+7. Before extraction, check available app-private storage against the manifest total plus a safety margin. Use per-file temporary copies and atomic renames to avoid duplicating the entire model bundle at once. Preserve existing verified files during app updates when the manifest hash is unchanged.
+8. Add a Qwen memory preflight and lazy initialization. Keep the existing output-token cap and bounded history; if memory is insufficient or initialization fails, release partial native resources and return a clear offline-AI-unavailable state without crashing ASR or the foreground service.
+
+### Size and device constraints
+- Exact selected model bytes: Nava Q8 72,910,081 bytes plus Qwen 328 MiB (the Qwen source reports 328 MiB; exact byte count must be recorded from the downloaded artifact during staging). Approximate total is 397.5 MiB before packaging overhead.
+- The earlier 450–480 MiB APK estimate included CAM++; with CAM++ excluded, the estimate should be revised downward by about 28.3 MB, but actual APK size must be measured only in an authorized build.
+- After installation, the APK contains the model assets and first-run extraction creates roughly another 397.5 MiB in app-private storage. The installed package plus extracted files may therefore approach roughly 0.85 GiB before cache/runtime overhead; this is a planning estimate, not a measured result.
+- The device has 8 GB physical RAM; the MIUI memory-extension figure must not be counted as physical RAM. No available-storage or real memory/thermal measurement is currently available.
+
+### Stage 2 disposition
+- Model selection and packaging design are now defined for source implementation: Nava Nano Q8 for Persian ASR; Qwen3-0.6B dynamic INT4 for offline language inference; no mandatory CAM++; Android system TTS with AvaCore on the target phone.
+- This closes the **design/feasibility portion** of Stage 2 only. It does not claim model runtime validation, build success, adequate free space, or acceptable performance on the POCO F3. Those require later authorized build/device validation.
+- No application source code changed and no model binaries were added. No build, workflow dispatch, APK, installation, or device test was performed.
+- Next stage is Stage 3: implement the pinned asset staging/extraction and loader mapping, remove runtime model download code and all model-download UI, while retaining the no-build hold.
+
+### Sources
+- Qwen3 model card, current artifact size, Apache license, LiteRT-LM version and memory measurements: https://huggingface.co/litert-community/Qwen3-0.6B
+- Qwen immutable artifact revision: https://huggingface.co/litert-community/Qwen3-0.6B/commit/2670e142a0d16a1b685be6604e5b4f2b31a826d7
+- Nava Nano immutable Q8 revision: https://huggingface.co/Nimruz/Nava-Nano-v1/commit/30233584c981e593b36394812b99525d887b08bd
