@@ -20,12 +20,6 @@ class HybridSpeechManager {
     private var asrStream: OnlineStream? = null
     private var modelReady = false
 
-    // Temporary compatibility surface while obsolete UI/service call sites are removed.
-    interface DownloadListener {
-        fun onProgress(percent: Int)
-        fun onComplete(success: Boolean, message: String)
-    }
-
     @Synchronized
     fun loadModel(context: Context): Boolean {
         close()
@@ -119,35 +113,6 @@ class HybridSpeechManager {
     }
 
     fun isModelReady(): Boolean = modelReady
-    fun isShenavaReady(): Boolean = modelReady
-    fun isSpeakerReady(): Boolean = false
-
-    @Synchronized
-    fun loadSpeakerModel(context: Context): Boolean = false
-
-    @JvmStatic
-    fun isModelDownloaded(context: Context): Boolean = BundledModelInstaller.isAsrReady(context)
-
-    @JvmStatic
-    fun isSpeakerModelDownloaded(context: Context): Boolean = false
-
-    @JvmStatic
-    fun downloadModel(context: Context, listener: DownloadListener) {
-        Thread({
-            val success = BundledModelInstaller.ensureAsrInstalled(context)
-            listener.onProgress(if (success) 100 else 0)
-            listener.onComplete(success, if (success)
-                "مدل گفتار بسته‌بندی‌شده و روی گوشی آماده است."
-            else
-                "فایل مدل گفتار داخل بسته برنامه کامل یا معتبر نیست؛ برنامه را دوباره نصب کن.")
-        }, "RaniBundledAsrInstall").start()
-    }
-
-    @JvmStatic
-    fun downloadSpeakerModel(context: Context, listener: DownloadListener) {
-        listener.onComplete(false, "قابلیت تشخیص هویت گوینده در نسخه فعلی غیرفعال است.")
-    }
-
     @Synchronized
     fun resetRecognizer() {
         try { asrStream?.let { recognizer?.reset(it) } } catch (_: Throwable) {}
