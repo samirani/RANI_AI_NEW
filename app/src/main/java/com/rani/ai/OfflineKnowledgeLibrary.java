@@ -77,21 +77,21 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
         if (rowCount(db) > 0) return;
         db.beginTransaction();
         try {
-            add(db, "science.physics", "سرعت نور", "سرعت نور در خلأ دقیقاً ۲۹۹٬۷۹۲٬۴۵۸ متر بر ثانیه است. در محیط‌هایی مانند آب و شیشه سرعت نور کمتر می‌شود.", "نور سرعت فیزیک خلأ", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "science.physics", "قانون بقای انرژی", "در یک سامانه بسته، انرژی نه ایجاد می‌شود و نه از بین می‌رود؛ انرژی می‌تواند از شکلی به شکل دیگر تبدیل شود. برای تحلیل هر مسئله باید مرز سامانه و تبادل انرژی با محیط مشخص باشد.", "انرژی فیزیک قانون بقا", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "science.chemistry", "ساختار اتم", "اتم از هسته‌ای شامل پروتون و نوترون و الکترون‌هایی پیرامون هسته تشکیل شده است. تعداد پروتون‌ها عدد اتمی و هویت عنصر را تعیین می‌کند.", "اتم پروتون نوترون الکترون شیمی", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "science.biology", "فتوسنتز", "در فتوسنتز، گیاهان و برخی جانداران با استفاده از انرژی نور، از آب و دی‌اکسیدکربن مواد آلی می‌سازند. اکسیژن در فتوسنتز اکسیژنی آزاد می‌شود.", "گیاه نور دی اکسید کربن زیست شناسی", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "math.basics", "محاسبه درصد", "برای به‌دست‌آوردن درصدی از یک مقدار، مقدار را در عدد درصد ضرب و بر ۱۰۰ تقسیم کنید. مثال: ۲۰ درصدِ ۱۵۰ برابر ۳۰ است.", "ریاضی درصد محاسبه", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "math.basics", "میانگین حسابی", "میانگین حسابی برابر مجموع داده‌ها تقسیم بر تعداد داده‌هاست. پیش از محاسبه، مطمئن شوید همه داده‌ها واحد و معنای قابل مقایسه دارند.", "ریاضی میانگین متوسط", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "technology.android", "حافظه RAM و فضای ذخیره‌سازی", "RAM حافظه کاری موقت برنامه‌های در حال اجراست و با خاموش شدن دستگاه محتوای معمول آن از بین می‌رود. فضای ذخیره‌سازی برای نگهداری پایدار برنامه‌ها و فایل‌هاست. زیاد بودن فضای ذخیره‌سازی به معنی RAM بیشتر نیست.", "گوشی اندروید رم حافظه داخلی ذخیره سازی", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "technology.security", "رمزنگاری و گذرواژه", "رمزنگاری با استفاده از الگوریتم و کلید، داده را به شکلی تبدیل می‌کند که بدون کلید مناسب قابل بازیابی نباشد. گذرواژه طولانی و یکتا همراه با احراز هویت دومرحله‌ای خطر دسترسی غیرمجاز را کاهش می‌دهد.", "امنیت رمز عبور رمزنگاری احراز هویت", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "geography.world", "قاره‌های زمین", "در تقسیم‌بندی رایج هفت‌قاره‌ای، قاره‌ها آسیا، آفریقا، اروپا، آمریکای شمالی، آمریکای جنوبی، اقیانوسیه و جنوبگان هستند. برخی نظام‌های آموزشی تقسیم‌بندی متفاوتی دارند.", "جغرافیا قاره آسیا اروپا آفریقا", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "geography.world", "اقلیم و هواشناسی", "هواشناسی وضعیت کوتاه‌مدت جو مانند دمای امروز و بارش فردا را بررسی می‌کند. اقلیم الگوی آماری بلندمدت شرایط جوی یک منطقه در چند دهه است.", "آب و هوا اقلیم هواشناسی جغرافیا", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "everyday.cooking", "ایمنی نگهداری غذا", "غذای پخته را برای مدت طولانی در دمای اتاق رها نکنید. برای نگهداری، آن را در ظرف مناسب و یخچال سرد قرار دهید و هنگام گرم‌کردن، تمام بخش‌های غذا را به دمای ایمن برسانید. زمان و دمای دقیق به نوع غذا و راهنمای معتبر ایمنی غذا بستگی دارد.", "آشپزی غذا یخچال نگهداری ایمنی", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "health.general", "محدودیت اطلاعات سلامت", "اطلاعات عمومی سلامت جای معاینه، تشخیص یا درمان فردی را نمی‌گیرد. شدت علائم، سن، سابقه پزشکی و داروها می‌توانند تصمیم مناسب را تغییر دهند. در علائم شدید یا ناگهانی باید از خدمات فوریت پزشکی کمک گرفت.", "پزشکی سلامت علائم تشخیص درمان فوریت", "RANI safety note", "CC0-1.0; original summary", "seed-1");
-            add(db, "automotive.basics", "وظیفه روغن موتور", "روغن موتور میان قطعات متحرک لایه روان‌کار ایجاد می‌کند، به کاهش سایش کمک می‌کند و بخشی از گرما و آلودگی را جابه‌جا می‌کند. گرانروی و زمان تعویض باید مطابق مشخصات سازنده خودرو انتخاب شود.", "خودرو موتور روغن روانکاری سرویس", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "automotive.basics", "ایمنی سامانه خنک‌کاری", "سامانه خنک‌کاری دمای موتور را در محدوده کاری طراحی‌شده نگه می‌دارد. بازکردن درِ رادیاتور یا مخزن تحت فشار در حالت داغ می‌تواند باعث پاشش مایع و سوختگی شدید شود؛ پیش از بررسی باید موتور کاملاً خنک شود.", "خودرو رادیاتور جوش آوردن ضدیخ ایمنی", "RANI curated seed", "CC0-1.0; original summary", "seed-1");
-            add(db, "history.method", "ارزیابی ادعاهای تاریخی", "برای بررسی یک ادعای تاریخی، تاریخ و مکان، نویسنده یا نهاد منتشرکننده، نوع منبع، فاصله زمانی منبع از رویداد و تأیید مستقل را بررسی کنید. روایت‌های متعارض باید جداگانه معرفی شوند.", "تاریخ منبع پژوهش سند روایت", "RANI research guide", "CC0-1.0; original summary", "seed-1");
+            add(db, "science.physics", "سرعت نور", "سرعت نور در خلأ دقیقاً ۲۹۹٬۷۹۲٬۴۵۸ متر بر ثانیه است. در محیط‌هایی مانند آب و شیشه سرعت نور کمتر می‌شود.", "نور سرعت فیزیک خلأ", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "science.physics", "قانون بقای انرژی", "در یک سامانه بسته، انرژی نه ایجاد می‌شود و نه از بین می‌رود؛ انرژی می‌تواند از شکلی به شکل دیگر تبدیل شود. برای تحلیل هر مسئله باید مرز سامانه و تبادل انرژی با محیط مشخص باشد.", "انرژی فیزیک قانون بقا", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "science.chemistry", "ساختار اتم", "اتم از هسته‌ای شامل پروتون و نوترون و الکترون‌هایی پیرامون هسته تشکیل شده است. تعداد پروتون‌ها عدد اتمی و هویت عنصر را تعیین می‌کند.", "اتم پروتون نوترون الکترون شیمی", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "science.biology", "فتوسنتز", "در فتوسنتز، گیاهان و برخی جانداران با استفاده از انرژی نور، از آب و دی‌اکسیدکربن مواد آلی می‌سازند. اکسیژن در فتوسنتز اکسیژنی آزاد می‌شود.", "گیاه نور دی اکسید کربن زیست شناسی", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "math.basics", "محاسبه درصد", "برای به‌دست‌آوردن درصدی از یک مقدار، مقدار را در عدد درصد ضرب و بر ۱۰۰ تقسیم کنید. مثال: ۲۰ درصدِ ۱۵۰ برابر ۳۰ است.", "ریاضی درصد محاسبه", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "math.basics", "میانگین حسابی", "میانگین حسابی برابر مجموع داده‌ها تقسیم بر تعداد داده‌هاست. پیش از محاسبه، مطمئن شوید همه داده‌ها واحد و معنای قابل مقایسه دارند.", "ریاضی میانگین متوسط", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "technology.android", "حافظه RAM و فضای ذخیره‌سازی", "RAM حافظه کاری موقت برنامه‌های در حال اجراست و با خاموش شدن دستگاه محتوای معمول آن از بین می‌رود. فضای ذخیره‌سازی برای نگهداری پایدار برنامه‌ها و فایل‌هاست. زیاد بودن فضای ذخیره‌سازی به معنی RAM بیشتر نیست.", "گوشی اندروید رم حافظه داخلی ذخیره سازی", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "technology.security", "رمزنگاری و گذرواژه", "رمزنگاری با استفاده از الگوریتم و کلید، داده را به شکلی تبدیل می‌کند که بدون کلید مناسب قابل بازیابی نباشد. گذرواژه طولانی و یکتا همراه با احراز هویت دومرحله‌ای خطر دسترسی غیرمجاز را کاهش می‌دهد.", "امنیت رمز عبور رمزنگاری احراز هویت", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "geography.world", "قاره‌های زمین", "در تقسیم‌بندی رایج هفت‌قاره‌ای، قاره‌ها آسیا، آفریقا، اروپا، آمریکای شمالی، آمریکای جنوبی، اقیانوسیه و جنوبگان هستند. برخی نظام‌های آموزشی تقسیم‌بندی متفاوتی دارند.", "جغرافیا قاره آسیا اروپا آفریقا", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "geography.world", "اقلیم و هواشناسی", "هواشناسی وضعیت کوتاه‌مدت جو مانند دمای امروز و بارش فردا را بررسی می‌کند. اقلیم الگوی آماری بلندمدت شرایط جوی یک منطقه در چند دهه است.", "آب و هوا اقلیم هواشناسی جغرافیا", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "everyday.cooking", "ایمنی نگهداری غذا", "غذای پخته را برای مدت طولانی در دمای اتاق رها نکنید. برای نگهداری، آن را در ظرف مناسب و یخچال سرد قرار دهید و هنگام گرم‌کردن، تمام بخش‌های غذا را به دمای ایمن برسانید. زمان و دمای دقیق به نوع غذا و راهنمای معتبر ایمنی غذا بستگی دارد.", "آشپزی غذا یخچال نگهداری ایمنی", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "health.general", "محدودیت اطلاعات سلامت", "اطلاعات عمومی سلامت جای معاینه، تشخیص یا درمان فردی را نمی‌گیرد. شدت علائم، سن، سابقه پزشکی و داروها می‌توانند تصمیم مناسب را تغییر دهند. در علائم شدید یا ناگهانی باید از خدمات فوریت پزشکی کمک گرفت.", "پزشکی سلامت علائم تشخیص درمان فوریت", "RANI safety note", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "automotive.basics", "وظیفه روغن موتور", "روغن موتور میان قطعات متحرک لایه روان‌کار ایجاد می‌کند، به کاهش سایش کمک می‌کند و بخشی از گرما و آلودگی را جابه‌جا می‌کند. گرانروی و زمان تعویض باید مطابق مشخصات سازنده خودرو انتخاب شود.", "خودرو موتور روغن روانکاری سرویس", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "automotive.basics", "ایمنی سامانه خنک‌کاری", "سامانه خنک‌کاری دمای موتور را در محدوده کاری طراحی‌شده نگه می‌دارد. بازکردن درِ رادیاتور یا مخزن تحت فشار در حالت داغ می‌تواند باعث پاشش مایع و سوختگی شدید شود؛ پیش از بررسی باید موتور کاملاً خنک شود.", "خودرو رادیاتور جوش آوردن ضدیخ ایمنی", "RANI curated seed", "RANI original summary; redistribution license review pending", "seed-1");
+            add(db, "history.method", "ارزیابی ادعاهای تاریخی", "برای بررسی یک ادعای تاریخی، تاریخ و مکان، نویسنده یا نهاد منتشرکننده، نوع منبع، فاصله زمانی منبع از رویداد و تأیید مستقل را بررسی کنید. روایت‌های متعارض باید جداگانه معرفی شوند.", "تاریخ منبع پژوهش سند روایت", "RANI research guide", "RANI original summary; redistribution license review pending", "seed-1");
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -107,7 +107,7 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
     private static void add(SQLiteDatabase db, String collection, String title, String body,
                              String keywords, String source, String license, String version) {
         String normalized = normalize(title + " " + body + " " + keywords);
-        String hash = Integer.toHexString(normalized.hashCode());
+        String hash = sha256(normalized);
         ContentValues v = new ContentValues();
         v.put("collection_id", collection); v.put("title", title); v.put("body", body);
         v.put("keywords", keywords); v.put("source_name", source); v.put("source_license", license);
@@ -173,6 +173,18 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
         Matcher m = Pattern.compile("[\\p{L}\\p{N}]{2,}").matcher(normalize(text));
         while(m.find()) result.add(m.group());
         return new ArrayList<>(result);
+    }
+
+    private static String sha256(String value) {
+        try {
+            java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder out = new StringBuilder();
+            for (byte b : bytes) out.append(String.format(Locale.ROOT, "%02x", b & 0xff));
+            return out.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
     }
 
     private static String normalize(String value) {
