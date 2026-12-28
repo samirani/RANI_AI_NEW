@@ -298,3 +298,10 @@ The user has instructed that project work be completed one item at a time. Do no
 - Updated `app/build.gradle` (commit `7b4daf27b3d2c1dbca0e7aab2bf469350d8606c4`): preBuild staging task downloads four Nava Q8 files and Qwen3 from immutable revisions, verifies SHA-256 and minimum sizes, places them in generated APK assets, and marks ONNX/LiteRT-LM assets no-compress.
 - A preliminary generated third-party notice is present, but full Apache-2.0 license text and complete source-controlled attribution notices remain to be added before Stage 3 closes.
 - Existing runtime loaders and download UI are not yet migrated; the new installer is not yet wired into them. Source-only implementation; no Gradle task, compile, lint, test, build workflow, APK, installation, or device test was run. No-build hold remains active.
+
+
+### Stage 3B — runtime model loader migration (2026-12-28)
+- `LocalLanguageEngine.kt` commit: `ba22c79ebb63e7ed1b6f468215a8779bb97e7da7`. Removed Qwen HTTP download/listener code; initialization now extracts and verifies the Qwen model from APK assets. Re-fetch confirmed no HTTP download symbols remain in the file.
+- `HybridSpeechManager.kt` commit: `0a4f896f36e52104cb64cec018bc9e8950671a73`. Replaced Shenava and CAM++ network model code with bundled Nava Nano Q8 installation and Zipformer2 transducer loading.
+- Compatibility stubs remain temporarily for old UI/service references; no model network fetch occurs in either loader. UI and speaker enrollment cleanup are still required.
+- No compile, lint, tests, build, workflow dispatch, APK, installation or device test. No-build hold remains active.
