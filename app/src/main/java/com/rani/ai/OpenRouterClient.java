@@ -142,10 +142,10 @@ public final class OpenRouterClient {
                     String role = item.optString("role", "");
                     String content = redactSecrets(item.optString("text", "").trim());
                     if ((! "user".equals(role) && ! "assistant".equals(role)) || content.isEmpty()) continue;
-                    if (content.length() > 1200) content = content.substring(0, 1200);
-                    messages.put(new JSONObject().put("role", role).put("content", content));
                     if (i == history.length() - 1 && "user".equals(role)
                             && content.equals(safeUserText.trim())) currentMessageIncluded = true;
+                    if (content.length() > 1200) content = content.substring(0, 1200);
+                    messages.put(new JSONObject().put("role", role).put("content", content));
                 }
             }
             if (!currentMessageIncluded) {
