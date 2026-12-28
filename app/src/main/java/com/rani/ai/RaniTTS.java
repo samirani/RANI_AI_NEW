@@ -256,7 +256,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     public boolean isReady() { return ready; }
     public String getVoiceStatus() {
         String playback = lastPlaybackStatus;
-        return playback == null || playback.isEmpty() ? voiceStatus : voiceStatus + "\\n" + playback;
+        return playback == null || playback.isEmpty() ? voiceStatus : voiceStatus + "\n" + playback;
     }
 
     public void stop() {
