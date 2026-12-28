@@ -88,6 +88,11 @@ public class DiagnosticsActivity extends Activity {
         out.append(line("موتور محلی بارگذاری شده", LocalLanguageEngine.isReady()));
         out.append(line("مغز آنلاین روشن", OpenRouterClient.isEnabled(this)));
         out.append(line("کلید API ذخیره شده (بدون نمایش مقدار)", OpenRouterClient.hasApiKey(this)));
+        boolean onlineHistory = getSharedPreferences("rani_settings", MODE_PRIVATE)
+                .getBoolean("online_history_enabled", false);
+        out.append("ارسال تاریخچه مکالمه به هوشی: ")
+                .append(onlineHistory ? "روشن با رضایت جداگانه کاربر" : "خاموش (حالت پیش‌فرض امن)")
+                .append("\\n");
         out.append(line("اتصال اینترنت تأییدشده", hasValidatedInternet()));
         String apiError = OpenRouterClient.getLastError();
         out.append("آخرین خطای هوش آنلاین: ")
