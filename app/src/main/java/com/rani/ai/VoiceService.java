@@ -31,6 +31,7 @@ public class VoiceService extends Service {
     public static final String ACTION_CHAT_PARTIAL = "com.rani.ai.action.CHAT_PARTIAL";
     public static final String ACTION_CHAT_HISTORY_UPDATED = "com.rani.ai.action.CHAT_HISTORY_UPDATED";
     public static final String ACTION_END_TURN = "com.rani.ai.action.END_TURN";
+    public static final String ACTION_RELOAD_SPEAKER_MODEL = "com.rani.ai.action.RELOAD_SPEAKER_MODEL";
     public static final String EXTRA_CHAT_TEXT = "chat_text";
     public static final String EXTRA_CHAT_MESSAGE_ID = "chat_message_id";
     private static final String CHANNEL_ID = "rani_voice_channel";
@@ -78,6 +79,17 @@ public class VoiceService extends Service {
         if (intent != null && ACTION_END_TURN.equals(intent.getAction())) {
             if (serviceRunning) mainHandler.post(this::finishCurrentTurn);
             else stopSelf();
+            return START_NOT_STICKY;
+        }
+        if (intent != null && ACTION_RELOAD_SPEAKER_MODEL.equals(intent.getAction())) {
+            if (serviceRunning) {
+                new Thread(() -> {
+                    boolean ready = speechManager != null && speechManager.loadSpeakerModel(getApplicationContext());
+                    mainHandler.post(() -> updateNotification(ready
+                            ? "مدل اختیاری تشخیص گوینده بارگذاری شد"
+                            : "مدل تشخیص گوینده بارگذاری نشد؛ ASR همچنان فعال است"));
+                }, "RaniSpeakerModelReload").start();
+            } else stopSelf();
             return START_NOT_STICKY;
         }
         boolean cancelEnrollmentAction = intent != null
@@ -221,9 +233,9 @@ public class VoiceService extends Service {
         if (!speechManager.isSpeakerReady()) {
             pendingSpeakerEnrollment = false;
             SpeakerVerifier.cancelEnrollment(this);
-            updateNotification("مدل تشخیص گوینده آماده نیست؛ دانلود یا بارگذاری آن ناموفق بود");
-            broadcastEnrollment("مدل تشخیص گوینده آماده نیست. ابتدا مدل گفتار را دانلود کن.", 0, true);
-            raniTTS.speak("مدل تشخیص صدای گوینده آماده نیست. اتصال اینترنت و فضای خالی گوشی را بررسی کن و دوباره تلاش کن.");
+            updateNotification("مدل اختیاری تشخیص گوینده آماده نیست؛ ASR همچنان فعال است");
+            broadcastEnrollment("ابتدا مدل تشخیص گوینده را از همین صفحه دانلود کن.", 0, true);
+            raniTTS.speak("مدل اختیاری تشخیص گوینده هنوز آماده نیست. از صفحه امضای صوتی آن را دانلود کن.");
             return;
         }
         pendingSpeakerEnrollment = false;
@@ -451,7 +463,9 @@ public class VoiceService extends Service {
             }
             return;
         }
-        if (SpeakerVerifier.isEnrolled(this)) {
+        boolean speakerRecognitionEnabled = getSharedPreferences("rani_settings", MODE_PRIVATE)
+                .getBoolean("speaker_recognition_enabled", false);
+        if (speakerRecognitionEnabled && SpeakerVerifier.isEnrolled(this)) {
             if (speakerVector == null) {
                 respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ یک جمله کامل‌تر و واضح‌تر بگو.");
                 return;
