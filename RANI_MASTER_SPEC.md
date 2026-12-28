@@ -690,3 +690,33 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - No native Sherpa loading, full APK packaging/signature/install/update, battery/thermal, or MIUI background test has been performed on the physical POCO F3.
 
 **Decision:** project remains under the no-APK hold. Do not enable or dispatch the APK workflow until the latest CI tests and Lint pass, source-level blockers are closed or explicitly accepted, and the user separately approves APK production. Device-only acceptance must still follow a controlled APK build.
+
+
+### 14.16 Latest full-audit verification result (2026-12-28)
+
+**Latest source verification passed:**
+- GitHub Actions run `52248903526` on commit `a4b7992a62ac8703f1a9e4620ab3fdbc82324125` completed successfully.
+- `:app:testDebugUnitTest`: all 12 JVM tests passed.
+- `:app:lintDebug`: passed. Twelve non-blocking warnings remain: one Play Store policy warning for `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`; the other warnings concern hardcoded Persian UI text/translation resources.
+- The verification workflow still runs tests and Lint only. It does not package, upload, publish, or install an APK.
+
+**Additional final-audit corrections:**
+- Added explicit `MODIFY_AUDIO_SETTINGS` permission for volume commands.
+- Removed the unused overlay-permission button because no overlay feature exists.
+- Removed obsolete SDK guards now that `minSdk` is 24, removed unused resources, allowed system orientation, and explicitly disabled legacy full backup in addition to Android 12+ data-extraction exclusions.
+- Added safe tests for AI decision handling; AI-generated `command` output is never executed. Only deterministic parsing of the user's raw utterance may initiate device actions.
+- Added more natural Persian contact-call and message command phrasing.
+- Added microphone-start cleanup for partially initialized `AudioRecord` instances and improved bounded recovery after read errors.
+
+**Still not verified / not yet release-ready:**
+- No APK assembly/package/signature/ABI validation has been run.
+- No physical POCO F3 install, native Sherpa load, long-running microphone, MIUI Autostart, battery/thermal, TTS, accessibility, contact-call, or notification test has been performed.
+- Shenava `tokens.txt` still has no verified SHA-256; it is checked by minimum size and 2,080-line count only.
+- Shenava ASR model repository declares GPL-3.0-or-later; public redistribution obligations need review. Qwen3 model license still needs recording.
+- Model downloads use activity-owned background threads rather than durable WorkManager/foreground downloads; MIUI may interrupt background downloads.
+- Hooshi online provider HTTP 401 remains unresolved and needs valid user-owned credentials.
+- No Gradle Wrapper is checked in; CI installs Gradle 8.14.4.
+- The optional CAM++ model is described as Chinese/English and has not been validated for Persian-language owner verification; it is not liveness detection or strong authentication.
+- A persistent signing keystore and GitHub Actions signing secrets must be configured before repeatable update APKs can be produced.
+
+**Decision:** JVM tests and Android Lint now pass, but APK packaging and device acceptance remain unverified. Keep the APK workflow hard-disabled until remaining release risks are explicitly accepted, signing setup is ready, and the user separately approves APK production.
