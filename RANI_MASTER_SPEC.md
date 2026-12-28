@@ -1213,3 +1213,12 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Commits سورس: `7787484d81599b7a04262742ad3b4e73b16d3464`, `11a48cb5fb87e89bbccef91ff21bc4ee0505d1e5`, `a5269e0c050ecc2a4a26a9822a4479b97103902b`, `cc064923b8a3c2f057c9b1025874024037efca7f`, `3bdda644170b3b77f5f5491d35abe0847dedf8f6`.
 - اعتبارسنجی ایستا پس از تغییر: مسیرهای start/error/ready در سورس دوباره خوانده شدند؛ هنوز compile، lint، تست خودکار، build، اجرای Actions، تولید APK، نصب یا تست POCO F3 انجام نشده است. هیچ ادعایی دربارهٔ رفع قطعی روی گوشی مطرح نمی‌شود.
 - موارد باقی‌مانده: بررسی سازگاری دقیق مدل Nava با sherpa-onnx v2.0.4 و تنظیمات ورودی، بازبینی منطق تشخیص wake word و callbackهای TTS؛ پس از رفع موانع سورس و اجازهٔ جداگانهٔ کاربر می‌توان build و آزمون دستگاهی را انجام داد. ممنوعیت build پابرجاست.
+
+ 
+## 14.36 — تکمیل آزادسازی منبع در شکست startRecording (2026-12-28 18:48:22 +03:30)
+
+- فایل تغییرکرده: `app/src/main/java/com/rani/ai/AudioRecorder.java`.
+- یافتهٔ قطعی: اگر `AudioRecord.startRecording()` استثنا می‌داد، نمونهٔ محلی هنوز در فیلد `audioRecord` قرار نگرفته بود و مسیر catch با `stop()` نمی‌توانست همان نمونه را آزاد کند.
+- اصلاح: پس از اعتبارسنجی STATE_INITIALIZED، نمونه پیش از startRecording در فیلد نگهداری می‌شود تا مسیر خطا بتواند آن را stop/release کند؛ اگر وضعیت RECORDSTATE_RECORDING برقرار نشود، فیلد پاک و نمونه آزاد می‌شود.
+- Commit سورس: `fa09a8f878e838ec0acecb6d0946047d4a4debeb`.
+- اعتبارسنجی: بازبینی ایستای ترتیب ساخت/شروع/آزادسازی؛ بدون compile، تست یا build. این تغییر بخشی از اصلاح مسیر میکروفون است و روی دستگاه تأیید نشده است.
