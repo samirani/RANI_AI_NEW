@@ -361,3 +361,9 @@ The user has instructed that project work be completed one item at a time. Do no
 - Android API reference: https://developer.android.com/reference/android/telecom/TelecomManager#placeCall(android.net.Uri,android.os.Bundle)
 - Stage 5 source implementation complete, but no compile, lint, test, build, Actions dispatch, APK, install or device test. Actual POCO F3 call/permission/SIM behavior remains unverified. No-build hold remains active.
 - Next: Stage 6 final repository-wide static audit; stop at pre-build checkpoint pending separate user authorization.
+
+
+## 18. Stage 6 — final repository-wide static audit (2026-12-28; started)
+- Audit active source/resources/build config/workflows and docs for stale model download, old ASR/speaker features, visible end-turn UI, permission overreach, direct-call bypass, and inconsistent project instructions.
+- Verify only build-time model fetches remain; TelecomManager calls require confirmation and CALL_PHONE; spoken end phrase remains; no build artifacts or APK; workflow stays disabled; docs are current.
+- No source changes in this audit-start entry. No build/test/device action. Stage 6 in progress.
