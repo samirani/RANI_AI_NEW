@@ -9,26 +9,28 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 - Wake phrase: «سلام رانی».
 - Persian conversational speech recognition with live partial text shown on the **main chat screen**, not in notification text.
 - Voice and typed messages share one persistent chat history. RANI replies appear as separate assistant messages.
-- Pauses do not automatically end a user turn. Segments accumulate until «تموم شد» or the visible end-turn control is used.
+- Pauses do not automatically end a user turn. The spoken phrase «تموم شد» ends the turn; removal of the visible end-turn button is still pending Stage 4.
 - Foreground notifications show service/model status only; they are not the conversation UI.
 - Service on/off and spoken-response on/off are independent controls. Persian TTS prefers an installed offline male voice when the engine identifies one, offers a voice picker, and has a configurable output-volume slider; Android system volume remains the final loudness limit.
 - Android permissions are requested when the relevant feature is used. Accessibility and other special permissions require the user's own approval in Android settings.
-- A dedicated «تشخیص صدا و امضای صوتی» screen provides explicit consent, three enrollment phrases, an independent speaker-recognition toggle, and confirmed profile deletion. The saved speaker embedding is encrypted with Android Keystore AES-GCM; incomplete enrollment vectors stay in memory only.
+- The optional CAM++ speaker-identity/enrollment feature has been removed from the current product baseline because the selected checkpoint has no validated Persian/Shirazi accuracy and is not required for core ASR or commands.
 - A diagnostics screen reports model, network, provider and permission state without exposing API keys.
 
 ## Current speech and language architecture
 
 | Component | Current choice | Delivery |
 |---|---|---|
-| Persian ASR | Sherpa-ONNX + Shenava Rizeh v1.6 streaming Zipformer2 | Downloaded separately, about 65 MB |
-| Speaker identity | 3D-Speaker CAM++ | Optional separate download, about 28 MB |
-| Local language model | Qwen3-0.6B LiteRT-LM | Downloaded separately, about 328 MiB |
+| Persian ASR | Sherpa-ONNX + Nava Nano v1 Q8 streaming Zipformer2 | Pinned Apache-2.0 model assets staged at build time and bundled in the APK; extracted and SHA-verified locally |
+| Speaker identity | Removed from the current baseline | No CAM++ model or speaker-enrollment UI |
+| Local language model | Qwen3-0.6B LiteRT-LM | Pinned Apache-2.0 model asset staged at build time and bundled in the APK; extracted and SHA-verified locally |
 | Online language model | Hooshi chat-completions API, default model `gemini/gemini-3.6-flash` | Requires internet and a valid `hk-` API key |
-| TTS | Android system TextToSpeech through `RaniTTS` | Depends on installed Persian voices |
+| TTS | Android system TextToSpeech through `RaniTTS` | Uses the system-default engine; AvaCore can provide offline Persian output when selected as default and its offline Persian voice is available |
 
 **Vosk is intentionally removed and must not be restored.** The current repository has no active Vosk dependency, manager, model assets, or extraction workflow. Historical Vosk files are excluded from recovery by the user's explicit decision.
 
-The Shenava model is distributed under GPL-3.0 (as declared in the model repository); review its license and distribution obligations before distributing a package that downloads or bundles it. CAM++ speaker matching is a convenience feature, not liveness detection or strong authentication. Its selected checkpoint is trained on Chinese/English speech; Persian and Shirazi accuracy still requires real-device validation.
+The RANI-managed model baseline is Nava Nano Q8 plus Qwen3-0.6B (about 397.5 MiB combined before packaging overhead). The build task downloads only immutable model revisions, verifies pinned SHA-256 values, and stages the weights into APK assets. The app extracts them locally on first use; there is no in-app model download path. CAM++ is excluded because speaker verification is optional and its Persian/Shirazi accuracy is unvalidated.
+
+The target phone's Persian speech output currently depends on Android's system TTS provider (AvaCore when selected as the default engine). This is not a bundled TTS model and is not guaranteed on arbitrary devices. RANI must detect a missing offline Persian voice rather than claim speech output is ready.
 
 Qwen3-0.6B is a compact local fallback, not a substitute for a large general reasoning model. Its RAM use, speed, heat and battery impact must be measured on the POCO F3 before calling the offline engine powerful or reliable.
 
@@ -52,9 +54,9 @@ The GitHub Actions workflow is intentionally hard-disabled during remediation. I
 
 1. No compile, lint, automated test, APK build, install or POCO F3 device test has been run for the current remediation commits.
 2. The Hooshi HTTP 401 must be resolved without exposing the API key.
-3. Model downloads need real-device verification, retry/resume/cancel behavior and resource measurements.
-4. The Qwen3 local model's capability and memory use must be evaluated on the target phone.
-5. The speaker model's Persian/Shirazi accuracy and threshold need validation.
+3. The pinned build-time asset staging task and first-run extraction path have not yet been compiled or run; APK size and free-storage needs are estimates.
+4. Qwen3 memory preflight and runtime behavior need validation on the POCO F3; the app now fails gracefully when available memory is below its configured reserve.
+5. Nava Nano Persian/Shirazi recognition accuracy, endpoint behavior, latency and thermal impact need target-device validation.
 6. Automated source tests and a reproducible build/test workflow are still incomplete.
 7. Android action coverage is partial: the current command layer is fixed branches, and several system toggles open Settings rather than changing the setting automatically.
 8. Wake-word detection uses continuous ASR rather than a dedicated low-power wake-word model; battery and false-activation behavior are untested.
