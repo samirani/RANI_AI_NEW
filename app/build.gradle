@@ -206,9 +206,16 @@ Pinned revision: 2670e142a0d16a1b685be6604e5b4f2b31a826d7
 Bundled file: Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm
 The model file is redistributed unchanged.
 
-The complete Apache License 2.0 text is included as LICENSE-2.0.txt.
-The sherpa-onnx and LiteRT-LM runtime/library licenses are separate and must
-be retained through their respective dependency notices.
+Runtime dependencies included in the APK:
+- sherpa-onnx Android v2.0.4 — Apache-2.0
+  Source: https://github.com/k2-fsa/sherpa-onnx
+- LiteRT-LM Android 0.20.0 — Apache-2.0
+  Source: https://github.com/google-ai-edge/LiteRT-LM
+
+The complete Apache License 2.0 text is included as LICENSE-2.0.txt and applies
+to the model and direct runtime components listed above. Transitive dependency
+license inventory must be reviewed from the resolved dependency graph before
+public distribution.
 """
         File apacheLicense = new File(root, 'rani_models/LICENSE-2.0.txt')
         def licenseConnection = new URL('https://www.apache.org/licenses/LICENSE-2.0.txt').openConnection()
