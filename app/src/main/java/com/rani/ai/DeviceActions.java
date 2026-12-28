@@ -269,7 +269,8 @@ public final class DeviceActions {
         return token.equals("به") || token.equals("با") || token.equals("برای")
                 || token.equals("زنگ") || token.equals("بزن") || token.equals("تماس")
                 || token.equals("بگیر") || token.equals("شماره") || token.equals("تلفن")
-                || token.equals("موبایل") || token.equals("شماره‌گیری") || token.equals("شماره");
+                || token.equals("موبایل") || token.equals("شماره‌گیری") || token.equals("شماره گیری")
+                || token.equals("گیری") || token.equals("رو") || token.equals("را");
     }
 
     private static String normalizePhoneNumber(String value) {
