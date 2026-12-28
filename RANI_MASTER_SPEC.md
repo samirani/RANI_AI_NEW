@@ -888,3 +888,7 @@ No-build hold remains active. Next: Stage 6 final repository-wide static audit o
 - Confirm the only model downloads are immutable build-time staging; the only direct-call path is the confirmation-gated TelecomManager path; point-of-use permission behavior remains; spoken «تموم شد» remains.
 - Confirm all requested changes are recorded in both this master spec and the dated audit log. Verify no APK/model binaries/build artifacts have been created and GitHub Actions remains hard-disabled.
 - No source change in this audit-start entry. No build/test/device action. Stage 6 in progress.
+
+
+### Stage 6 audit finding — voice-signature requirement conflict
+The earlier user-approved requirement in §14.6 still requires a dedicated voice-signature setup area with informed consent, three guided samples, encrypted on-device embedding storage, retry/cancel/re-enrollment and deletion. The Stage 3 cleanup removed this screen because the CAM++ model had no validated Persian/Shirazi accuracy and the download UI was broken. That cleanup removed more than the download flow and conflicts with the earlier approved requirement. Do not mark the voice-signature requirement as withdrawn. Stage 7 will restore the feature as optional/experimental, bundle its model at build time (no runtime download), and ensure missing profile/model or low confidence never blocks ordinary ASR, chat or commands. The experimental match must never be treated as proof of identity or authorization for sensitive actions.
