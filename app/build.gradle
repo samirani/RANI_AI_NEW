@@ -161,6 +161,34 @@ tasks.register('stageRaniModelAssets') {
                 }
             }
         }
+        def modelManifest = [
+            schemaVersion: 1,
+            generatedAtBuild: true,
+            models: [
+                [
+                    name: 'Nava Nano v1 Q8 streaming ASR',
+                    sourceRepository: 'https://huggingface.co/Nimruz/Nava-Nano-v1',
+                    revision: '30233584c981e593b36394812b99525d887b08bd',
+                    license: 'Apache-2.0',
+                    files: raniModelFiles.findAll { it.path.startsWith('rani_models/nava_nano_q8/') }.collect {
+                        [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
+                    }
+                ],
+                [
+                    name: 'Qwen3-0.6B LiteRT-LM',
+                    sourceRepository: 'https://huggingface.co/litert-community/Qwen3-0.6B',
+                    revision: '2670e142a0d16a1b685be6604e5b4f2b31a826d7',
+                    license: 'Apache-2.0',
+                    files: raniModelFiles.findAll { it.path.startsWith('rani_models/qwen3/') }.collect {
+                        [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
+                    }
+                ]
+            ]
+        ]
+        File manifestFile = new File(root, 'rani_models/model-manifest.json')
+        manifestFile.parentFile.mkdirs()
+        manifestFile.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(modelManifest))
+
         File notices = new File(root, 'rani_models/THIRD_PARTY_NOTICES.txt')
         notices.parentFile.mkdirs()
         notices.text = """RANI AI bundled model notices
