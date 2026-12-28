@@ -822,3 +822,15 @@ Next stage: Stage 4 — remove the visible end-turn button completely while pres
 - The current chat composer still contains the visible `endTurnButton` and `requestEndVoiceTurn()` callback in `MainActivity.java`. `VoiceService.java` exposes `ACTION_END_TURN` and `finishCurrentTurn()` solely to support this control.
 - Required change: remove the visible button, field, callback, translation label, service action and button-only method. Preserve spoken end-turn recognition for «تموم شد», «تمام شد», «تمومش کن» and «پایان صحبت» in the speech-segment parser.
 - No source change in this inventory step. No build/test/device action. Stage 4 is now in progress.
+
+
+## 14.20 Stage 4 closure — visible end-turn button removed (2026-12-28)
+- Removed the visible `endTurnButton`, its field, layout, click handler, `requestEndVoiceTurn()`, and English translation from `MainActivity.java` (commit `2f558ec2ddc1b4072a4eda5142d9555473ad4ee4`). The composer now retains only the listening and spoken-response controls.
+- Removed the button-only `ACTION_END_TURN` service action and `finishCurrentTurn()` method from `VoiceService.java` (commit `6c39da1f5340ce190aa543b6e5e44d3058437a89`).
+- Verified that `appendTurnSegment()` still recognizes the spoken phrases «تموم شد», «تمام شد», «تمومش کن» and «پایان صحبت» and finalizes the voice turn. The spoken command remains; only the visible control was removed.
+- Updated README to reflect the new UI (commit `ac16ad696c08a4ca53543e104b3f56dd20170e98`).
+- Static check: no `endTurnButton`, `requestEndVoiceTurn`, `ACTION_END_TURN` or `finishCurrentTurn` references remain in MainActivity/VoiceService. No build, compile, test, workflow dispatch, APK, installation or device test was run.
+
+<badge>Stage 4 source change complete</badge>
+
+Next stage: Stage 5 — voice-initiated phone calls. Review contact lookup, call permissions, confirmation behavior and Android's direct-call restrictions before implementation. No-build hold remains active.
