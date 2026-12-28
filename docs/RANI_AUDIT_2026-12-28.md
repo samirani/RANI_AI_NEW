@@ -688,3 +688,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.14. MainActivity cleanup
 
 - Removed obsolete online-settings imports and unused settingsPanel field.
+
+
+### 12.15. Android permission flow correction
+
+- RECORD_AUDIO is now the only runtime permission that blocks starting the microphone service. POST_NOTIFICATIONS is optional and has a separate explained request; its denial no longer prevents voice listening.
+- Added a settings path after permanent microphone/notification permission denial and a clear message when microphone access is declined. No device test or build performed.

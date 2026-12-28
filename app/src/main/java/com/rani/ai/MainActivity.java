@@ -265,6 +265,27 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("تنظیمات برنامه باز نشد؛ از تنظیمات گوشی وارد برنامه‌ها و RANI AI شو.", false); }
         });
         phoneSection.addView(appSettingsButton, params(-1, dp(42), 0, 4, 0, 7));
+        Button statusNotificationButton = actionButton("فعال‌سازی اعلان وضعیت رانی (اختیاری)", Color.rgb(38, 125, 95), Color.WHITE);
+        statusNotificationButton.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+                addMessage("اجازه اعلان وضعیت رانی از قبل فعال است یا به این نسخه اندروید نیاز ندارد.", false);
+                return;
+            }
+            String permission = Manifest.permission.POST_NOTIFICATIONS;
+            boolean requested = prefs.getBoolean("requested_permission_" + permission, false);
+            if (requested && !shouldShowRequestPermissionRationale(permission)) {
+                new AlertDialog.Builder(this).setTitle("اجازه اعلان وضعیت رانی")
+                        .setMessage("این مجوز قبلاً رد شده است. برای نمایش اعلان وضعیت، آن را از تنظیمات برنامه فعال کن. این مجوز برای خودِ شنیدن میکروفون لازم نیست.")
+                        .setPositiveButton("باز کردن تنظیمات", (dialog, which) ->
+                                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:" + getPackageName()))))
+                        .setNegativeButton("فعلاً نه", null).show();
+                return;
+            }
+            prefs.edit().putBoolean("requested_permission_" + permission, true).apply();
+            requestPermissions(new String[]{permission}, REQUEST_PERMISSIONS);
+        });
+        phoneSection.addView(statusNotificationButton, params(-1, dp(42), 0, 4, 0, 7));
         Button notificationAccessButton = actionButton("دسترسی خواندن اعلان‌ها (اختیاری)", Color.rgb(38, 125, 95), Color.WHITE);
         notificationAccessButton.setOnClickListener(v -> {
             try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); }
@@ -678,14 +699,21 @@ public class MainActivity extends Activity {
     }
 
     private boolean requestPermissionsIfNeeded() {
-        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
-        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.POST_NOTIFICATIONS);
-        if (!missing.isEmpty()) {
-            requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
+        String permission = Manifest.permission.RECORD_AUDIO;
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return false;
+        boolean requested = prefs.getBoolean("requested_permission_" + permission, false);
+        if (requested && !shouldShowRequestPermissionRationale(permission)) {
+            new AlertDialog.Builder(this).setTitle("اجازه دسترسی به میکروفون")
+                    .setMessage("برای شنیدن فرمان «سلام رانی»، اجازه میکروفون لازم است. این مجوز قبلاً رد شده؛ از تنظیمات برنامه فعالش کن.")
+                    .setPositiveButton("باز کردن تنظیمات", (dialog, which) ->
+                            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:" + getPackageName()))))
+                    .setNegativeButton("فعلاً نه", null).show();
             return true;
         }
-        return false;
+        prefs.edit().putBoolean("requested_permission_" + permission, true).apply();
+        requestPermissions(new String[]{permission}, REQUEST_PERMISSIONS);
+        return true;
     }
 
     private LinearLayout panel() {
@@ -749,7 +777,17 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == REQUEST_PERMISSIONS && statusText != null) refreshState();
+        if (requestCode == REQUEST_PERMISSIONS) {
+            if (permissions != null && results != null) {
+                for (int i = 0; i < Math.min(permissions.length, results.length); i++) {
+                    if (Manifest.permission.RECORD_AUDIO.equals(permissions[i])
+                            && results[i] != PackageManager.PERMISSION_GRANTED) {
+                        addMessage("بدون اجازه میکروفون، رانی نمی‌تواند فرمان صوتی را بشنود. می‌توانی بعداً از تنظیمات برنامه اجازه بدهی.", false);
+                    }
+                }
+            }
+            if (statusText != null) refreshState();
+        }
     }
     @Override protected void onDestroy() { if (speaker != null) { speaker.shutdown(); speaker = null; } super.onDestroy(); }
 }

@@ -1436,3 +1436,11 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 14.50 — Remove obsolete UI imports and unused field
 
 - Cleaned up stale `InputType`/`CheckBox` imports and the unused `settingsPanel` field left behind by online settings removal. No behavior change.
+
+
+### 14.51 — Separate required microphone permission from optional notification permission
+
+- Permission-flow audit found that `POST_NOTIFICATIONS` was treated as a hard prerequisite for starting the microphone service. On Android 13+, an app can run a foreground service without this permission; denial only limits normal notification-drawer visibility. Requiring it could block RANI even when microphone permission was granted.
+- Changed service startup gating to require only RECORD_AUDIO. Added an optional in-app request for status notifications with an explanation that it is not required for microphone listening. Added a settings route when the user has permanently denied a permission.
+- Added a clear chat message when microphone permission is denied. Notification-listener access remains a separate special access controlled manually in Android Settings.
+- No Android permission/device test or build performed.
