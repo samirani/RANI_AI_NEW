@@ -145,6 +145,7 @@ public final class SpeakerVerifier {
     public static synchronized void clear(Context context) {
         pendingSum = null;
         pendingCount = 0;
+        lastError = null;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
         try {
             KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
@@ -165,7 +166,10 @@ public final class SpeakerVerifier {
             } else {
                 // One-time migration of older unencrypted local profiles.
                 float[] legacy = parse(stored);
-                if (legacy == null) return null;
+                if (legacy == null) {
+                    prefs.edit().remove(KEY_VECTOR).putBoolean("enrolled", false).apply();
+                    return null;
+                }
                 plain = encode(legacy);
                 String encrypted = encrypt(plain);
                 prefs.edit().putString(KEY_VECTOR, ENCRYPTED_PREFIX + encrypted).apply();
