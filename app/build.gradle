@@ -132,55 +132,146 @@ tasks.register('stageRaniModelAssets') {
                 File partial = new File(destination.parentFile, destination.name + '.part')
                 boolean verifiedDownload = false
                 String lastDownloadFailure = 'unknown download failure'
-                // Hugging Face/Xet downloads can occasionally terminate early. Retry the
-                // transfer, but never accept an asset unless its pinned SHA-256 matches.
-                for (int attempt = 1; attempt <= 3 && !verifiedDownload; attempt++) {
+                long expectedLength = model.expectedBytes ?: -1L
+
+                if (expectedLength > 0L) {
+                    // Use verified HTTP byte ranges for large Xet-backed model files.
+                    // Some CDN transfers have ended early while appearing as successful
+                    // streams; independently verify every range before assembling the file.
+                    final long chunkSize = 32L * 1024L * 1024L
+                    File chunkFile = new File(destination.parentFile, destination.name + '.chunk')
                     partial.delete()
-                    HttpURLConnection connection = null
+                    chunkFile.delete()
                     try {
-                        logger.lifecycle("Fetching pinned RANI model asset: ${model.path} (attempt ${attempt}/3)")
-                        connection = (HttpURLConnection) new URL(model.url).openConnection()
-                        connection.instanceFollowRedirects = true
-                        connection.connectTimeout = 30000
-                        connection.readTimeout = 600000
-                        connection.setRequestProperty('User-Agent', 'RANI-AI-model-staging')
-                        connection.setRequestProperty('Accept-Encoding', 'identity')
-                        int responseCode = connection.responseCode
-                        if (responseCode != HttpURLConnection.HTTP_OK) {
-                            throw new IOException("Unexpected HTTP status ${responseCode}")
-                        }
-                        long announcedLength = connection.contentLengthLong
-                        connection.inputStream.withCloseable { input ->
-                            partial.withOutputStream { output ->
-                                byte[] buffer = new byte[1024 * 1024]
-                                int count
-                                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count)
+                        RandomAccessFile assembled = new RandomAccessFile(partial, 'rw')
+                        try {
+                            assembled.setLength(expectedLength)
+                            for (long rangeStart = 0L; rangeStart < expectedLength; rangeStart += chunkSize) {
+                                long rangeEnd = Math.min(expectedLength - 1L, rangeStart + chunkSize - 1L)
+                                boolean rangeVerified = false
+                                String rangeFailure = 'unknown range failure'
+                                for (int attempt = 1; attempt <= 3 && !rangeVerified; attempt++) {
+                                    chunkFile.delete()
+                                    HttpURLConnection connection = null
+                                    try {
+                                        logger.lifecycle("Fetching pinned RANI model asset: ${model.path} bytes ${rangeStart}-${rangeEnd} (attempt ${attempt}/3)")
+                                        connection = (HttpURLConnection) new URL(model.url).openConnection()
+                                        connection.instanceFollowRedirects = true
+                                        connection.connectTimeout = 30000
+                                        connection.readTimeout = 180000
+                                        connection.setRequestProperty('User-Agent', 'RANI-AI-model-staging')
+                                        connection.setRequestProperty('Accept-Encoding', 'identity')
+                                        connection.setRequestProperty('Range', "bytes=${rangeStart}-${rangeEnd}")
+                                        int responseCode = connection.responseCode
+                                        if (responseCode != HttpURLConnection.HTTP_PARTIAL) {
+                                            throw new IOException("Range request returned HTTP ${responseCode}, expected 206")
+                                        }
+                                        String contentRange = connection.getHeaderField('Content-Range')
+                                        def rangeMatcher = contentRange == null ? null :
+                                            (contentRange =~ /^bytes (\\d+)-(\\d+)\\/(\\d+)$/)
+                                        if (rangeMatcher == null || !rangeMatcher.matches() ||
+                                                rangeMatcher[0][1].toLong() != rangeStart ||
+                                                rangeMatcher[0][2].toLong() != rangeEnd ||
+                                                rangeMatcher[0][3].toLong() != expectedLength) {
+                                            throw new IOException("Invalid Content-Range header: ${contentRange}")
+                                        }
+                                        long expectedChunkLength = rangeEnd - rangeStart + 1L
+                                        if (connection.contentLengthLong > 0L &&
+                                                connection.contentLengthLong != expectedChunkLength) {
+                                            throw new IOException("Range Content-Length mismatch: ${connection.contentLengthLong}")
+                                        }
+                                        connection.inputStream.withCloseable { input ->
+                                            chunkFile.withOutputStream { output ->
+                                                byte[] buffer = new byte[1024 * 1024]
+                                                int count
+                                                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count)
+                                            }
+                                        }
+                                        if (!chunkFile.isFile() || chunkFile.length() != expectedChunkLength) {
+                                            throw new IOException("Range payload size mismatch: ${chunkFile.isFile() ? chunkFile.length() : 0L}")
+                                        }
+                                        assembled.seek(rangeStart)
+                                        chunkFile.withInputStream { input ->
+                                            byte[] buffer = new byte[1024 * 1024]
+                                            int count
+                                            while ((count = input.read(buffer)) != -1) assembled.write(buffer, 0, count)
+                                        }
+                                        rangeVerified = true
+                                    } catch (Exception rangeError) {
+                                        rangeFailure = rangeError.message ?: rangeError.toString()
+                                        chunkFile.delete()
+                                        if (attempt < 3) {
+                                            logger.warn("Model range ${rangeStart}-${rangeEnd} attempt ${attempt} failed: ${rangeFailure}; retrying")
+                                            sleep(2000L * attempt)
+                                        }
+                                    } finally {
+                                        if (connection != null) connection.disconnect()
+                                    }
+                                }
+                                if (!rangeVerified) {
+                                    throw new GradleException("Unable to fetch verified model byte range ${rangeStart}-${rangeEnd}: ${rangeFailure}")
+                                }
                             }
+                        } finally {
+                            assembled.close()
                         }
-                        long expectedLength = model.expectedBytes ?: -1L
-                        if (!partial.isFile() || partial.length() < model.minBytes ||
-                                (announcedLength > 0L && partial.length() != announcedLength) ||
-                                (expectedLength > 0L && partial.length() != expectedLength)) {
-                            throw new IOException("Downloaded size mismatch: ${partial.isFile() ? partial.length() : 0L} bytes")
+                        if (partial.isFile() && partial.length() == expectedLength &&
+                                hashFile(partial) == model.sha256) {
+                            verifiedDownload = true
+                        } else {
+                            throw new IOException("Assembled model failed exact size or SHA-256 verification")
                         }
-                        if (hashFile(partial) != model.sha256) {
-                            throw new IOException('Downloaded SHA-256 does not match the pinned digest')
-                        }
-                        verifiedDownload = true
-                    } catch (Exception downloadError) {
-                        lastDownloadFailure = downloadError.message ?: downloadError.toString()
+                    } catch (Exception rangeDownloadError) {
+                        lastDownloadFailure = rangeDownloadError.message ?: rangeDownloadError.toString()
                         partial.delete()
-                        if (attempt < 3) {
-                            logger.warn("Model download attempt ${attempt} failed: ${lastDownloadFailure}; retrying")
-                            sleep(3000L * attempt)
+                        chunkFile.delete()
+                    }
+                } else {
+                    // Small assets use a single response, still guarded by size and SHA-256.
+                    for (int attempt = 1; attempt <= 3 && !verifiedDownload; attempt++) {
+                        partial.delete()
+                        HttpURLConnection connection = null
+                        try {
+                            logger.lifecycle("Fetching pinned RANI model asset: ${model.path} (attempt ${attempt}/3)")
+                            connection = (HttpURLConnection) new URL(model.url).openConnection()
+                            connection.instanceFollowRedirects = true
+                            connection.connectTimeout = 30000
+                            connection.readTimeout = 600000
+                            connection.setRequestProperty('User-Agent', 'RANI-AI-model-staging')
+                            connection.setRequestProperty('Accept-Encoding', 'identity')
+                            int responseCode = connection.responseCode
+                            if (responseCode != HttpURLConnection.HTTP_OK) {
+                                throw new IOException("Unexpected HTTP status ${responseCode}")
+                            }
+                            long announcedLength = connection.contentLengthLong
+                            connection.inputStream.withCloseable { input ->
+                                partial.withOutputStream { output ->
+                                    byte[] buffer = new byte[1024 * 1024]
+                                    int count
+                                    while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count)
+                                }
+                            }
+                            if (!partial.isFile() || partial.length() < model.minBytes ||
+                                    (announcedLength > 0L && partial.length() != announcedLength) ||
+                                    hashFile(partial) != model.sha256) {
+                                throw new IOException("Downloaded size or SHA-256 mismatch: ${partial.isFile() ? partial.length() : 0L} bytes")
+                            }
+                            verifiedDownload = true
+                        } catch (Exception downloadError) {
+                            lastDownloadFailure = downloadError.message ?: downloadError.toString()
+                            partial.delete()
+                            if (attempt < 3) {
+                                logger.warn("Model download attempt ${attempt} failed: ${lastDownloadFailure}; retrying")
+                                sleep(3000L * attempt)
+                            }
+                        } finally {
+                            if (connection != null) connection.disconnect()
                         }
-                    } finally {
-                        if (connection != null) connection.disconnect()
                     }
                 }
                 if (!verifiedDownload) {
                     partial.delete()
-                    throw new GradleException("Pinned RANI model verification failed after 3 attempts: ${model.path}; ${lastDownloadFailure}")
+                    throw new GradleException("Pinned RANI model verification failed: ${model.path}; ${lastDownloadFailure}")
                 }
                 if (destination.exists() && !destination.delete()) {
                     partial.delete()

@@ -191,3 +191,12 @@ The official Hugging Face model discussion confirms that the pinned Qwen artifac
 **Source remediation:** `app/build.gradle` now records the official exact Qwen byte size and retries model transfers up to three times. Each attempt requires HTTP 200, checks the announced content length when available, checks the exact expected Qwen size, and still requires the pinned SHA-256. Failed partial files are deleted. The digest check is not weakened or bypassed.
 
 **Verification status:** source change prepared from the upstream artifact metadata; no GitHub Actions run, Gradle execution, model download in the CI runner, APK build, or device test has yet verified the remediation. If all three attempts fail, the build fails closed with the final transport/integrity reason.
+
+
+## 2026-12-28T21:47:02.269+03:30 — Qwen model transfer diagnosis and range-download remediation
+
+**Observed run:** GitHub Actions run #261 for commit `fd97363a79271fef76bd9df5ef809ec0980664fd` failed at `:app:stageRaniModelAssets`. The updated retry logic did execute three times. Each full-file response delivered exactly 343,490,560 bytes, while the immutable upstream artifact metadata specifies 344,686,592 bytes and SHA-256 `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9`. The shortfall was 1,196,032 bytes on each attempt. This isolates the failure to the large-file transfer path; the pinned digest remains consistent with upstream metadata.
+
+**Remediation in `app/build.gradle`:** large assets with an exact expected size are now fetched using 32 MiB HTTP byte ranges. Every response must be HTTP 206 and have an exact matching `Content-Range`, total size, and payload length. Each range gets up to three attempts; only verified ranges are assembled. The complete file is accepted only when its exact byte size and pinned SHA-256 both match. Small assets retain the single-response path with SHA-256 verification. No checksum is bypassed and no unverified model can be packaged.
+
+**Validation status:** code and documentation committed; this range-download implementation has not yet been executed by GitHub Actions. No Gradle compile/lint/test, APK, or device validation has succeeded yet. The next automatic push build must confirm that the Hugging Face/Xet endpoint honors byte-range requests in the CI runner.
