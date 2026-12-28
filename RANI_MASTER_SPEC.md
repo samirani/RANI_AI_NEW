@@ -2142,3 +2142,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Feasibility concept only; user has not approved architecture or implementation. No code, manifest, permission, dependency, configuration, data store, or APK changed.
 - **Next step:** Include this RAG/knowledge-memory design in the comparative feasibility study and report a staged proposal distinguishing transient web retrieval, curated knowledge memory, and personal memory. Obtain explicit approval before any implementation.
 - **Source:** Direct user question and technical clarification, 2026-12-29.
+
+
+## 2026-12-29 01:49:57 +03:30 (Asia/Tehran) — Clarification: RANI should combine its own local knowledge with online retrieval, not depend entirely on the internet
+
+- **User clarification/question:** The user asks whether, under the proposed approach, RANI would no longer need to store specific information or have knowledge inside itself because it could get everything directly from the internet.
+- **Product clarification:** No. Online retrieval must complement, not replace, RANI's local intelligence and essential knowledge. RANI still needs its bundled local language model and on-device capabilities for Persian understanding, reasoning, conversation context, command interpretation, and basic operation when offline. Internet search is useful for time-sensitive, specialized, or locally missing information; it is not a substitute for the model's reasoning ability.
+- **Knowledge layers to keep distinct:** (1) bundled model/general local capability and essential offline knowledge; (2) optional live web retrieval for current facts; (3) a curated, persistent knowledge store for selected useful information with source, timestamp, update/correction and deletion controls; and (4) personal memory, separately governed by user consent. Search results should not automatically become permanent knowledge.
+- **Expected behavior:** When online retrieval is available and useful, RANI may search, assess sources and freshness, then provide relevant evidence to its local model to compose a Persian answer. When offline, it should still answer what it can from its local model/knowledge and clearly state when current information cannot be verified. Do not imply that the compact local model can absorb or learn arbitrary information permanently without a separate, explicitly designed storage/retrieval mechanism.
+- **Architecture status:** This is a product clarification and research direction, not approval to change the existing offline-only runtime baseline. The optional online mode and any persistent knowledge-base design remain unapproved pending the complete audit, feasibility comparison, and the user's explicit approval. No code, manifest, permission, dependency, configuration, architecture, data store, or APK was changed.
+- **Source:** Direct user question and assistant clarification, 2026-12-29.
+
