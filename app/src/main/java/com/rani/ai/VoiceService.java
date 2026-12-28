@@ -452,6 +452,9 @@ public class VoiceService extends Service {
             mainHandler.postDelayed(this::finishCurrentTurn, 150);
             return;
         }
+        // Stop new microphone chunks before finalizing the active Sherpa stream.
+        listeningForCommand = false;
+        stopRecorder();
         mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
         String finalResult = speechManager == null ? "" : speechManager.finishAudio();
         String finalText = extractFinalText(finalResult);
@@ -469,6 +472,7 @@ public class VoiceService extends Service {
             listeningForCommand = true;
             clearChatDraft();
             updateNotification("در انتظار ادامه گفتار یا پایان نوبت");
+            if (!startRecorder()) updateNotification("میکروفون برای ادامه گفتار فعال نشد");
             return;
         }
         String resultJson = combinedSpeakerResult();
