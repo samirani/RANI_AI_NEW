@@ -108,8 +108,12 @@ public final class OfflineBrain {
                 return "اتصال هوشی با خطای 401 رد شد؛ اعتبار یا دسترسی کلید API مشکل دارد. کلید را اینجا نفرست. موتور آفلاین Qwen3 هم هنوز دانلود نشده است.";
             }
             if (OpenRouterClient.isEnabled(context) && error != null && !error.trim().isEmpty()) {
-                return "هوش آنلاین پاسخ نداد (" + error.substring(0, Math.min(120, error.length())) +
-                        "). موتور آفلاین Qwen3 هم هنوز دانلود نشده است؛ از تنظیمات آن را دانلود کن.";
+                String publicStatus = error.contains("403") ? "HTTP 403" :
+                        error.contains("429") ? "HTTP 429" :
+                        error.contains("402") ? "HTTP 402" :
+                        error.contains("5") ? "خطای سرویس" : "خطای اتصال";
+                return "هوش آنلاین پاسخ نداد (" + publicStatus +
+                        "). جزئیات فنی را بدون نمایش کلید API در گزارش عیب‌یابی بررسی کن. موتور آفلاین Qwen3 هم هنوز دانلود نشده است.";
             }
             return "موتور گفت‌وگوی آفلاین Qwen3 هنوز دانلود نشده است. از تنظیمات، «دانلود مغز هوشمند آفلاین» را انتخاب کن. فرمان‌های اصلی گوشی و محاسبات مستقل از این موتور هستند.";
         }
