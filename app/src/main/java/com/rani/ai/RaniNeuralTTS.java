@@ -49,6 +49,7 @@ public final class RaniNeuralTTS {
     private volatile AudioTrack activeTrack;
     private volatile boolean ready = false;
     private volatile boolean available = false;
+    private volatile boolean initializationFinished = false;
     private volatile boolean closed = false;
     private volatile String status = "در حال آماده‌سازی موتور عصبی فارسی رانی...";
 
@@ -111,6 +112,8 @@ public final class RaniNeuralTTS {
             ready = false;
             status = "راه‌اندازی موتور عصبی فارسی ناموفق بود؛ موتور جایگزین آفلاین بررسی می‌شود.";
             Log.e(TAG, "Could not initialize offline Persian TTS", error);
+        } finally {
+            initializationFinished = true;
         }
     }
 
@@ -215,6 +218,7 @@ public final class RaniNeuralTTS {
 
     public boolean isReady() { return ready; }
     public boolean isAvailable() { return available; }
+    public boolean isInitializing() { return !initializationFinished; }
     public String getStatus() { return status; }
     public String getVoiceName() { return "Amir — فارسی مردانه، آفلاین"; }
 
@@ -355,6 +359,7 @@ public final class RaniNeuralTTS {
     }
 
     public void shutdown() {
+        if (closed) return;
         closed = true;
         stop();
         worker.execute(() -> {
