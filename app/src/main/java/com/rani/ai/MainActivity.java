@@ -433,15 +433,6 @@ public class MainActivity extends Activity {
         languageSection.addView(languageToggle, params(-1, dp(42), 0, 5, 0, 6));
         addSettingsCategory(settings, "🌐  زبان برنامه / App language", "انتخاب زبان رابط کاربری", languageSection, false);
 
-        LinearLayout dictionarySection = new LinearLayout(this);
-        dictionarySection.setOrientation(LinearLayout.VERTICAL);
-        dictionarySection.addView(text("دیکشنری English ⇄ فارسی", 15, Color.WHITE, true));
-        dictionarySection.addView(text("دانلود جداگانه • ۱۶۴٬۵۲۴ مدخل • جست‌وجوی آفلاین در هر دو جهت", 12, Color.rgb(190,205,224), false));
-        Button openDictionary = actionButton("باز کردن تنظیمات و دیکشنری", Color.rgb(38, 125, 95), Color.WHITE);
-        openDictionary.setOnClickListener(v -> startActivity(new Intent(this, DictionaryActivity.class)));
-        dictionarySection.addView(openDictionary, params(-1, dp(42), 0, 6, 0, 4));
-        addSettingsCategory(settings, "📚  دیکشنری و ترجمه", "دانلود، توقف، ادامه، حذف و جست‌وجوی فارسی ↔ انگلیسی", dictionarySection, false);
-
         addSettingsCategory(settings, "🧠  تنظیمات آفلاین", "مدل گفتار و مغز محلی؛ بدون نیاز به کلید آنلاین", offlineSection, true);
         addSettingsCategory(settings, "🌐  تنظیمات آنلاین", "کلید هوشی، مدل، آزمایش اتصال و روشن/خاموش کردن مغز آنلاین", onlineSection, false);
         addSettingsCategory(settings, "🎙  امضای صدا", "ثبت، بررسی و پاک‌کردن صدای صاحب رانی", voiceSection, false);

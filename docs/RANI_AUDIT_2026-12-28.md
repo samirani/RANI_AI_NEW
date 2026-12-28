@@ -571,3 +571,17 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### TTS playback-result follow-up — 2026-12-28 19:04:57 +03:30
 - Distinguished successful playback, TTS error and interruption statuses in `RaniTTS`; status is exposed separately from engine readiness/voice metadata. The listening-loop callback still runs after an error/interruption for recovery, but the user-facing status no longer implies successful audio. Commits: `b75972e03a88dc0bea16151a60c947229de91dbc`, `6b40f3cab8b3bdc86db3f88f04e19366ce45ffec`.
 - Targeted source checks: 11/11 passed; eight modified Java/Kotlin/Gradle files remain structurally balanced. No Android/Gradle compile, project tests, build or device test was run.
+
+
+## 10. Corrective review — dictionary-download UI and ASR vocabulary distinction (2026-12-28 19:48:00 +03:30)
+
+- User asked for proactive review and safe corrections without a separate approval for each correction.
+- Baseline: `main` at `cb8e6be93ae705f2bc558f92fff15ce28e0974be`.
+- Found: the settings screen still exposed a separate English↔Persian dictionary download (164,524 entries), with download/pause/delete/progress UI in `DictionaryActivity`. This was a translation dictionary, not the requested Persian speech-recognition lexicon.
+- Fixed in source: removed the settings entry from `app/src/main/java/com/rani/ai/MainActivity.java`; removed `.DictionaryActivity` from `app/src/main/AndroidManifest.xml`. The legacy activity/manager source files are retained but are no longer reachable through the application UI or manifest. They must not be mistaken for bundled ASR language resources.
+- Repository tree scan: only `DictionaryActivity.java` and `DictionaryManager.kt` matched the dictionary/download filename scan; model assets are supplied through the build-time staging task. No other user-facing download entry was identified in the inspected MainActivity/source tree.
+- Open requirement: a dedicated standard-and-colloquial Persian ASR lexicon/context resource is still not selected or integrated. The existing translation database does not satisfy this requirement. Preserve raw transcripts; do not apply the command-only fuzzy normalizer to ordinary conversation.
+- Additional gaps remain: wake-word and microphone path have not been tested on POCO F3; Nava ASR quality and Qwen RAM/latency/heat remain unmeasured; offline Persian TTS depends on the installed Android TTS provider and voice and is not proven available on every device.
+- Files changed: `MainActivity.java`, `AndroidManifest.xml`, this audit log, and `RANI_MASTER_SPEC.md`.
+- Checks: exact source block and manifest registration located and removed; tree path scan; source-level review only. No Gradle compile, lint, unit/instrumentation test, Actions dispatch, APK build, install, or device test. The no-build hold is unchanged.
+- Next: continue the audio/wake-word and phone-action source audit, resolve remaining design/licensing/resource gaps, and keep both documents synchronized after each change.

@@ -1308,3 +1308,17 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### TTS callback follow-up (2026-12-28 19:04:57 +03:30)
 - Distinguished successful playback, playback error and interruption in `RaniTTS`; the last playback status is exposed separately from engine initialization/voice selection status. Commits: `b75972e03a88dc0bea16151a60c947229de91dbc`, `6b40f3cab8b3bdc86db3f88f04e19366ce45ffec`.
 - Follow-up static checks: 11/11 targeted invariants passed; eight modified source/config files remain structurally balanced. No Android/Gradle compile or runtime test was run.
+
+
+## 14.36 — Remove the separate dictionary-download entry point and reconcile offline vocabulary scope (2026-12-28 19:48:00 +03:30)
+
+- User instruction for this work session: inspect the master document, proactively correct confirmed issues without requesting a separate approval for each safe correction, add missing requirements/findings, and report the result.
+- Repository baseline inspected: `samirani/RANI_AI_NEW`, branch `main`, parent commit `cb8e6be93ae705f2bc558f92fff15ce28e0974be`.
+- Confirmed mismatch: `MainActivity.java` exposed a settings section advertising a separately downloaded 164,524-entry English↔Persian translation dictionary; it opened `DictionaryActivity`, which exposed download, pause, delete, progress, and search controls. This was not the user's requested Persian ASR lexicon and conflicted with the no-in-app-download product direction.
+- Corrective source change: removed the dictionary-download/settings entry point from `MainActivity.java` and removed the non-exported `DictionaryActivity` registration from `AndroidManifest.xml`. The old `DictionaryActivity.java` and `DictionaryManager.kt` files are retained but unreachable from the app UI/manifest for now; they are not treated as bundled ASR vocabulary or as an approved dependency. No data or model files were added.
+- Repository tree scan found no other paths named for downloads/models/dictionary beyond the model installer and the two dormant dictionary source files. MainActivity source search found no other exposed model-download UI in the inspected source.
+- Important distinction added: an English↔Persian translation database is not a Persian ASR language model/lexicon. Do not count it as satisfying the requested strong standard/colloquial Persian recognition vocabulary. The ASR lexicon remains an open requirement pending compatible tokenizer/context strategy, licensing, curated data, hashes, and evaluation.
+- Remaining confirmed gaps: no POCO F3 verification of wake-word/microphone readiness, ASR accuracy, Qwen memory/latency/thermal behavior, or offline Persian TTS availability; current TTS still depends on the device's installed system engine/voice. No build, lint, test, Actions run, APK, installation, or device test was performed. The hard no-build hold remains active.
+- Files changed in this commit: `MainActivity.java`, `AndroidManifest.xml`, `RANI_MASTER_SPEC.md`, and `docs/RANI_AUDIT_2026-12-28.md`.
+- Validation performed: exact text-block removal checks before creating the commit; repository-tree path scan; source-level review only. Compilation/runtime correctness remains unverified.
+- Next work: continue source audit of the actual wake-word/audio pipeline and UI state; inspect all phone-action permission/result paths; settle a legally distributable Persian ASR lexicon without fuzzy rewriting of ordinary chat text; document the TTS system-provider dependency and the offline model/resource budget. Preserve the no-build hold.
