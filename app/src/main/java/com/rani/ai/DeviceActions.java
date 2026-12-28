@@ -115,7 +115,7 @@ public final class DeviceActions {
      * The returned name is intentionally conservative; unknown phrasing is not guessed.
      */
     private static String extractContactName(String command) {
-        String s = normalize(command).replaceAll("\\s+", " ").trim();
+        String s = IntentNormalizer.normalize(command).replaceAll("\\s+", " ").trim();
         String[] prefixes = {
                 "به ", "با ", "برای ", "مخاطب ", "شماره تماس ", "شماره "
         };
