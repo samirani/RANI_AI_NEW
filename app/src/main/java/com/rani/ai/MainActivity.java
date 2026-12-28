@@ -347,7 +347,7 @@ public class MainActivity extends Activity {
         });
         phoneSection.addView(accessibilityButton, params(-1, dp(42), 0, 3, 0, 7));
         phoneSection.addView(text("مدیریت دسترسی‌های گوشی", 17, Color.WHITE, true), params(-1, -2, 0, 12, 0, 4));
-        TextView accessNote = text("هر دسترسی فقط با انتخاب تو درخواست می‌شود. بعضی کنترل‌ها مثل GPS و وای‌فای به محدودیت اندروید وابسته‌اند. برای لغو هر مجوز از تنظیمات برنامه استفاده کن.", 12, Color.rgb(190,205,224), false);
+        TextView accessNote = text("هر دسترسی فقط هنگام نیاز و با تأیید تو درخواست می‌شود. برای لغو هر مجوز از تنظیمات برنامه استفاده کن.", 12, Color.rgb(190,205,224), false);
         accessNote.setPadding(0, dp(4), 0, dp(8));
         phoneSection.addView(accessNote);
         Button diagnosticsButton = actionButton("گزارش عیب‌یابی رانی", Color.rgb(38, 125, 95), Color.WHITE);
@@ -358,16 +358,6 @@ public class MainActivity extends Activity {
         phoneSection.addView(diagnosticsButton, params(-1, dp(42), 0, 3, 0, 6));
         addPermissionButton(phoneSection, "مخاطبین • خواندن", new String[]{Manifest.permission.READ_CONTACTS});
         addPermissionButton(phoneSection, "تماس • شماره‌گیری مستقیم", new String[]{Manifest.permission.CALL_PHONE});
-        addPermissionButton(phoneSection, "پیامک • خواندن و ارسال", new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS});
-        addPermissionButton(phoneSection, "مکان • تقریبی و دقیق", new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
-        addPermissionButton(phoneSection, "دوربین", new String[]{Manifest.permission.CAMERA});
-        if (Build.VERSION.SDK_INT >= 33) {
-            addPermissionButton(phoneSection, "عکس، ویدئو و صوت", new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO});
-        } else {
-            addPermissionButton(phoneSection, "رسانه و حافظه", new String[]{Manifest.permission.READ_EXTERNAL_STORAGE});
-        }
-        addPermissionButton(phoneSection, "تقویم • خواندن و ویرایش", new String[]{Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR});
-        if (Build.VERSION.SDK_INT >= 31) addPermissionButton(phoneSection, "بلوتوث و دستگاه‌های نزدیک", new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN});
         Button appSettingsButton = actionButton("مدیریت همه مجوزها و لغو دسترسی‌ها", Color.rgb(145, 65, 65), Color.WHITE);
         appSettingsButton.setOnClickListener(v -> {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
@@ -759,6 +749,8 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return;
         String title = Manifest.permission.READ_CONTACTS.equals(permission)
                 ? "اجازه دسترسی به مخاطبین"
+                : Manifest.permission.CAMERA.equals(permission)
+                ? "اجازه دسترسی به دوربین"
                 : "اجازه تماس تلفنی";
         boolean previouslyRequested = prefs.getBoolean("requested_permission_" + permission, false);
         if (previouslyRequested && !shouldShowRequestPermissionRationale(permission)) {
