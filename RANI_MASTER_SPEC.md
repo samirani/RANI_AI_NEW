@@ -2043,3 +2043,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Clarification recorded; source tracing and root-cause verification remain pending. This is a read-only audit item, not an implementation approval.
 - **Standing restriction:** No code, settings, architecture, UI, dependency, project-document content beyond this audit record, or APK changes without the user's explicit approval after the full audit report. (The two required audit documents are updated solely to record this finding.)
 - **Source:** Direct user clarification in conversation, 2026-12-29.
+
+
+## 2026-12-29 01:38:47 +03:30 (Asia/Tehran) — Clarification: misleading low-memory fallback is displayed as text only
+
+- **User clarification:** The misleading message about insufficient phone memory / closing heavy apps is typed/displayed in the chat; RANI does not speak it aloud.
+- **Audit implication:** Prioritize tracing the text-response/fallback path (chat message construction, error-to-user-message mapping, local model response/fallback generation, and UI transcript insertion). Do not assume this is a TTS issue. Still inspect the originating failure and preserve diagnostic distinctions between ASR/no-recognition, unsupported intent, action failure, model initialization/inference, RAM pressure, and storage I/O.
+- **Evidence scope:** Direct user clarification; the message is displayed as text only. Exact source string, caller, and underlying failure remain unverified.
+- **Status:** Clarification recorded; read-only source tracing remains pending.
+- **Restriction:** No code, settings, architecture, UI, dependency, or APK changes without the user's explicit approval after the complete audit report.
+- **Source:** Direct user clarification in conversation, 2026-12-29.
