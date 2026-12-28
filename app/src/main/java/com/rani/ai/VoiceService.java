@@ -480,7 +480,12 @@ public class VoiceService extends Service {
         float[] speakerVector = SpeakerVerifier.extractVector(resultJson);
         if (speakerEnrollmentMode) {
             int count = SpeakerVerifier.addEnrollmentSample(this, speakerVector);
-            if (count < 0) {
+            if (count == -2) {
+                String storageError = SpeakerVerifier.getLastError();
+                String message = storageError == null ? "ذخیره امن امضای صوتی ناموفق بود." : storageError;
+                broadcastEnrollment(message, SpeakerVerifier.enrollmentCount(this), false);
+                respondAndResume(message + " ثبت را دوباره شروع کن یا بعداً امتحان کن.");
+            } else if (count < 0) {
                 broadcastEnrollment("نمونه صدا کیفیت کافی نداشت؛ لطفاً همین جمله را دوباره بخوان.", SpeakerVerifier.enrollmentCount(this), false);
                 respondAndResume("صدای کافی ثبت نشد. یک بار دیگه همین جمله رو واضح و با صدای طبیعی بخون: " + enrollmentSentence(SpeakerVerifier.enrollmentCount(this)));
             } else if (count >= 3) {
