@@ -68,7 +68,7 @@ public class VoiceService extends Service {
     private volatile boolean pendingSpeakerEnrollment = false;
     private volatile boolean modelsLoaded = false;
     private volatile int audioRecoveryAttempts = 0;
-    private volatile long lastAudioDataAt = 0L;
+    private volatile long lastAudioRecoveryAt = 0L;
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
@@ -235,8 +235,8 @@ public class VoiceService extends Service {
     private void processAudioChunk(byte[] data, int length) {
         if (!serviceRunning || speechManager == null || data == null || length <= 0) return;
         long audioNow = System.currentTimeMillis();
-        if (lastAudioDataAt == 0L || audioNow - lastAudioDataAt > 10000L) audioRecoveryAttempts = 0;
-        lastAudioDataAt = audioNow;
+        if (audioRecoveryAttempts > 0 && lastAudioRecoveryAt > 0L
+                && audioNow - lastAudioRecoveryAt > 60000L) audioRecoveryAttempts = 0;
         if (wakeWordDetected && listeningForCommand && !commandHandled) {
             if (hasSpeechEnergy(data, length)) {
                 speechDetectedDuringCommand = true;
@@ -290,6 +290,7 @@ public class VoiceService extends Service {
                 return;
             }
             audioRecoveryAttempts++;
+            lastAudioRecoveryAt = System.currentTimeMillis();
             updateNotification("اتصال میکروفون قطع شد؛ رانی در حال تلاش برای بازیابی است...");
             mainHandler.postDelayed(() -> {
                 if (!serviceRunning) return;
