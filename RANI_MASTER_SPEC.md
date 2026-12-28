@@ -1451,3 +1451,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Diagnostics previously showed POST_NOTIFICATIONS but not the separate special notification-listener access required to read recent notifications. Added an explicit listener-access status line and a secure-settings check.
 - Added the English translation for the optional status-notification permission control.
 - No device permission test or build performed.
+
+
+### 14.53 — Block transitive runtime network permissions in manifest merge
+
+- Added Android manifest merger removal directives for INTERNET and ACCESS_NETWORK_STATE so transitive AAR manifests cannot silently reintroduce app runtime networking. This is a defensive build-time manifest rule; merged-manifest verification still requires a future authorized build.

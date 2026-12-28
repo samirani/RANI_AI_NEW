@@ -699,3 +699,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.16. Notification access diagnostics
 
 - Diagnostics now distinguishes notification-drawer permission from the separate notification-listener special access. Added English translation for the optional status-notification request.
+
+
+### 12.17. Runtime network permission removal hardened
+
+- Added manifest merger `tools:node="remove"` directives for INTERNET and ACCESS_NETWORK_STATE to block transitive library permission declarations. Merged manifest is not yet build-verified.
