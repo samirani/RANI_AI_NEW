@@ -11,13 +11,34 @@ public class WakeWordManager {
             JSONObject object = new JSONObject(json);
             String text = object.optString("text", "");
             if (text.isEmpty()) text = object.optString("partial", "");
-            text = IntentNormalizer.normalize(text);
+            text = PersianLanguage.normalize(text);
             if (matchesWakePhrase(text)) {
                 activated = true;
                 return true;
             }
         } catch (Exception ignored) { }
         return false;
+    }
+
+    /**
+     * Returns the original, un-normalized transcript after the detected wake phrase.
+     * Token-level normalization is used only to locate the phrase; the user's
+     * following words are preserved exactly as recognized.
+     */
+    public String extractAfterWakePhrase(String transcript) {
+        if (transcript == null || transcript.trim().isEmpty()) return "";
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\S+").matcher(transcript);
+        String previousToken = "";
+        while (matcher.find()) {
+            String token = PersianLanguage.normalize(matcher.group());
+            if (("سلام".equals(previousToken) || "سلا".equals(previousToken))
+                    && distance(token, "رانی") <= 1) {
+                return transcript.substring(matcher.end())
+                        .replaceFirst("^[\\s\\u200c،؛:!?.,-]+", "").trim();
+            }
+            previousToken = token;
+        }
+        return "";
     }
 
     private boolean matchesWakePhrase(String text) {
