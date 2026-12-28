@@ -24,6 +24,10 @@ public final class DeviceActions {
     public static String execute(Context context, String raw) {
         String s = IntentNormalizer.normalize(raw);
         try {
+            if (pendingCall != null && has(s, "شماره گیر دستی", "شماره‌گیر دستی",
+                    "شماره گیر رو باز کن", "شماره‌گیر رو باز کن")) {
+                return openPendingCallInDialer(context);
+            }
             String pendingCallResponse = handlePendingCall(context, s);
             if (pendingCallResponse != null) return pendingCallResponse;
             if (isCallRequest(s)) return prepareCall(context, s);
