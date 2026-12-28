@@ -274,6 +274,7 @@ public final class CommandExecutor {
             List<ResolveInfo> apps = context.getPackageManager().queryIntentActivities(query, 0);
             ResolveInfo best = null;
             int bestScore = 0;
+            boolean ambiguousBest = false;
             for (ResolveInfo info : apps) {
                 if (info.activityInfo == null) continue;
                 String label = normalize(String.valueOf(info.loadLabel(context.getPackageManager())));
@@ -282,7 +283,15 @@ public final class CommandExecutor {
                 if (label.equals(wanted)) score = 1000 + label.length();
                 else if (label.contains(wanted)) score = 500 + wanted.length();
                 else if (wanted.contains(label) && label.length() > 2) score = 300 + label.length();
-                if (score > bestScore) { bestScore = score; best = info; }
+                if (score > bestScore) { bestScore = score; best = info; ambiguousBest = false; }
+                else if (score > 0 && score == bestScore && best != null
+                        && (!best.activityInfo.packageName.equals(info.activityInfo.packageName)
+                        || !best.activityInfo.name.equals(info.activityInfo.name))) {
+                    ambiguousBest = true;
+                }
+            }
+            if (best != null && bestScore >= 300 && ambiguousBest) {
+                return "چند برنامه با نام مشابه پیدا کردم؛ نام دقیق‌تر برنامه را بگو تا اشتباهی برنامه دیگری باز نشود.";
             }
             if (best != null && bestScore >= 300) {
                 Intent launch = new Intent(Intent.ACTION_MAIN);
