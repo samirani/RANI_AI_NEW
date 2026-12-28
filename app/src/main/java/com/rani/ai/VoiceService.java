@@ -159,9 +159,6 @@ public class VoiceService extends Service {
                     stopSelf();
                 }
             }, "RaniOfflineStartup").start();
-        } else if (enrollmentAction) {
-            mainHandler.post(this::startSpeakerEnrollment);
-        }
         return START_STICKY;
     }
 
