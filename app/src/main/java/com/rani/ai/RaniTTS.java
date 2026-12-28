@@ -152,6 +152,19 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
 
     public synchronized String getSelectedVoiceName() { return selectedVoiceName; }
 
+    public synchronized void reloadVoiceSettings() {
+        if (!ready || tts == null) return;
+        Voice selected = chooseInitialPersianVoice();
+        boolean applied = selected != null && tts.setVoice(selected) != TextToSpeech.ERROR;
+        if (applied) selectedVoiceName = selected.getName();
+        boolean male = applied && isMaleVoice(selected);
+        tts.setPitch(male ? 0.96f : 0.90f);
+        voiceStatus = male
+                ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
+                : "صدای فارسی آماده است؛ صدای مردانه آفلاین مشخصی پیدا نشد و زیر و بمی پایین‌تر انتخاب شد.";
+    }
+
+
     public synchronized boolean setVoiceByName(String name) {
         if (!ready || tts == null || name == null) return false;
         for (Voice voice : getPersianVoices()) {
