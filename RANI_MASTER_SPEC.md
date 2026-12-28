@@ -1538,3 +1538,12 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - No build was triggered by this documentation/workflow-only commit because the push path filter intentionally excludes `.github/workflows/**` and documentation paths. The first future relevant app/build change will start a build automatically. The available GitHub connector still cannot dispatch a workflow directly.
 - Files changed: `.github/workflows/build.yml`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
 - Status: automatic trigger configured in source; actual automatic execution awaits a future relevant code/build commit. No APK is currently available.
+
+
+## 2026-12-28T21:44:22.410+03:30 — Qwen model download reliability remediation
+
+The official Hugging Face model discussion confirms that the pinned Qwen artifact at the configured repository revision is exactly 344,686,592 bytes with SHA-256 `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9`. This matches the existing source pin, so the prior failure does not justify changing the revision or digest. The likely failure mode is an interrupted/invalid transfer or transient upstream response; the prior workflow log reports only the final integrity failure and does not prove which transport failure occurred.
+
+**Source remediation:** `app/build.gradle` now records the official exact Qwen byte size and retries model transfers up to three times. Each attempt requires HTTP 200, checks the announced content length when available, checks the exact expected Qwen size, and still requires the pinned SHA-256. Failed partial files are deleted. The digest check is not weakened or bypassed.
+
+**Verification status:** source change prepared from the upstream artifact metadata; no GitHub Actions run, Gradle execution, model download in the CI runner, APK build, or device test has yet verified the remediation. If all three attempts fail, the build fails closed with the final transport/integrity reason.

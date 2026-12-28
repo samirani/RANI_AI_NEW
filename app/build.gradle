@@ -102,7 +102,8 @@ def raniModelFiles = [
         path: 'rani_models/qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
         url: 'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/2670e142a0d16a1b685be6604e5b4f2b31a826d7/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
         sha256: '96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9',
-        minBytes: 344686592L
+        minBytes: 344686592L,
+        expectedBytes: 344686592L
     ]
 ]
 
@@ -129,27 +130,57 @@ tasks.register('stageRaniModelAssets') {
                 logger.lifecycle("Verified cached RANI model asset: ${model.path}")
             } else {
                 File partial = new File(destination.parentFile, destination.name + '.part')
-                partial.delete()
-                logger.lifecycle("Fetching pinned RANI model asset: ${model.path}")
-                def connection = new URL(model.url).openConnection()
-                connection.connectTimeout = 30000
-                connection.readTimeout = 600000
-                connection.setRequestProperty('User-Agent', 'RANI-AI-model-staging')
-                try {
-                    connection.inputStream.withCloseable { input ->
-                        partial.withOutputStream { output ->
-                            byte[] buffer = new byte[1024 * 1024]
-                            int count
-                            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count)
-                        }
-                    }
-                } finally {
-                    if (connection instanceof HttpURLConnection) connection.disconnect()
-                }
-                if (!partial.isFile() || partial.length() < model.minBytes ||
-                        hashFile(partial) != model.sha256) {
+                boolean verifiedDownload = false
+                String lastDownloadFailure = 'unknown download failure'
+                // Hugging Face/Xet downloads can occasionally terminate early. Retry the
+                // transfer, but never accept an asset unless its pinned SHA-256 matches.
+                for (int attempt = 1; attempt <= 3 && !verifiedDownload; attempt++) {
                     partial.delete()
-                    throw new GradleException("Pinned RANI model verification failed: ${model.path}")
+                    HttpURLConnection connection = null
+                    try {
+                        logger.lifecycle("Fetching pinned RANI model asset: ${model.path} (attempt ${attempt}/3)")
+                        connection = (HttpURLConnection) new URL(model.url).openConnection()
+                        connection.instanceFollowRedirects = true
+                        connection.connectTimeout = 30000
+                        connection.readTimeout = 600000
+                        connection.setRequestProperty('User-Agent', 'RANI-AI-model-staging')
+                        connection.setRequestProperty('Accept-Encoding', 'identity')
+                        int responseCode = connection.responseCode
+                        if (responseCode != HttpURLConnection.HTTP_OK) {
+                            throw new IOException("Unexpected HTTP status ${responseCode}")
+                        }
+                        long announcedLength = connection.contentLengthLong
+                        connection.inputStream.withCloseable { input ->
+                            partial.withOutputStream { output ->
+                                byte[] buffer = new byte[1024 * 1024]
+                                int count
+                                while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count)
+                            }
+                        }
+                        long expectedLength = model.expectedBytes ?: -1L
+                        if (!partial.isFile() || partial.length() < model.minBytes ||
+                                (announcedLength > 0L && partial.length() != announcedLength) ||
+                                (expectedLength > 0L && partial.length() != expectedLength)) {
+                            throw new IOException("Downloaded size mismatch: ${partial.isFile() ? partial.length() : 0L} bytes")
+                        }
+                        if (hashFile(partial) != model.sha256) {
+                            throw new IOException('Downloaded SHA-256 does not match the pinned digest')
+                        }
+                        verifiedDownload = true
+                    } catch (Exception downloadError) {
+                        lastDownloadFailure = downloadError.message ?: downloadError.toString()
+                        partial.delete()
+                        if (attempt < 3) {
+                            logger.warn("Model download attempt ${attempt} failed: ${lastDownloadFailure}; retrying")
+                            sleep(3000L * attempt)
+                        }
+                    } finally {
+                        if (connection != null) connection.disconnect()
+                    }
+                }
+                if (!verifiedDownload) {
+                    partial.delete()
+                    throw new GradleException("Pinned RANI model verification failed after 3 attempts: ${model.path}; ${lastDownloadFailure}")
                 }
                 if (destination.exists() && !destination.delete()) {
                     partial.delete()
