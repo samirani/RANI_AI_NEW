@@ -437,6 +437,11 @@ public class MainActivity extends Activity {
                     .setMessage(speaker.getVoiceStatus())
                     .setItems(options, (dialog, which) -> {
                         if (speaker.setVoiceByName(options[which])) {
+                            if (VoiceService.isRunning()) {
+                                Intent reloadTts = new Intent(this, VoiceService.class)
+                                        .setAction(VoiceService.ACTION_RELOAD_TTS_SETTINGS);
+                                startService(reloadTts);
+                            }
                             addMessage("صدای فارسی رانی انتخاب شد: " + options[which], false);
                         } else {
                             addMessage("انتخاب این صدا ناموفق بود؛ موتور TTS را بررسی کن.", false);
