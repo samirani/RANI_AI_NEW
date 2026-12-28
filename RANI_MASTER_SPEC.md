@@ -750,3 +750,33 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - User-approved requirement recorded; requested/designed only.
 - No source implementation, build, APK packaging, or POCO F3 verification is claimed by this documentation update.
 - The standing no-build hold in section 14.8 remains active. Do not run build/package tasks, create or publish an APK, install it, or perform device tests without the user's separate authorization.
+
+
+### 14.18 Microphone capture and owner voice enrollment/recognition remediation (2026-12-28)
+
+**User request**
+- Make microphone capture and three-sample owner voice enrollment reliable, then make the stored voice profile usable for speaker comparison.
+
+**Source audit findings**
+- Voice enrollment is currently blocked unless the optional CAM++ speaker model is present in the app's external model directory; the enrollment screen exposes a separate download button and tells the user to download it. This conflicts with section 14.17's bundled-assets/no-download-UI requirement.
+- The speaker toggle and command path also gate speaker recognition on that separately downloaded model. Failure to load speaker recognition must remain isolated from ordinary Persian ASR.
+- AudioRecorder previously treated AudioRecord initialization/start as sufficient without checking that the recording state actually transitioned to RECORDSTATE_RECORDING; read/thread failures could terminate capture without an actionable status reaching the service.
+- The enrollment screen collects three embeddings and encrypts the averaged profile using Android Keystore AES-GCM. Raw enrollment audio is not intentionally persisted. However, the current averaging strategy and cosine threshold (0.50) have not been validated on representative Persian speech from the owner and other speakers; do not describe the recognition accuracy as verified.
+- The speaker pipeline computes an embedding at ASR endpoint. Minimum usable segment duration, sample quality, within-owner consistency, false acceptance/rejection rates, and behavior on short/noisy segments still require validation and likely source improvements.
+
+**Source changes made (not runtime verified)**
+- Commit `cc5eead106c99c0752e1d7b5d81648cb67edfe60`: AudioRecorder now checks actual recording state after start, exposes an error listener and explicit permission/initialization/start error codes, and reports negative AudioRecord read failures rather than silently ending capture.
+- Commit `651c573faf611894a50c83b1971e36276287fd38`: VoiceService forwards recorder failures to its status notification and enrollment screen, and reports success only if AudioRecord is actually recording.
+
+**Remaining implementation work**
+1. Package a compatible, licensed CAM++/speaker embedding model with the APK if the feature is retained; pin its version, file size, and SHA-256. Remove all speaker-model download UI and download prompts only once the bundled asset is in place and loading is verified.
+2. Separate ASR readiness from speaker-model readiness in service/UI state. A missing optional speaker model must not disable wake-word detection or ordinary speech recognition; speaker enrollment/verification should show a precise local asset error.
+3. Add minimum duration/voice activity checks for each enrollment sample, reject silent/too-short/corrupt embeddings, and request a retry for the same phrase. Ensure a failed sample never increments the completed sample count.
+4. Improve enrollment robustness by checking vector dimension, finite values, nonzero norm, and consistency among the three samples before replacing any existing profile. Keep the prior profile until a new profile is fully validated and securely saved.
+5. Validate and calibrate the cosine threshold using multiple owner samples across normal speaking variation and non-owner samples; measure false acceptance and false rejection. Do not retain 0.50 as a validated threshold absent evidence.
+6. Confirm start/stop/cancel/re-enroll lifecycle, microphone permission denial/revocation, MIUI microphone privacy toggle, interruptions, background service behavior, and recovery after AudioRecord errors.
+7. On the POCO F3, verify three-sample enrollment, encrypted profile persistence across process restart, profile deletion, owner acceptance, non-owner rejection, and continued ASR operation when speaker recognition is disabled or its optional model fails.
+
+**Verification restrictions**
+- The source commits above are not proof of working behavior. No Gradle build, compile, tests, APK packaging, installation, or device testing has been run.
+- The no-build hold in section 14.8 remains active. Continue source/document review only until the user separately authorizes builds and device tests.
