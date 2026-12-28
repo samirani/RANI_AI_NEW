@@ -13,7 +13,7 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 - Foreground notifications show service/model status only; they are not the conversation UI.
 - Service on/off and spoken-response on/off are independent controls.
 - Android permissions are requested when the relevant feature is used. Accessibility and other special permissions require the user's own approval in Android settings.
-- A dedicated «تشخیص صدا و امضای صوتی» screen provides explicit consent, three enrollment phrases, an independent speaker-recognition toggle, and confirmed profile deletion.
+- A dedicated «تشخیص صدا و امضای صوتی» screen provides explicit consent, three enrollment phrases, an independent speaker-recognition toggle, and confirmed profile deletion. The saved speaker embedding is encrypted with Android Keystore AES-GCM; incomplete enrollment vectors stay in memory only.
 - A diagnostics screen reports model, network, provider and permission state without exposing API keys.
 
 ## Current speech and language architecture
