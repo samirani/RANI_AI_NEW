@@ -14,7 +14,6 @@ import java.security.MessageDigest
 object BundledModelInstaller {
     private const val ASR_ASSET_ROOT = "rani_models/nava_nano_q8"
     private const val QWEN_ASSET_ROOT = "rani_models/qwen3"
-    private const val SPEAKER_ASSET_ROOT = "rani_models/speaker"
     private const val STORAGE_ROOT = "rani_models"
     private const val STORAGE_SAFETY_MARGIN = 128L * 1024L * 1024L
     @Volatile private var lastErrorMessage: String = ""
@@ -23,10 +22,6 @@ object BundledModelInstaller {
     private const val QWEN_SHA256 =
         "96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9"
     private const val QWEN_MIN_BYTES = 344_686_592L
-    private const val SPEAKER_FILE = "campplus.onnx"
-    private const val SPEAKER_SHA256 =
-        "aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2"
-    private const val SPEAKER_MIN_BYTES = 28_281_164L
 
     private data class ModelAsset(
         val assetName: String,
@@ -88,30 +83,6 @@ object BundledModelInstaller {
                 file.isFile && file.length() >= asset.minBytes
             }
     }
-
-    @Synchronized
-    @JvmStatic
-    fun ensureSpeakerInstalled(context: Context): Boolean {
-        val asset = ModelAsset(
-            "$SPEAKER_ASSET_ROOT/$SPEAKER_FILE",
-            "speaker/$SPEAKER_FILE",
-            SPEAKER_SHA256,
-            SPEAKER_MIN_BYTES
-        )
-        return installGroup(context, "speaker", listOf(asset))
-    }
-
-    @JvmStatic
-    fun isSpeakerReady(context: Context): Boolean {
-        val file = getSpeakerModelFile(context)
-        val marker = File(File(context.filesDir, STORAGE_ROOT), ".speaker.verified")
-        return file.isFile && file.length() >= SPEAKER_MIN_BYTES &&
-            marker.isFile && marker.readText().trim() == SPEAKER_SHA256
-    }
-
-    @JvmStatic
-    fun getSpeakerModelFile(context: Context): File =
-        File(File(context.filesDir, STORAGE_ROOT), "speaker/$SPEAKER_FILE")
 
     @JvmStatic
     fun isQwenReady(context: Context): Boolean {
