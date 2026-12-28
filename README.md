@@ -13,6 +13,7 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 - Foreground notifications show service/model status only; they are not the conversation UI.
 - Service on/off and spoken-response on/off are independent controls. Persian TTS prefers an installed offline male voice when the engine identifies one, offers a voice picker, and has a configurable output-volume slider; Android system volume remains the final loudness limit.
 - Android permissions are requested when the relevant feature is used. Accessibility and other special permissions require the user's own approval in Android settings.
+- Voice calls resolve a spoken phone number or contact, ask for a second spoken confirmation, and request READ_CONTACTS/CALL_PHONE only when needed. If direct-call permission is declined, RANI offers the system dialer; it never places a call on the first utterance.
 - The optional CAM++ speaker-identity/enrollment feature has been removed from the current product baseline because the selected checkpoint has no validated Persian/Shirazi accuracy and is not required for core ASR or commands.
 - A diagnostics screen reports model, network, provider and permission state without exposing API keys.
 
