@@ -1341,3 +1341,34 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - این مرحله پژوهش و مستندسازی است؛ هیچ کد، Manifest، permission، APK یا build تغییر نکرده است.
 - هیچ build، compile، lint، test، install یا device test انجام نشده است.
 - این یافته‌ها فقط برای Android 13 و targetSdk 35 با نیاز به بازبینی در زمان پیاده‌سازی تفسیر می‌شوند؛ تغییرات نسخه‌های جدید Android باید جداگانه بررسی شوند.
+
+
+### 14.33 پژوهش فنی دستیار گوشی — مرحله دوم: تماس، آلارم، صدا و اعلان‌ها (2026-12-28)
+
+**یافته‌های رسمی مرحله دوم**
+1. **تماس تلفنی:** مستندات Android بین ACTION_DIAL (بازکردن شماره در شماره‌گیر و نیاز به لمس دکمه تماس توسط کاربر) و ACTION_CALL (شروع تماس مستقیم با مجوز CALL_PHONE) تفاوت می‌گذارد. برای تماس مخاطب، resolve مخاطب و شماره باید جدا از اقدام تماس باشد؛ ابهام در مخاطب/شماره باید پیش از تماس رفع شود. منبع: https://developer.android.com/guide/components/intents-common
+2. **آلارم دقیق:** برای آلارم‌هایی که واقعاً باید در زمان دقیق اجرا شوند، exact alarm قابل استفاده است؛ اما Android 12+ برای targetSdk 31+ دسترسی Alarms & reminders / SCHEDULE_EXACT_ALARM را لازم می‌داند مگر در موارد معاف. این دسترسی ممکن است توسط کاربر/سیستم لغو شود. از exact alarm برای تایمرهای ساده یا کارهای غیرحساس به زمان دقیق بی‌جهت استفاده نشود. منابع: https://developer.android.com/develop/background-work/services/alarms و https://developer.android.com/reference/android/app/AlarmManager
+3. **درصد صدا و streamها:** AudioManager قابلیت خواندن حداکثر و سطح فعلی stream و تنظیم index را دارد؛ برای درصد، مقدار هدف باید به index معتبر همان stream تبدیل شود و نتیجه دوباره خوانده شود. باید STREAM_MUSIC، STREAM_RING، STREAM_ALARM، STREAM_VOICE_CALL و STREAM_SYSTEM از هم جدا باشند. برخی تغییرات ringer/DND بدون Notification Policy Access ممکن است SecurityException بدهند؛ سیاست ثابت صدا نیز می‌تواند تغییر را بی‌اثر کند. منابع: https://developer.android.com/reference/android/media/AudioManager
+4. **DND و حالت زنگ:** تغییراتی که وضعیت Do Not Disturb را تغییر می‌دهند نیازمند Notification Policy Access هستند. رانی باید قبل از اقدام وضعیت دسترسی را بررسی کند و در صورت نبود دسترسی، صفحه رسمی تنظیمات را باز کند؛ صرف داشتن مجوز عمومی صدا کافی نیست. منبع: https://developer.android.com/reference/android/media/AudioManager
+5. **پخش موسیقی:** برای جلوگیری از تداخل برنامه‌های صوتی باید Audio Focus مدیریت شود؛ Android 12+ رفتار focus و ducking را در سطح سیستم اعمال می‌کند. کنترل پخش برنامه‌های دیگر باید از MediaSession/MediaController یا intentهای پشتیبانی‌شده استفاده کند و به وجود session فعال وابسته است. منبع: https://developer.android.com/media/optimize/audio-focus
+
+**مواردی که هنوز نیازمند پژوهش جداگانه‌اند**
+- POST_NOTIFICATIONS و NotificationListenerService: تفاوت مجوز اعلان برنامه با دسترسی ویژهٔ خواندن اعلان‌های سایر برنامه‌ها، سیاست نگهداری و حذف داده.
+- SMS: نقش default SMS app، SEND_SMS، ACTION_SENDTO و تأیید قبل از ارسال.
+- چراغ‌قوه: CameraManager.setTorchMode، دسترسی دوربین/سخت‌افزار و رفتار در زمان استفاده هم‌زمان دوربین.
+- روشنایی صفحه و تنظیمات سیستمی: WRITE_SETTINGS و Settings.System، همراه با پنل‌های رسمی.
+- انتخاب فایل و رسانه: Storage Access Framework، MediaStore و مجوزهای نسخه‌محور.
+- اعلان‌ها، تقویم، موقعیت مکانی، بلوتوث صوتی، هدست و کنترل پخش‌کننده‌های ثالث.
+- سیاست‌های جاری Google Play برای Accessibility، QUERY_ALL_PACKAGES، All files access، SMS/Call Log و نقش‌های حساس.
+
+**قواعد محصول ناشی از این پژوهش**
+- آلارم دقیق فقط برای قابلیت واقعی آلارم و پس از بررسی دسترسی لازم درخواست شود.
+- درصد صدا به‌صورت نسبی به max واقعی stream محاسبه شود؛ هیچ درصد ثابتی بدون خواندن وضعیت سیستم اعلام نشود.
+- تماس مستقیم فقط پس از تطبیق روشن مخاطب و شماره، مجوز CALL_PHONE و عبور از محدودیت‌های سیستم انجام شود؛ ACTION_DIAL مسیر جایگزین امن است.
+- DND، حالت زنگ و صدا سه مفهوم مرتبط اما جدا هستند؛ درخواست مبهم باید با سؤال کوتاه روشن شود.
+- هیچ دسترسی Notification Listener یا SMS صرفاً برای «داشتن همه مجوزها» درخواست نشود؛ قابلیت و ضرورت مشخص لازم است.
+
+**وضعیت**
+- مرحله دوم پژوهش رسمی انجام و نکات بالا ثبت شد.
+- پژوهش کامل دستیار گوشی هنوز ادامه دارد؛ موارد باقیمانده در فهرست بالا باز هستند.
+- این بخش مستندسازی است؛ هیچ کد، Manifest، permission، build، تست یا نصب انجام نشده است.
