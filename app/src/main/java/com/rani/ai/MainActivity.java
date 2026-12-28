@@ -56,6 +56,9 @@ public class MainActivity extends Activity {
                 renderConversationHistory(false);
                 showVoiceDraft(ChatMessageStore.getDraft(MainActivity.this));
             }
+            else if (VoiceService.ACTION_SERVICE_STATE_CHANGED.equals(action)) {
+                refreshState();
+            }
         }
     };
     private Button voiceButton, speechButton, modelButton, speechModelButton, enrollVoiceButton, onlineToggleButton;
@@ -824,6 +827,7 @@ public class MainActivity extends Activity {
         IntentFilter filter = new IntentFilter();
         filter.addAction(VoiceService.ACTION_CHAT_PARTIAL);
         filter.addAction(VoiceService.ACTION_CHAT_HISTORY_UPDATED);
+        filter.addAction(VoiceService.ACTION_SERVICE_STATE_CHANGED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(chatReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(chatReceiver, filter);
         chatReceiverRegistered = true;
