@@ -291,3 +291,39 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 **Files changed:** `app/src/main/AndroidManifest.xml`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
 
 **Result / remaining:** source and documentation are committed together; the next CI run must confirm both lint errors are resolved, reveal any remaining lint errors, and complete tests, APK verification, and artifact publication. No installable APK or device-tested behavior is claimed.
+
+
+## 2026-12-28T23:00:45.761+03:30 — Complete activity record and successful CI/APK artifact verification
+
+**User request:** record all work performed so far in the project documentation. This entry supplements the earlier detailed records in this master specification and audit; it does not replace or rewrite earlier history.
+
+### Work and investigation performed since the prior checkpoint
+
+1. Rechecked the GitHub Actions history and retrieved the complete exposed job log for failed run [#268](https://github.com/samirani/RANI_AI_NEW/actions/runs/52360720044), built from commit `a33a5ae9d18867bf85a9eb27559f6c8d19ac8872`. Confirmed Gradle model staging, Java/Kotlin compilation and APK assembly had succeeded, while lint failed with 2 errors and 30 warnings. The first detailed finding was `PermissionImpliesUnsupportedChromeOsHardware` for `android.permission.CALL_PHONE`; the exposed log did not reveal the second lint error's detail.
+2. Inspected the live build workflow and confirmed push-triggered builds are restricted to relevant application/build paths, while documentation-only changes do not trigger builds. The workflow performs unit-test task, lint, APK assembly, signature checks, package metadata inspection, ARM64 ABI check, ZIP alignment, archive integrity check and artifact upload.
+3. Re-read the current main branch and both canonical project documents before the next change. Added optional `android.hardware.telephony` and `android.hardware.camera` feature declarations (`required=false`) in `app/src/main/AndroidManifest.xml`; retained the related permissions and did not suppress lint rules.
+4. Updated `RANI_MASTER_SPEC.md` and `docs/RANI_AUDIT_2026-12-28.md` in the same commit as the manifest change. Commit: `ed4e61fd0ce03d7ef7d9337d30865ffafbf68ffe`.
+5. Rechecked Actions after the commit. Run [#269](https://github.com/samirani/RANI_AI_NEW/actions/runs/52361532915) ran for that exact commit and completed successfully. Run #270 for the same commit was skipped; it produced no additional build result.
+6. Inspected run #269 job steps, complete exposed log, and artifact metadata. All build, verification and upload steps completed successfully.
+
+### Verified CI outcome — run #269
+
+- Run ID: `52361532915`; job ID: `161954458445`; commit: `ed4e61fd0ce03d7ef7d9337d30865ffafbf68ffe`.
+- Gradle command completed with `BUILD SUCCESSFUL`: `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- Important qualification: `:app:testDebugUnitTest` reported `NO-SOURCE`; therefore no unit-test cases were executed. Lint and APK assembly completed successfully.
+- Persistent signing secrets were available to the job (secret values were not accessed or recorded). APK signature verification passed for APK Signature Scheme v2 and v3.
+- Package metadata: application ID `com.rani.ai`; version code `269`; version name `2.9.0-build269`; compile SDK 35 / Android API 35.
+- APK verification step succeeded, including ARM64 ABI inventory, ZIP alignment check and ZIP archive integrity. The built APK file size reported by the job was `486315890` bytes; ZIP integrity reported no errors.
+- Artifact `RANI-AI-APK` uploaded successfully. Artifact ID: `18076889140`; archive size: `389454833` bytes; SHA-256 of uploaded artifact ZIP: `5af225e6c6c5454e8df878897315b5f82c70a0f9600a57a6d9b9c4564da25507`.
+- Artifact download page: https://github.com/samirani/RANI_AI_NEW/actions/runs/52361532915/artifacts/18076889140
+- Artifact expiry reported by GitHub: 2027-01-11T18:49:08Z. The artifact is a workflow artifact, not a GitHub Release asset; release publication was skipped because this was a push-triggered run.
+
+### Current status and remaining work
+
+**CI/build status:** successful. A signed APK artifact has been published and its automated signature, package, ARM64, alignment and archive checks passed. This supersedes the earlier statement that no APK artifact was available, which was accurate before run #269 completed.
+
+**Not verified:** installation or upgrade on the POCO F3; signing compatibility with the user's currently installed copy; wake phrase and Persian ASR accuracy; background microphone behavior; local Qwen initialization/RAM/latency/heat; Persian offline TTS availability and playback; phone actions including calls; permissions and MIUI-specific behavior; end-to-end feature acceptance. Build success must not be described as proof that these features work on the device.
+
+**Next gate:** before asking the user to install, obtain/inspect the APK artifact where possible and check signing continuity against any existing installation if evidence is available. If this cannot be verified remotely, explain the remaining install/update risk accurately and ask for the user's explicit approval before giving installation steps. Do not claim that device installation or functional testing has occurred.
+
+**Files changed in this documentation-only checkpoint:** `RANI_MASTER_SPEC.md` and `docs/RANI_AUDIT_2026-12-28.md`. No application source or workflow file was changed in this checkpoint.
