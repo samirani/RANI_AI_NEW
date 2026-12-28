@@ -2010,3 +2010,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Requirement and user pain point recorded; current implementation behavior/root cause still requires source inspection and device validation.
 - **Change restriction:** No code, settings, architecture, UI, or APK changes until the complete audit is reported and the user explicitly approves.
 - **Source:** Direct user feedback in the current conversation.
+
+
+## 2026-12-29 01:29:54 +03:30 (Asia/Tehran) — Proposed natural end-of-utterance approach; no explicit completion phrase
+
+- **User's question:** The user asks how RANI can know that a spoken sentence/request has ended without requiring the user to say «تمام شد».
+- **Proposed design for discussion (not approved or implemented):** Use a combined, adaptive endpointing decision rather than a fixed silence timeout or a spoken stop phrase. Candidate signals: (1) VAD/silence duration and speech continuity, (2) ASR partial/final hypotheses and whether the utterance forms a plausible completed request, and (3) speaker-verification confidence so surrounding voices are not mistaken for the user's continuation. A turn manager should tolerate natural pauses and avoid cutting off mid-sentence; when confidence is low, wait briefly for more speech rather than execute prematurely.
+- **Expected interaction:** After wake-up, the user speaks naturally; RANI detects the end of the request and processes it automatically. No «تمام شد» phrase should be needed. Following RANI's response, the conversation should remain ready for the next natural user turn, subject to the existing listening/service controls.
+- **Noise evaluation:** Test in the user's machinery/noisy workplace, including pauses within a sentence, background conversations, machinery noise, short commands, longer requests, and consecutive turns. Measure premature endpointing, delayed endpointing, missed turns, and false activations. A single fixed silence threshold is not accepted as the final design without device evidence.
+- **Status:** Design proposal only; user has not yet explicitly approved this technical approach. Current implementation and root cause remain unverified by read-only source audit.
+- **Change restriction:** No code, settings, architecture, UI, dependency, or APK changes. Continue read-only inspection only until the full audit is reported and the user explicitly approves changes.
+- **Source:** Direct user discussion on 2026-12-29.
