@@ -104,34 +104,16 @@ public class VoiceEnrollmentActivity extends Activity {
         root.addView(consentCheck, margin(-1, -2, 0, 0, 0, 8));
 
         speakerToggle = new CheckBox(this);
-        speakerToggle.setText("فعال‌سازی مستقل شناسایی گوینده (اختیاری)");
+        speakerToggle.setText("احراز صدای صاحب گوشی همیشه روشن است و قابل خاموش‌کردن نیست.");
         speakerToggle.setTextColor(Color.WHITE);
         speakerToggle.setTextSize(13);
-        boolean savedSpeakerToggle = getSharedPreferences("rani_settings", MODE_PRIVATE)
-                .getBoolean("speaker_recognition_enabled", false);
-        speakerToggle.setChecked(savedSpeakerToggle);
-        speakerToggle.setOnCheckedChangeListener((button, checked) -> {
-            if (checked && !SpeakerVerifier.isEnrolled(this)) {
-                button.setChecked(false);
-                status.setText("برای روشن‌کردن شناسایی گوینده، ابتدا امضای صوتی را ثبت کن.");
-                return;
-            }
-            if (checked && !HybridSpeechManager.isSpeakerModelDownloaded(this)) {
-                button.setChecked(false);
-                status.setText("مدل تشخیص گوینده هنوز دانلود نشده است.");
-                return;
-            }
-            getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
-                    .putBoolean("speaker_recognition_enabled", checked).apply();
-            status.setText(checked
-                    ? "شناسایی گوینده روشن شد؛ ASR مستقل باقی می‌ماند."
-                    : "شناسایی گوینده خاموش شد؛ تشخیص گفتار عادی ادامه دارد.");
-        });
+        speakerToggle.setChecked(true);
+        speakerToggle.setEnabled(false);
         root.addView(speakerToggle, margin(-1, -2, 0, 0, 0, 8));
 
         downloadButton = button(HybridSpeechManager.isSpeakerModelDownloaded(this)
                 ? "مدل تشخیص گوینده آماده است • بارگذاری دوباره"
-                : "دانلود مدل اختیاری تشخیص گوینده • حدود ۲۸ مگابایت", Color.rgb(38, 125, 95), Color.WHITE);
+                : "دریافت مدل ضروری تشخیص گوینده • حدود ۲۸ مگابایت", Color.rgb(38, 125, 95), Color.WHITE);
         downloadButton.setOnClickListener(v -> downloadSpeakerModel());
         root.addView(downloadButton, margin(-1, dp(46), 0, 0, 0, 10));
 
@@ -176,7 +158,7 @@ public class VoiceEnrollmentActivity extends Activity {
                     SpeakerVerifier.clear(this);
                     getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
                             .putBoolean("speaker_recognition_enabled", false).apply();
-                    if (speakerToggle != null) speakerToggle.setChecked(false);
+                    if (speakerToggle != null) speakerToggle.setChecked(true);
                     updateSteps(0);
                     updateSavedState();
                     status.setText("امضای صوتی و نمونه‌های نیمه‌تمام از حافظه این گوشی پاک شدند.");
@@ -188,10 +170,10 @@ public class VoiceEnrollmentActivity extends Activity {
         Button back = button("بازگشت", Color.rgb(37, 49, 72), Color.WHITE);
         back.setOnClickListener(v -> finish());
         root.addView(back, margin(-1, dp(46), 0, 0, 0, 0));
-        if (savedSpeakerToggle && !SpeakerVerifier.isEnrolled(this)) {
-            status.setText("شناسایی گوینده روشن است اما امضای صوتی در دسترس نیست؛ فرمان‌ها تا ثبت دوباره امضا اجرا نمی‌شوند. می‌توانی این گزینه را خاموش کنی.");
-        } else if (savedSpeakerToggle && !HybridSpeechManager.isSpeakerModelDownloaded(this)) {
-            status.setText("شناسایی گوینده روشن است اما مدل CAM++ دانلود نشده؛ فرمان‌ها تا دانلود مدل اجرا نمی‌شوند.");
+        if (!SpeakerVerifier.isEnrolled(this)) {
+            status.setText("برای کنترل رانی فقط با صدای تو، ابتدا سه جمله امضای صوتی را ثبت کن.");
+        } else if (!HybridSpeechManager.isSpeakerModelDownloaded(this)) {
+            status.setText("امضای صوتی ثبت شده؛ مدل ضروری CAM++ هنوز آماده نیست و فرمان‌ها تا آماده‌شدن آن اجرا نمی‌شوند.");
         }
         setContentView(scroll);
     }
@@ -202,7 +184,7 @@ public class VoiceEnrollmentActivity extends Activity {
             return;
         }
         if (!HybridSpeechManager.isSpeakerModelDownloaded(this)) {
-            status.setText("ابتدا مدل اختیاری تشخیص گوینده را با دکمه دانلود آماده کن.");
+            status.setText("برای فعال‌شدن کنترل صوتی، ابتدا مدل ضروری تشخیص گوینده را آماده کن.");
             return;
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
