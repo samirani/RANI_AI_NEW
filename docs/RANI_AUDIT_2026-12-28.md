@@ -704,3 +704,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.17. Runtime network permission removal hardened
 
 - Added manifest merger `tools:node="remove"` directives for INTERNET and ACCESS_NETWORK_STATE to block transitive library permission declarations. Merged manifest is not yet build-verified.
+
+
+### 12.18. TTS setup guidance
+
+- Added a direct Android Text-to-Speech settings shortcut and offline Persian voice requirement note, including AvaCore as an example provider. No device test/build.

@@ -315,6 +315,19 @@ public class MainActivity extends Activity {
         voiceSection.addView(ttsVolumeBar, params(-1, dp(42), 0, 0, 0, 2));
         TextView volumeNote = text("برای صدای بلندتر، ولوم سیستم گوشی را هم بالا ببر؛ رانی از حداکثر مجاز موتور TTS فراتر نمی‌رود.", 12, Color.rgb(170, 190, 210), false);
         voiceSection.addView(volumeNote, params(-1, -2, 0, 0, 0, 6));
+        TextView ttsProviderNote = text("برای صدای فارسی آفلاین، یک موتور سازگار مثل AvaCore باید در تنظیمات گفتار اندروید انتخاب شده و صدای فارسی آفلاین آن نصب باشد.", 12, Color.rgb(170, 190, 210), false);
+        voiceSection.addView(ttsProviderNote, params(-1, -2, 0, 0, 0, 5));
+        Button ttsSystemSettingsButton = actionButton("تنظیم موتور گفتار اندروید (AvaCore)", Color.rgb(38, 125, 95), Color.WHITE);
+        ttsSystemSettingsButton.setOnClickListener(v -> {
+            try {
+                Intent ttsSettings = new Intent(Settings.ACTION_TEXT_TO_SPEECH_SETTINGS);
+                if (ttsSettings.resolveActivity(getPackageManager()) != null) startActivity(ttsSettings);
+                else startActivity(new Intent(Settings.ACTION_SETTINGS));
+            } catch (Exception e) {
+                addMessage("تنظیمات موتور گفتار باز نشد؛ از تنظیمات گوشی وارد بخش تبدیل متن به گفتار شو.", false);
+            }
+        });
+        voiceSection.addView(ttsSystemSettingsButton, params(-1, dp(42), 0, 0, 0, 7));
         Button chooseTtsVoiceButton = actionButton("وضعیت و انتخاب صدای فارسی (ترجیح: مردانه)", Color.rgb(38, 125, 95), Color.WHITE);
         chooseTtsVoiceButton.setOnClickListener(v -> {
             if (speaker == null || !speaker.isReady()) {

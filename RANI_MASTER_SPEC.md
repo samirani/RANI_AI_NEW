@@ -1456,3 +1456,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 14.53 — Block transitive runtime network permissions in manifest merge
 
 - Added Android manifest merger removal directives for INTERNET and ACCESS_NETWORK_STATE so transitive AAR manifests cannot silently reintroduce app runtime networking. This is a defensive build-time manifest rule; merged-manifest verification still requires a future authorized build.
+
+
+### 14.54 — Add direct Android TTS engine setup route
+
+- Added a voice-settings note explaining that RANI uses the Android system TTS engine and requires an installed offline Persian voice; AvaCore is an example, not an embedded dependency.
+- Added a button that opens Android Text-to-Speech settings so the user can select/configure AvaCore or another compatible engine. TTS output still remains disabled if no selectable offline Persian voice is exposed.
+- No device test or build performed.
