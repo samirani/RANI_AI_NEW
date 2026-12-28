@@ -3,6 +3,9 @@ package com.rani.ai;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.IntentFilter;
 import android.net.Uri;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -25,6 +28,8 @@ import android.widget.TextView;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_PERMISSIONS = 100;
@@ -35,7 +40,21 @@ public class MainActivity extends Activity {
     private LinearLayout messages;
     private ScrollView chatScroll;
     private EditText messageInput;
-    private TextView statusText, micState, settingsPanel;
+    private TextView statusText, micState, settingsPanel, voiceDraftBubble;
+    private Button endTurnButton;
+    private boolean chatReceiverRegistered = false;
+    private final BroadcastReceiver chatReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            if (intent == null) return;
+            String action = intent.getAction();
+            if (VoiceService.ACTION_CHAT_PARTIAL.equals(action)) {
+                showVoiceDraft(intent.getStringExtra(VoiceService.EXTRA_CHAT_TEXT));
+            } else if (VoiceService.ACTION_CHAT_HISTORY_UPDATED.equals(action)) {
+                renderConversationHistory();
+                showVoiceDraft(ChatMessageStore.getDraft(MainActivity.this));
+            }
+        }
+    };
     private Button voiceButton, speechButton, modelButton, speechModelButton, enrollVoiceButton, onlineToggleButton;
     private EditText onlineApiKeyInput, onlineModelInput;
     private boolean speechEnabled = true;
@@ -50,10 +69,12 @@ public class MainActivity extends Activity {
         buildUi();
         requestPermissionsIfNeeded();
         refreshState();
-        if (prefs.getBoolean("first_chat", true)) {
-            addMessage("سلام کاکو! من رانی‌ام ❤️\nنسخه آفلاین فعاله؛ بدون اینترنت می‌تونم فرمان‌های گوشی رو اجرا کنم، محاسبه کنم، ساعت و تاریخ و باتری رو بگم و باهات گپ بزنم. برای فرمان صوتی، شنیدن رو روشن کن و بگو «سلام رانی».", false);
-            prefs.edit().putBoolean("first_chat", false).apply();
+        if (ChatMessageStore.load(this).length() == 0) {
+            String welcome = "سلام کاکو! من رانی‌ام ❤️\nبرای شروع، پیامت رو بنویس یا شنیدن رو روشن کن و بگو «سلام رانی».";
+            ChatMessageStore.append(this, "assistant", welcome, false);
         }
+        renderConversationHistory();
+        showVoiceDraft(ChatMessageStore.getDraft(this));
     }
 
     private void buildUi() {
@@ -150,9 +171,14 @@ public class MainActivity extends Activity {
         voiceButton = actionButton(isEnglishUi() ? "🎙  Enable listening" : "🎙  روشن کردن شنیدن", Color.rgb(38, 166, 154), Color.WHITE);
         voiceButton.setOnClickListener(v -> toggleAssistant());
         controls.addView(voiceButton, new LinearLayout.LayoutParams(0, dp(46), 1));
+        endTurnButton = actionButton(isEnglishUi() ? "Finish turn" : "تموم شد", Color.rgb(80, 95, 125), Color.WHITE);
+        endTurnButton.setOnClickListener(v -> requestEndVoiceTurn());
+        LinearLayout.LayoutParams endTurnP = new LinearLayout.LayoutParams(dp(86), dp(46));
+        endTurnP.leftMargin = dp(7);
+        controls.addView(endTurnButton, endTurnP);
         speechButton = actionButton(isEnglishUi() ? "🔊 Voice replies" : "🔊 صدای پاسخ", Color.rgb(38, 125, 95), Color.WHITE);
         speechButton.setOnClickListener(v -> toggleSpeech());
-        LinearLayout.LayoutParams speechP = new LinearLayout.LayoutParams(dp(112), dp(46));
+        LinearLayout.LayoutParams speechP = new LinearLayout.LayoutParams(dp(105), dp(46));
         speechP.leftMargin = dp(7);
         controls.addView(speechButton, speechP);
 
@@ -498,12 +524,22 @@ public class MainActivity extends Activity {
     }
 
     private void runOfflineMessage(String question) {
+        ChatMessageStore.append(this, "user", question, false);
         addMessage(question, true);
-        addMessage("رانی داره فکر می‌کنه...", false);
+        TextView thinking = text("رانی داره فکر می‌کنه...", 14, Color.rgb(230, 240, 247), false);
+        thinking.setPadding(dp(14), dp(11), dp(14), dp(11));
+        thinking.setBackground(round(Color.rgb(35, 48, 72), 18));
+        LinearLayout.LayoutParams thinkingParams = new LinearLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels * .82f), -2);
+        thinkingParams.gravity = Gravity.LEFT;
+        thinkingParams.topMargin = dp(5); thinkingParams.bottomMargin = dp(5);
+        messages.addView(thinking, thinkingParams);
+        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
         new Thread(() -> {
             String answer = OfflineBrain.respond(this, question);
             runOnUiThread(() -> {
-                replaceLastMessage(answer);
+                if (thinking.getParent() == messages) messages.removeView(thinking);
+                ChatMessageStore.append(this, "assistant", answer, false);
+                addMessage(answer, false);
                 if (speaker != null && prefs.getBoolean("speech_enabled", true)) speaker.speak(answer);
             });
         }, "RaniChatBrain").start();
@@ -520,10 +556,50 @@ public class MainActivity extends Activity {
         chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
     }
 
-    private void replaceLastMessage(String answer) {
-        int index = messages.getChildCount() - 1;
-        if (index >= 0) messages.removeViewAt(index);
-        addMessage(answer, false);
+    private void renderConversationHistory() {
+        if (messages == null) return;
+        messages.removeAllViews();
+        JSONArray history = ChatMessageStore.load(this);
+        for (int i = 0; i < history.length(); i++) {
+            JSONObject item = history.optJSONObject(i);
+            if (item == null) continue;
+            String role = item.optString("role", "assistant");
+            String value = item.optString("text", "");
+            if (!value.isEmpty()) addMessage(value, "user".equals(role));
+        }
+    }
+
+    private void showVoiceDraft(String value) {
+        if (messages == null) return;
+        String draft = value == null ? "" : value.trim();
+        if (draft.isEmpty()) {
+            if (voiceDraftBubble != null && voiceDraftBubble.getParent() == messages) messages.removeView(voiceDraftBubble);
+            voiceDraftBubble = null;
+            return;
+        }
+        String display = "در حال شنیدن: " + draft;
+        if (voiceDraftBubble == null || voiceDraftBubble.getParent() != messages) {
+            voiceDraftBubble = text(display, 14, Color.WHITE, false);
+            voiceDraftBubble.setPadding(dp(14), dp(11), dp(14), dp(11));
+            voiceDraftBubble.setBackground(round(Color.rgb(76, 91, 112), 18));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels * .82f), -2);
+            p.gravity = Gravity.RIGHT;
+            p.topMargin = dp(5); p.bottomMargin = dp(5);
+            messages.addView(voiceDraftBubble, p);
+        } else {
+            voiceDraftBubble.setText(display);
+        }
+        chatScroll.post(() -> chatScroll.fullScroll(View.FOCUS_DOWN));
+    }
+
+    private void requestEndVoiceTurn() {
+        try {
+            Intent intent = new Intent(this, VoiceService.class);
+            intent.setAction(VoiceService.ACTION_END_TURN);
+            startService(intent);
+        } catch (Exception e) {
+            addMessage("سرویس شنیدن فعال نیست یا امکان پایان‌دادن به نوبت وجود ندارد.", false);
+        }
     }
 
     private String uiText(String value) {
@@ -691,9 +767,24 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(VoiceService.ACTION_CHAT_PARTIAL);
+        filter.addAction(VoiceService.ACTION_CHAT_HISTORY_UPDATED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(chatReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(chatReceiver, filter);
+        chatReceiverRegistered = true;
+        renderConversationHistory();
+        showVoiceDraft(ChatMessageStore.getDraft(this));
         if (statusText != null) refreshState();
         if (enrollVoiceButton != null) enrollVoiceButton.setText(
                 SpeakerVerifier.isEnrolled(this) ? "ثبت دوباره صدای صاحب رانی" : "ثبت صدای خودم برای تشخیص گوینده");
+    }
+    @Override protected void onPause() {
+        if (chatReceiverRegistered) {
+            try { unregisterReceiver(chatReceiver); } catch (Exception ignored) { }
+            chatReceiverRegistered = false;
+        }
+        super.onPause();
     }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
