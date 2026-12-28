@@ -269,3 +269,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 **Files changed:** `app/src/main/java/com/rani/ai/AudioRecorder.java`, `app/src/main/java/com/rani/ai/VoiceService.java`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
 
 **Validation:** Source-level patch checks passed in the editing operation. A fresh GitHub Actions run must confirm Java compilation, lint, APK verification, and artifact publication. No device test or installation is claimed. Remaining: inspect the complete fresh CI result and verify the produced APK and its bundled assets.
+
+
+## 2026-12-28T22:12:21.415+03:30 — Internal broadcast receiver registration hardening
+
+**Investigation:** Reviewed the latest CI lint report after the microphone permission guard. The next blocking finding concerns registration of the activity's private in-app broadcast receiver.
+
+**Changes:** Replaced the API-level split registration with AndroidX `ContextCompat.registerReceiver` and the explicit `RECEIVER_NOT_EXPORTED` flag. This keeps the receiver private to the application and satisfies the modern Android receiver-export requirement.
+
+**Files changed:** `app/src/main/java/com/rani/ai/MainActivity.java`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
+
+**Validation:** Source-level patch applied. A new CI run is required to confirm all remaining lint findings, compilation, APK verification, and artifact publication. No install readiness is claimed.

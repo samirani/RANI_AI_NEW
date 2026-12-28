@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.Context;
+import androidx.core.content.ContextCompat;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.net.Uri;
@@ -772,8 +773,7 @@ public class MainActivity extends Activity {
         filter.addAction(VoiceService.ACTION_CHAT_HISTORY_UPDATED);
         filter.addAction(VoiceService.ACTION_SERVICE_STATE_CHANGED);
         filter.addAction(VoiceService.ACTION_PERMISSION_NEEDED);
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(chatReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(chatReceiver, filter);
+        ContextCompat.registerReceiver(this, chatReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         chatReceiverRegistered = true;
         renderConversationHistory(false);
         showVoiceDraft(ChatMessageStore.getDraft(this));
