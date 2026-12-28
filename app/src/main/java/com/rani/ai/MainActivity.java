@@ -237,6 +237,43 @@ public class MainActivity extends Activity {
         bundledModelsNote.setPadding(0, dp(7), 0, dp(10));
         offlineSection.addView(bundledModelsNote);
 
+        Button onlineSearchToggle = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
+        Runnable refreshOnlineLabel = () -> {
+            boolean enabled = prefs.getBoolean("online_search_enabled", false);
+            onlineSearchToggle.setText(enabled ? "جست‌وجوی آنلاین: روشن" : "جست‌وجوی آنلاین: خاموش");
+            onlineSearchToggle.setBackground(round(enabled ? Color.rgb(38, 125, 95) : Color.rgb(65, 75, 92), 14));
+        };
+        refreshOnlineLabel.run();
+        onlineSearchToggle.setOnClickListener(v -> {
+            boolean enabled = !prefs.getBoolean("online_search_enabled", false);
+            prefs.edit().putBoolean("online_search_enabled", enabled).apply();
+            refreshOnlineLabel.run();
+            addMessage(enabled
+                    ? "جست‌وجوی آنلاین فعال شد؛ پاسخ نهایی همچنان با مدل محلی ساخته می‌شود."
+                    : "جست‌وجوی آنلاین غیرفعال شد؛ درخواست تازه‌ای به موتور جست‌وجو ارسال نمی‌شود.", false);
+        });
+        offlineSection.addView(onlineSearchToggle, params(-1, dp(42), 0, 3, 0, 5));
+        Button searchTestButton = actionButton("آزمایش اتصال موتور جست‌وجو", Color.rgb(38, 51, 75), Color.WHITE);
+        searchTestButton.setOnClickListener(v -> {
+            if (!prefs.getBoolean("online_search_enabled", false)) {
+                addMessage("ابتدا جست‌وجوی آنلاین را روشن کن.", false);
+                return;
+            }
+            searchTestButton.setEnabled(false);
+            searchTestButton.setText("در حال آزمایش...");
+            new Thread(() -> {
+                String result = SearxngSearchClient.search("آزمایش اتصال موتور جست‌وجو");
+                runOnUiThread(() -> {
+                    searchTestButton.setEnabled(true);
+                    searchTestButton.setText("آزمایش اتصال موتور جست‌وجو");
+                    addMessage(result == null
+                            ? "فعلاً هیچ نمونهٔ SearXNG پاسخ قابل‌استفاده نداد؛ حالت آفلاین همچنان فعال است."
+                            : "اتصال به موتور جست‌وجو و دریافت نتیجهٔ JSON موفق بود.", false);
+                });
+            }, "RaniSearchProbe").start();
+        });
+        offlineSection.addView(searchTestButton, params(-1, dp(42), 0, 2, 0, 6));
+
         TextView backgroundNote = text("برای شنیدن با صفحه خاموش، اجازه فعالیت بدون محدودیت باتری را فعال کن. در گوشی‌های شیائومی، شروع خودکار (Autostart) و محدودیت باتری رانی را هم در تنظیمات برنامه بررسی کن.", 12, Color.rgb(170, 190, 210), false);
         backgroundNote.setPadding(0, 0, 0, dp(8));
         phoneSection.addView(backgroundNote);
