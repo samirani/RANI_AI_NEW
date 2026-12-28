@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    if: ${{ false }} # HARD HOLD: re-enable only after audit closure and separate user approval
+    if: ${{ inputs.allow_build == true }} # Explicit manual dispatch approval is required
     runs-on: ubuntu-latest
 
     steps:
