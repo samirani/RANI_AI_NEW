@@ -163,7 +163,7 @@ public class VoiceService extends Service {
                             .putBoolean("speaker_engine_loaded", speechManager.isSpeakerReady())
                             .apply();
                     broadcastServiceState();
-                    audioRecorder = new AudioRecorder();
+                    audioRecorder = new AudioRecorder(this);
                     if (!startRecorder()) {
                         updateNotification("میکروفون فعال نشد؛ مجوز را بررسی کن");
                         stopSelf();
@@ -199,7 +199,7 @@ public class VoiceService extends Service {
     }
     private boolean startRecorder() {
         if (!serviceRunning || speechManager == null) return false;
-        if (audioRecorder == null) audioRecorder = new AudioRecorder();
+        if (audioRecorder == null) audioRecorder = new AudioRecorder(this);
         boolean started = audioRecorder.start((data, length) -> {
             if (!serviceRunning || speechManager == null) return;
             if (wakeWordDetected && listeningForCommand && !commandHandled) {
