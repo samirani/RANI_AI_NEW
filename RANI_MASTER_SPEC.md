@@ -1510,3 +1510,21 @@ The user explicitly requests that RANI respond to voice control only when the sp
 ### Verification status
 - Status: **Conversational prompt changed in source only**.
 - No build, compile, lint, test, install, or device test was run.
+
+
+## 14.37 — Close the typed-chat phone-action bypass (2026-12-28)
+
+### Audit finding
+- The voice-service route now verifies the enrolled speaker before calling the brain, but the chat composer in `MainActivity.sendTypedMessage()` also calls `OfflineBrain.respond()`.
+- Before this change, typed text could reach `CommandExecutor` and execute phone actions without speaker verification. That would have violated the user's requirement that phone control be limited to their own voice.
+
+### Source changes
+- `OfflineBrain.respond(Context, String)` is now the non-authorized text/chat entry point and delegates with `ownerVoiceVerified=false`.
+- A separate overload accepts the verified-voice flag. Only the voice service calls it with `true`, after the speaker-verification gate succeeds.
+- Deterministic command execution and model-proposed command execution are both blocked for typed chat. Typed chat remains available for ordinary conversation and questions, and receives a clear explanation when it requests phone control.
+- The model cannot self-authorize: its JSON `kind=command` output is still rejected unless the trusted caller supplied the verified-voice flag.
+
+### Verification status
+- Status: **Implemented in source only; static source paths re-read after update**.
+- No build, test, install, or device validation was run.
+- Review every future caller of `OfflineBrain.respond(..., true)`; it must only be reachable after successful owner-voice verification.
