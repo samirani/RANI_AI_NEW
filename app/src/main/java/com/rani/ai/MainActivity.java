@@ -660,8 +660,8 @@ public class MainActivity extends Activity {
         String serviceStatus = prefs.getString("voice_service_status", "off");
         String serviceDetail = prefs.getString("voice_service_detail", "");
         boolean serviceActive = VoiceService.isRunning();
-        boolean starting = "starting".equals(serviceStatus) || "loading_asr".equals(serviceStatus)
-                || "starting_mic".equals(serviceStatus);
+        boolean starting = serviceActive && ("starting".equals(serviceStatus)
+                || "loading_asr".equals(serviceStatus) || "starting_mic".equals(serviceStatus));
         boolean speechEngineReady = serviceActive && "ready".equals(serviceStatus)
                 && prefs.getBoolean("speech_engine_loaded", false);
         assistantEnabled = serviceActive;
