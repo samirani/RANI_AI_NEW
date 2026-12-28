@@ -12,7 +12,6 @@ import java.io.File
 
 /** Local Persian language model loaded only from verified APK-bundled assets. */
 object LocalLanguageEngine {
-    private const val MODEL_NAME = "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
     private val lock = Any()
 
     @Volatile private var engine: Engine? = null
@@ -20,10 +19,6 @@ object LocalLanguageEngine {
 
     @JvmStatic
     fun isModelReady(context: Context): Boolean = BundledModelInstaller.isQwenReady(context)
-
-    // Kept as a source-compatibility alias while remaining call sites are migrated.
-    @JvmStatic
-    fun isModelDownloaded(context: Context): Boolean = isModelReady(context)
 
     /**
      * Returns a compact JSON decision: command, reply, clarify, or unsupported.
