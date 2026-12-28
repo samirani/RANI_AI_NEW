@@ -78,10 +78,6 @@ public class DiagnosticsActivity extends Activity {
                 .getBoolean("speech_engine_loaded", false)));
 
 
-        out.append("\nمجوزهای تماس صوتی\n");
-        out.append(line("اجازه خواندن مخاطبین", checkSelfPermission(android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED));
-        out.append(line("اجازه تماس مستقیم", checkSelfPermission(android.Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED));
-
         out.append("\nموتور هوشمند و اینترنت\n");
         out.append(line("فایل مدل بسته‌بندی‌شده Qwen3", BundledModelInstaller.isQwenReady(this)));
         out.append(line("موتور محلی بارگذاری شده", LocalLanguageEngine.isReady()));
