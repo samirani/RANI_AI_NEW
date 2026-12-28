@@ -566,3 +566,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Implementation status: requirement recorded; source and call paths producing current verbose responses remain to be inspected read-only.
 - Standing restriction: no code, settings, architecture, UI, or APK changes until the audit is complete and the user explicitly approves.
 - Source: direct user request.
+
+
+## 2026-12-29 01:21 +03:30 (Asia/Tehran) — Explicit reaffirmation: separate downloadable offline knowledge store
+- User explicitly requires a separate knowledge store for RANI and a downloadable data file/package containing a large body of general knowledge. RANI should download it, keep it locally, and use it to answer questions.
+- Expected architecture: separate from the LLM weights, ASR model, and TTS voice; downloaded package is stored locally and connected to a retrieval/search layer that supplies relevant passages to the local model. A downloadable file without retrieval integration does not satisfy the requirement.
+- Audit/design criteria: lawful redistributable public sources; Persian-language/topic coverage; package size and storage budget; resumable download and integrity verification; safe extraction into app-private storage; local indexing/search (e.g. full-text/SQLite and embeddings if justified); retrieval of relevant passages; source/provenance and confidence; stale/conflicting information handling; package update/removal; and offline use after download.
+- Clarification: this is a retrieval-ready knowledge base (RAG-style), not merely larger model weights or a static prompt. Source licensing and redistribution rights must be checked.
+- Status: requirement explicitly reaffirmed; current implementation remains unverified.
+- Restriction: read-only audit only. No code, architecture, settings, UI, or APK changes until audit completion and the user's explicit approval.
+- Source: direct user request.
