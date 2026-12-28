@@ -1537,22 +1537,22 @@ Install a capable Persian speech engine into RANI so spoken replies are fluent, 
 
 ### Selected engine and voice
 - Reuse the repository's existing Sherpa-ONNX v2.0.4 dependency; it already serves offline ASR and exposes the OfflineTts VITS API.
-- Selected Piper VITS `fa_IR-reza_ibrahim-medium`: Persian (Iran), one speaker, 22.05 kHz, medium model. PiperHub identifies Reza Ibrahim as a male voice. The Piper voice repository is MIT-licensed; its model card identifies the underlying audio datasets as CC0.
-- Use the pinned Sherpa-ONNX release archive with SHA-256 `c5a6c1da647f93e284c7956013dd2262210365b80a4870bc28f1ba7bc1f00bfe`.
-- Sherpa-ONNX runtime license: Apache-2.0. eSpeak-NG phonemizer data is also provisioned; its licensing/redistribution notices must be retained and checked in the final APK compliance review.
+- Selected Piper VITS `fa_IR-ganji-medium`: Persian (Iran), one speaker, 22.05 kHz, medium model. PiperHub classifies Ganji as a male voice; the upstream Piper voice repository is MIT-licensed and its model card identifies the training dataset as CC0.
+- Use the pinned Sherpa-ONNX Ganji model archive with SHA-256 `6eae2acccd1b4460159fa5acdad4bb5d2df6d64d8da3e4029dbdff4db14e7a7a`.
+- Sherpa-ONNX runtime license: Apache-2.0. Added the Android `piper-phonemize` AAR (`com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1`) to produce Persian phoneme codepoints before Sherpa inference. Sherpa-ONNX 2.x no longer contains eSpeak/piper-phonemize internally. The phonemizer is GPL-3.0-or-later due to eSpeak-NG; this is a material distribution-license obligation and must be reviewed before distributing the APK. The eSpeak-NG data archive is also provisioned and its notices must be retained.
 
 ### Source changes
-- Added `RaniNeuralTTS.java`: initializes Sherpa OfflineTts/VITS on a background worker; streams generated float audio to Android AudioTrack as PCM16; honors the speech-enabled switch and configured volume; supports stop/interruption; normalizes Persian/Arabic letter variants and Persian/Arabic digits.
+- Added `RaniNeuralTTS.java`: initializes Sherpa OfflineTts/VITS on a background worker; uses the Piper phonemizer's Android JNI API to convert Persian text into Unicode phoneme codepoints; streams generated float audio to Android AudioTrack as PCM16; honors the speech-enabled switch and configured volume; supports stop/interruption; normalizes Persian/Arabic letter variants and Persian/Arabic digits.
 - Added shared asset-extraction lock and a process-wide shared Sherpa engine with reference counting, so MainActivity and VoiceService do not race while copying assets or create duplicate native TTS engines.
 - Updated `RaniTTS.java` to prefer the bundled neural voice and keep Android TTS only as a fallback when a verified non-network Persian voice is installed. Network-dependent Android voices are rejected.
-- Added `tools/provision_rani_tts.sh`: downloads pinned model and eSpeak data at build time, verifies both archive SHA-256 digests, checks required files, and places them under `app/src/main/assets/tts`.
+- Added `tools/provision_rani_tts.sh`: downloads the pinned Ganji model and eSpeak data at build time, verifies both archive SHA-256 digests, checks required files, and places them under `app/src/main/assets/tts`.
 - Updated `app/build.gradle`: `preBuild` depends on the asset-provision task, so the model and phonemizer data are packaged into the APK. No model download UI or first-run model download is added to the app.
 
 ### Expected packaging and device impact
 - The full-precision voice archive is about 67 MB compressed; the extracted ONNX model is about 63 MB, plus tokens and eSpeak data. The final APK will therefore be materially larger.
 - Model assets are copied once from APK assets into app-private storage on first use; subsequent launches reuse the versioned local files.
 - CPU provider is selected with a bounded 1–3 thread count. No NNAPI/GPU speedup is assumed. POCO F3 latency, heat, memory and battery impact remain unmeasured.
-- The chosen Piper voice is medium quality and was trained on read speech. The voice's sex is male per PiperHub's catalogue; natural spoken/colloquial phrasing still depends on RANI's generated text. This integration does not itself provide the full Goftari linguistic rewrite/lexicon used by the separate AvaCore GPL project, and no AvaCore source code was copied.
+- The chosen Piper voice is medium quality and is catalogued as male. Natural spoken/colloquial phrasing still depends on RANI's generated text. This integration does not itself provide the full Goftari linguistic rewrite/lexicon used by the separate AvaCore GPL project, and no AvaCore source code was copied.
 
 ### Verification status and constraints
 - Status: **TTS source integration and build-time asset provisioning added; not yet built or run**.
