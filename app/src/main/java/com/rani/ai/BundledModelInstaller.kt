@@ -72,12 +72,21 @@ object BundledModelInstaller {
     }
 
     @JvmStatic
-    fun isAsrReady(context: Context): Boolean = asrAssets.all { isAssetValid(context, it) }
+    fun isAsrReady(context: Context): Boolean {
+        val marker = File(File(context.filesDir, STORAGE_ROOT), ".nava_nano_q8.verified")
+        return marker.isFile && marker.readText().trim() == asrAssets.joinToString("\n") { it.sha256 } &&
+            asrAssets.all { asset ->
+                val file = File(File(context.filesDir, STORAGE_ROOT), asset.relativePath)
+                file.isFile && file.length() >= asset.minBytes
+            }
+    }
 
     @JvmStatic
     fun isQwenReady(context: Context): Boolean {
         val file = getQwenFile(context)
-        return file.isFile && file.length() >= QWEN_MIN_BYTES && sha256(file) == QWEN_SHA256
+        val marker = File(File(context.filesDir, STORAGE_ROOT), ".qwen3.verified")
+        return file.isFile && file.length() >= QWEN_MIN_BYTES &&
+            marker.isFile && marker.readText().trim() == QWEN_SHA256
     }
 
     @JvmStatic
