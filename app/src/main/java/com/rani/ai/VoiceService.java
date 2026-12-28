@@ -55,6 +55,7 @@ public class VoiceService extends Service {
     private volatile boolean modelsLoaded = false;
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
+    private volatile String currentPartialText = "";
     private float[] speakerVectorSum;
     private int speakerVectorCount;
     private final Runnable unrecognizedSpeechTimeout = () -> {
@@ -64,6 +65,7 @@ public class VoiceService extends Service {
             commandHandled = true;
             speechDetectedDuringCommand = false;
             if (!finalText.isEmpty()) acceptSpeechSegment(finalText, finalResult);
+            else if (!currentPartialText.isEmpty()) acceptSpeechSegment(currentPartialText, finalResult);
             else handleUnrecognizedSpeech();
         }
     };
@@ -206,7 +208,10 @@ public class VoiceService extends Service {
                 }
             } else if (listeningForCommand && !commandHandled) {
                 String partialText = extractPartialText(result);
-                if (!partialText.isEmpty() && !speakerEnrollmentMode) broadcastChatPartial(combineTurnText(partialText));
+                if (!partialText.isEmpty() && !speakerEnrollmentMode) {
+                    currentPartialText = partialText;
+                    broadcastChatPartial(combineTurnText(partialText));
+                }
                 String finalText = extractFinalText(result);
                 boolean enrollmentVectorReady = speakerEnrollmentMode && SpeakerVerifier.extractVector(result) != null;
                 if (!finalText.isEmpty() || enrollmentVectorReady) {
@@ -357,6 +362,7 @@ public class VoiceService extends Service {
 
     private void acceptSpeechSegment(String text, String resultJson) {
         if (!serviceRunning) return;
+        currentPartialText = "";
         if (speakerEnrollmentMode) { handleCommand(text, resultJson); return; }
         boolean endRequested = appendTurnSegment(text, resultJson);
         if (endRequested) { finalizeCurrentTurn(); return; }
@@ -427,7 +433,9 @@ public class VoiceService extends Service {
         mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
         String finalResult = speechManager == null ? "" : speechManager.finishAudio();
         String finalText = extractFinalText(finalResult);
+        if (finalText.isEmpty()) finalText = currentPartialText;
         if (!finalText.isEmpty()) appendTurnSegment(finalText, finalResult);
+        currentPartialText = "";
         finalizeCurrentTurn();
     }
 
@@ -464,6 +472,7 @@ public class VoiceService extends Service {
     }
 
     private void clearChatDraft() {
+        currentPartialText = "";
         ChatMessageStore.clearDraft(this);
         broadcastChatPartial("");
     }
@@ -569,6 +578,7 @@ public class VoiceService extends Service {
     private void endConversation() {
         pendingTurn.setLength(0);
         pendingTurnSnapshot = "";
+        currentPartialText = "";
         speakerVectorSum = null;
         speakerVectorCount = 0;
         clearChatDraft();
