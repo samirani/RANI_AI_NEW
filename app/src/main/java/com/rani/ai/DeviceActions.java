@@ -133,7 +133,9 @@ public final class DeviceActions {
             if (name.endsWith(suffix)) { name = name.substring(0, name.length() - suffix.length()).trim(); break; }
         }
         if (name.startsWith("زنگ بزن به ")) name = name.substring("زنگ بزن به ".length()).trim();
+        if (name.startsWith("تماس بگیر با ")) name = name.substring("تماس بگیر با ".length()).trim();
         if (name.startsWith("تماس با ")) name = name.substring("تماس با ".length()).trim();
+        if (name.startsWith("پیام بده به ")) name = name.substring("پیام بده به ".length()).trim();
         if (name.startsWith("پیامک به ")) name = name.substring("پیامک به ".length()).trim();
         name = name.replaceAll("^(رو|را)\\s+", "").replaceAll("\\s+(رو|را)$", "").trim();
         if (name.isEmpty() || name.matches(".*[0-9+].*")
