@@ -39,8 +39,9 @@ object LocalLanguageEngine {
             synchronized(lock) {
                 val activeConversation = conversation ?: return null
                 val history = pendingHistoryContext
+                val response = activeConversation.sendMessage(buildPrompt(userText, history)).toString().trim()
                 pendingHistoryContext = ""
-                activeConversation.sendMessage(buildPrompt(userText, history)).toString().trim()
+                response
             }
         } catch (_: Throwable) {
             null
