@@ -672,3 +672,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.11. Legacy online credential migration added
 
 - MainActivity now removes old encrypted Hooshi key material/preferences and attempts to delete the old Android Keystore alias during app startup. Runtime migration has not yet been device-tested.
+
+
+### 12.12. Historical comparison note
+
+- The older ChatGPT comparison document is explicitly labeled as a pre-offline-only snapshot; its former online-brain descriptions are superseded.

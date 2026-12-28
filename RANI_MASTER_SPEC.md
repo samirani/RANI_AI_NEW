@@ -1419,3 +1419,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Final reference scan found that source-level removal of the online client did not yet clear encrypted API-key preferences from an already-installed older app. Added `clearLegacyOnlineSettings()` to `MainActivity.onCreate()` before UI initialization.
 - It removes old key IV/ciphertext, model, online-enable and history preferences, and attempts to delete the `RANI_HOOSHI_AES` Android Keystore alias. If keystore cleanup fails, app startup continues; the online client and INTERNET permission are still absent.
 - This is a source change only; actual migration execution and keystore deletion must be verified after a later authorized installation.
+
+
+### 14.48 — Mark older ChatGPT comparison as historical
+
+- Added a clear supersession note to the comparison audit so its older hybrid/Hooshi/API-key descriptions cannot be mistaken for current product requirements. The report remains a historical comparison snapshot.

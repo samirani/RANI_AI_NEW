@@ -1,5 +1,7 @@
 # RANI AI — ChatGPT comparison audit (2026-12-28)
 
+> **Historical snapshot:** this comparison predates the offline-only decision. Any mention of hybrid operation, Hooshi, online requests, or API-key storage describes the former design and is superseded. Current RANI runtime has no online AI provider, API-key controls, or INTERNET permission.
+
 ## Reference standard
 Use ChatGPT as a quality reference for natural conversation, context continuity, transparent limitations, safe action execution and clear error handling. This is not a claim that a compact offline Android model can match a cloud-scale general model.
 
