@@ -34,7 +34,7 @@ class HybridSpeechManager {
                     joiner = File(dir, "joiner.int8.onnx").absolutePath
                 ),
                 tokens = File(dir, "tokens.txt").absolutePath,
-                numThreads = 3,
+                numThreads = 2,
                 provider = "cpu",
                 modelType = "zipformer2"
             )
@@ -63,18 +63,13 @@ class HybridSpeechManager {
         return try {
             val sampleCount = length / 2
             val samples = FloatArray(sampleCount)
-            var energy = 0.0
             for (i in 0 until sampleCount) {
                 val lo = audioData[i * 2].toInt() and 0xff
                 val hi = audioData[i * 2 + 1].toInt()
                 val sample = ((hi shl 8) or lo).toShort()
-                val value = sample / 32768.0f
-                samples[i] = value
-                energy += value * value
+                // Nava Nano reference input is raw 16-bit PCM normalized to [-1, 1].
+                samples[i] = sample / 32768.0f
             }
-            val rms = if (sampleCount > 0) kotlin.math.sqrt(energy / sampleCount).toFloat() else 0.0f
-            val gain = if (rms > 0.004f) (0.105f / rms).coerceIn(0.75f, 3.0f) else 1.0f
-            for (i in samples.indices) samples[i] = (samples[i] * gain).coerceIn(-0.98f, 0.98f)
 
             activeStream.acceptWaveform(samples, 16000)
             while (activeRecognizer.isReady(activeStream)) activeRecognizer.decode(activeStream)
