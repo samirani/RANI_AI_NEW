@@ -534,3 +534,34 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - The previous build253 APK used a disposable debug signing key because the persistent signing secret was not configured. Do not publish an update APK without a stable persistent signing key.
 
 **No-build enforcement:** the latest existing Actions run is build253 on commit `9b90ab3c`, before this remediation series. No new APK has been built after the user's instruction. The current workflow has `if: ${{ false }}`; do not re-enable it until the blockers are reviewed and the user separately authorizes a build.
+
+
+### 14.11 Direct voice-initiated phone calls (user-approved requirement, 2026-12-28)
+
+**User request:** The user explicitly asked RANI to place phone calls directly by voice command, not merely open the dialer, and requested that this requirement be recorded in this master specification at the same time as implementation.
+
+**Required behavior**
+- Support natural Persian commands that identify a saved contact and clearly request a call, including forms such as «به علی زنگ بزن»، «با علی تماس بگیر»، and «زنگ بزن به علی».
+- Resolve the spoken name against the phone's contacts. If no contact is found, report that clearly. If more than one matching contact/number is found, do not call; ask for a more specific name.
+- When the user has granted Android's `CALL_PHONE` runtime permission, an unambiguous explicit call command may initiate the call directly with `Intent.ACTION_CALL`.
+- If `CALL_PHONE` is not granted, do not attempt a direct call and do not bypass Android permission controls. Open the dialer with the resolved number using `ACTION_DIAL` as a safe fallback, and explain in Persian that direct calling requires the user to grant the call permission from RANI's permission settings.
+- Contact lookup requires `READ_CONTACTS`. Explain this permission and wait for the user to grant it through the app's permission UI before accessing contacts.
+- The permission declaration already exists in the manifest at this source snapshot. Runtime grant state must still be checked immediately before the action; a manifest declaration alone is not consent.
+- A direct call must only follow a clear call intent. A message request must continue to open the SMS composer and must never be converted into a call. Ambiguous speech, ambiguous contact matches, missing permissions, and exceptions must fail safely.
+- Do not silently call on wake-word detection, partial transcripts, or uncertain recognition. The call command must be finalized as a user command before action execution.
+- Keep Android permission consent separate from the spoken action request. The user must explicitly grant the Android permission in the app/system permission flow; RANI must not silently grant or bypass it.
+
+**Current source implementation status (2026-12-28; static source change only)**
+- `DeviceActions.java` now attempts `ACTION_CALL` for a uniquely matched contact only when `CALL_PHONE` is already granted.
+- If the call permission is missing, it falls back to `ACTION_DIAL` and tells the user how to enable direct-call permission in RANI settings.
+- Existing contact-name extraction routes common Persian call/message forms to contact lookup. A false rejection of names containing the substring «من» was narrowed so names such as «آمنه» are not rejected merely because they contain those letters.
+- `READ_CONTACTS` and `CALL_PHONE` are already declared in `AndroidManifest.xml`; the existing MainActivity permission UI exposes a call-permission control.
+- **Not yet verified:** no compile, unit test, lint, APK build, install, or POCO F3 call test has been run for this change. Do not claim that direct calling works on-device until verified.
+- Required POCO F3 acceptance tests: (1) with contact and call permissions granted, issue an explicit call command and verify the intended contact is called; (2) revoke call permission and verify only the dialer opens; (3) revoke contacts permission and verify no contact query occurs; (4) test duplicate names/numbers and verify no call is placed; (5) verify SMS commands still open the SMS composer and do not call; (6) test common Persian command variants and speech-recognition misfires.
+- The Android 13 / MIUI call-screen and permission behavior must be confirmed on the actual POCO F3.
+
+**Change tracking**
+- Source branch: `fix/contacts-command-routing`.
+- Implementation commit: `af3c467b4dc29e9577ad8178947946625386e4bf`.
+- This change is source-level implementation only. It is not merged into `main`, not built, and not device-tested.
+- The global no-build hold in section 14.8 remains fully active. Do not run Gradle build/package tasks or GitHub Actions build workflows.
