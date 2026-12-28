@@ -19,12 +19,22 @@ class HybridSpeechManager {
     private var recognizer: OnlineRecognizer? = null
     private var asrStream: OnlineStream? = null
     private var modelReady = false
+    @Volatile private var lastError: String = ""
+
+    fun getLastError(): String = lastError
 
     @Synchronized
     fun loadModel(context: Context): Boolean {
         close()
-        if (!BundledModelInstaller.ensureAsrInstalled(context)) return false
-        if (!BundledModelInstaller.isAsrReady(context)) return false
+        lastError = ""
+        if (!BundledModelInstaller.ensureAsrInstalled(context)) {
+            lastError = BundledModelInstaller.getLastErrorMessage() ?: "Bundled ASR model installation failed"
+            return false
+        }
+        if (!BundledModelInstaller.isAsrReady(context)) {
+            lastError = "Bundled ASR model is not marked ready after installation"
+            return false
+        }
         return try {
             val dir = BundledModelInstaller.getAsrDirectory(context)
             val modelConfig = OnlineModelConfig(
@@ -49,7 +59,8 @@ class HybridSpeechManager {
             asrStream = recognizer!!.createStream()
             modelReady = true
             true
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            lastError = "ASR initialization failed: ${error.javaClass.simpleName}: ${error.message ?: "no detail"}"
             close()
             false
         }
@@ -60,6 +71,7 @@ class HybridSpeechManager {
         if (!modelReady || length <= 1 || length > audioData.size) return ""
         val activeRecognizer = recognizer ?: return ""
         val activeStream = asrStream ?: return ""
+        lastError = ""
         return try {
             val sampleCount = length / 2
             val samples = FloatArray(sampleCount)
@@ -80,7 +92,8 @@ class HybridSpeechManager {
                 return buildResult(text, true)
             }
             if (text.isEmpty()) "" else buildResult(text, false)
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            lastError = "ASR audio processing failed: ${error.javaClass.simpleName}: ${error.message ?: "no detail"}"
             ""
         }
     }
@@ -90,13 +103,15 @@ class HybridSpeechManager {
         if (!modelReady) return ""
         val activeRecognizer = recognizer ?: return ""
         val activeStream = asrStream ?: return ""
+        lastError = ""
         return try {
             activeStream.inputFinished()
             while (activeRecognizer.isReady(activeStream)) activeRecognizer.decode(activeStream)
             val text = activeRecognizer.getResult(activeStream).text.trim()
             activeRecognizer.reset(activeStream)
             if (text.isEmpty()) "" else buildResult(text, true)
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            lastError = "ASR finalization failed: ${error.javaClass.simpleName}: ${error.message ?: "no detail"}"
             ""
         }
     }
