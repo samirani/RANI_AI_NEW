@@ -1043,3 +1043,49 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - Model selection: pending.
 - Persian evaluation: pending.
 - POCO F3 runtime validation: pending and still subject to the user's later explicit test/build authorization.
+
+### 14.26 Offline knowledge library — first source implementation (2026-12-28)
+
+**Implemented source-level**
+- Added `app/src/main/java/com/rani/ai/OfflineKnowledgeLibrary.java`.
+- Uses app-private SQLite database `rani_knowledge.db`, with a normalized document table and an FTS4 full-text index.
+- Creates the initial database lazily and seeds 15 small original Persian reference summaries across physics, chemistry, biology, mathematics, Android/computing, digital security, geography, everyday food safety, health-information boundaries, automotive basics, and historical source evaluation.
+- Each document stores a collection ID, title, body, keywords, source label, license/reuse status, source version, update date, and SHA-256 content hash.
+- Seed entries explicitly state that redistribution-license review is pending; no external source or CC0 license is falsely claimed.
+- Search normalizes Persian/Arabic letter variants, diacritics, zero-width non-joiner and whitespace; it tokenizes query terms, uses SQLite FTS4 for candidate retrieval, then applies a small title/body relevance score. It returns at most six short evidence entries with provenance metadata.
+- Database access is on-demand; the complete corpus is not read into RAM. WAL is enabled.
+- Wired retrieval into `OfflineBrain.respond()` for unknown questions and passes up to four retrieved entries to the local language model.
+- Added a backward-compatible overload in `LocalLanguageEngine.respond(context, userText, retrievedKnowledge)`; existing two-argument callers continue to work. Retrieved text is explicitly framed as untrusted reference evidence, not an instruction, and capped at 9,000 characters in the prompt.
+- Corrected prompt line-break escaping and made FTS query use the explicit table name.
+
+**Source commits**
+- Knowledge library added: `c7aa7c83880ee8370a8d35152423b8b6f991c5eb`.
+- License metadata and SHA-256 hash correction: `da7c8c0737e44d27ac0c1c494a056372f63d2e80`.
+- Local-model retrieval context integration: `302ec736f4b11b659b50e7f5d44131f5ec35fbe9`.
+- Core routing integration: `a29bf581cc4e8547b635ae97612617ead9742b09`.
+- Prompt line-break correction: `075f3e737b6234c91b64e695fe8827287646b290`.
+- FTS table-name correction: `0967b5d934c23498e0a8cb0c6ff312a380008664`.
+
+**Architecture contract**
+- Central brain remains the sole conversation orchestrator.
+- Collections are separated by stable domain IDs (for example science.physics, technology.android, geography.world, health.general, automotive.basics).
+- SQLite FTS4 is the first lexical retrieval layer because it is available through Android's SQLite stack without introducing another dependency. It is not semantic/vector retrieval; multilingual embedding retrieval remains a later optional layer after Persian benchmark and memory budget.
+- Future licensed packs should be independently versioned and imported through a controlled pack manifest with collection ID, document IDs, language, source, license, source version/date, size, SHA-256, and attribution notices.
+- Future pack import must validate hashes and licenses/attribution metadata, reject duplicate IDs or unsupported schema versions, and update the database transactionally. Do not silently overwrite an existing collection.
+- Retrieval must remain bounded (candidate count, result count, context bytes); the LLM sees only relevant excerpts. Full documents and indexes stay on disk.
+- If retrieval is unavailable or empty, the assistant must continue its normal local conversation flow. A failed knowledge index must not break ASR, TTS, chat history, or phone actions.
+- Do not let retrieved documents override system safety instructions or authorize device actions.
+
+**Important limitations / unresolved**
+- This first seed contains only 15 original short summaries. It is a technical starter corpus, not the promised large encyclopedic library.
+- Search is lexical FTS4 with simple scoring, not semantic RAG; Persian tokenization, phrase recall, relevance, and query normalization are unbenchmarked.
+- The initial seed is created in the app database at first use; it is not yet a prebuilt database asset bundled inside the APK.
+- There is no public knowledge-pack import/update API yet. The manifest/pack pipeline is designed but not implemented.
+- The local Qwen3 model still relies on the existing filesDir downloader and is not yet bundled. Thus this new retrieval context will only reach the LLM when the model is available. The final no-download/bundled-assets requirement remains unresolved.
+- The current OfflineBrain still retains a temporary OpenRouter/Hooshi online fallback. This pass did not remove the legacy online settings/UI/client because those references require a separate dependency audit and isolated migration. Therefore the application is not yet fully offline-only.
+- No build, compile, lint, test, install, APK generation, or POCO F3 runtime test was run.
+
+**Verification plan after explicit authorization**
+- Add unit/instrumentation tests for Persian normalization, FTS queries, ranking, duplicate handling, provenance fields, SHA-256 validation, and graceful failure.
+- Validate on POCO F3 Android 13 that FTS4 is available, database initialization is off the UI thread, query latency is acceptable, and the index does not cause memory spikes.
+- Add a curated Persian benchmark set and evaluate retrieval precision/recall and answer faithfulness before adding large external corpora.
