@@ -3,7 +3,6 @@ package com.rani.ai;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.os.Build;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
@@ -26,8 +25,7 @@ public class AudioRecorder {
     }
 
     public synchronized boolean start(AudioCallback callback) {
-        if (Build.VERSION.SDK_INT >= 23
-                && appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+        if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                 != PackageManager.PERMISSION_GRANTED) return false;
         if (recording) return true;
         try {
