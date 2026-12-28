@@ -611,3 +611,26 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - This branch is based on the unmerged direct-call source branch and must not be merged into `main` until review.
 - Changes are static source hardening and diagnostics only; no APK build or device test has been performed.
 - Section 14.8's no-build hold remains in force.
+
+### 14.13 Confirmed physical device details from user screenshots (2026-12-28)
+
+**User-provided device evidence**
+- Device name: POCO F3.
+- Model identifier: `M2012K11AG`.
+- Android version: Android 13; build `TKQ1.221114.001`.
+- Android security update shown: `2024-03-01`.
+- MIUI/system software version shown in About phone: `1.0.5.0.TKHMIXM` (the detailed-information screen displays the same components in reverse order as `TKHMIXM.1.0.5.0`).
+- RAM display: `8 GB + 8 GB`. The screenshot does not establish whether the additional 8 GB is physical RAM or MIUI memory extension; do not treat the full 16 GB as physical RAM for memory-budget planning.
+- CPU display: octa-core, maximum frequency `3.2 GHz`. The exact chipset name is not shown in these screenshots; keep the previously identified Snapdragon 870 platform as a repository/audit assumption until independently confirmed from device diagnostics.
+- Internal storage capacity: `256 GB`.
+- **Available-storage reading is inconsistent across the two screenshots:** About phone shows `207.4 GB / 256 GB`, while Detailed information shows `48.6 GB available / 256 GB total`. Do not use either free-space figure as a verified current value; re-check on the device before large model downloads.
+- These values are transcribed from user-provided screenshots on 2026-12-28. They confirm the model, Android release/build, MIUI version, displayed RAM configuration, CPU core/frequency description, and storage capacity. They do not prove app runtime compatibility.
+
+**Engineering implications**
+- Use Android API 33 behavior as the actual target-device runtime baseline; compile/target SDK settings remain separate build configuration choices.
+- Treat the device as ARM64 for native Sherpa-ONNX packaging, but verify packaged JNI libraries in a future controlled CI verification.
+- Budget memory conservatively against 8 GB physical RAM unless device diagnostics prove otherwise; MIUI's additional 8 GB display must not be counted as equivalent physical RAM.
+- Before recommending or initiating model downloads, check actual free internal storage because the screenshots disagree.
+- This profile is documentation-only. No build, test, install, APK generation, or device-side validation was performed as part of recording it.
+- The global no-build hold in section 14.8 remains active.
+
