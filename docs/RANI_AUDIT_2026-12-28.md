@@ -353,3 +353,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - No definitive source-side defect explaining the screenshot was established. The current evidence does not justify changing application source or declaring the APK corrupt. Plausible remaining causes include an incomplete/corrupted download or transfer, installing a different file than the published Release asset, or an update-signature mismatch with an already-installed RANI package; these remain hypotheses until the exact downloaded APK is checked.
 - No APK was downloaded or inspected in this investigation; no source, build configuration, workflow, or application code was changed; no build, installation, or device test was performed.
 - Next diagnostic requirement: compare the exact APK file on the phone with the published asset digest and establish whether this was a fresh install or an update over an existing RANI installation. Request the download source and install context before making any corrective source change.
+
+
+## 2026-12-29 00:48 Asia/Tehran — تست گفتاری پس‌زمینه روی POCO F3 (گزارش مستقیم کاربر)
+- کاربر تأیید کرد برنامه باز می‌شود، رابط و منوها فارسی‌اند، دکمه «فعال‌کردن رانی» وجود دارد و فشردن آن خطا ایجاد نمی‌کند.
+- کاربر گزارش کرد پس از فعال‌سازی و خروج از برنامه، با گفتن «سلام رانی»، دستیار واکنش نشان داده و منظور گفتار او را درک کرده است.
+- نتیجه فقط به‌عنوان **تست موفقِ گزارش‌شده توسط کاربر** ثبت می‌شود؛ مشاهده مستقل لاگ یا اندازه‌گیری دستگاه در دسترس نیست.
+- پاسخ صوتی یا متنی بودن خروجی هنوز نامشخص است و TTS فارسی تأیید نشده.
+- بررسی صریح اعلان foreground و تداوم سرویس پس از خاموش‌شدن صفحه هنوز باقی است.
+- تغییر کد/پیکربندی: ندارد. ساخت APK: انجام نشد. فایل‌های تغییرکرده: فقط همین دو سند مستندات.
+- اقدام بعدی: روشن‌کردن نوع خروجی پاسخ رانی و ادامه آزمون‌های سرویس/اعلان.
