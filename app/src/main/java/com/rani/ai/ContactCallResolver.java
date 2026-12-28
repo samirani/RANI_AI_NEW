@@ -80,7 +80,7 @@ public final class ContactCallResolver {
 
         List<Choice> matches = findMatches(context, name);
         if (matches.isEmpty()) {
-            return "مخاطبی با نام «" + name + "» و شماره ذخیره‌شده پیدا نکردم.";
+            return "مخاطبی با نام «" + name + "» و شماره ذخیره‌شده پیدا نکردم؛ می‌تونی شماره رو مستقیم بگی تا شماره‌گیر رو باز کنم.";
         }
         if (matches.size() == 1) return placeCall(context, matches.get(0).number);
 
