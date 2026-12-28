@@ -378,3 +378,11 @@ Static comparison against the master spec found that §14.6's approved voice-sig
 - Bundle the speaker model in the APK with pinned SHA-256; extract privately on first enrollment/use. Remove all runtime speaker-model download controls.
 - Require explicit consent, three guided samples, retry/cancel/re-enroll/delete; persist only AES-GCM encrypted embeddings, never raw audio. Persian/Shirazi model accuracy is not validated; match is not authentication.
 - No build/test/device validation. Stage 7 in progress.
+
+
+### Stage 7 item 1 — legacy enrollment restoration review (2026-12-28)
+- Retrieved the archived enrollment screen and verifier, plus historical service integration.
+- Found the old screen still exposes a runtime CAM++ download button and calls download APIs removed from the current no-runtime-download speech manager; direct restoration would not compile against current source.
+- Found a critical behavior conflict in historical `VoiceService.handleCommand`: when speaker recognition is enabled, missing profile/model/vector or a low similarity score prevents command execution. This is explicitly forbidden by the approved current requirement.
+- Decision: do not copy the archived service gate or screen unchanged. Port enrollment independently, and ensure speaker matching can never block normal assistant commands. Require a verified, build-bundled model before enabling enrollment; no runtime download UI.
+- This is a completed source review, not an implementation. No source change, build, test, APK, installation or device test was performed. Stage 7 remains in progress.
