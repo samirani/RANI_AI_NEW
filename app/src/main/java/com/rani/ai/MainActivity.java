@@ -693,9 +693,8 @@ public class MainActivity extends Activity {
     }
 
     private void toggleAssistant() {
-        if (!assistantEnabled && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissionsIfNeeded();
-            addMessage("برای شنیدن صدای تو باید اجازه میکروفون رو تأیید کنی.", false);
+        if (!assistantEnabled && requestPermissionsIfNeeded()) {
+            addMessage("برای روشن شدن دستیار، مجوزهای لازم را در پنجره اندروید تأیید کن؛ سپس دوباره دکمه روشن‌کردن را بزن.", false);
             return;
         }
         Intent intent = new Intent(this, VoiceService.class);
@@ -804,11 +803,15 @@ public class MainActivity extends Activity {
         requestDialog.show();
     }
 
-    private void requestPermissionsIfNeeded() {
+    private boolean requestPermissionsIfNeeded() {
         java.util.ArrayList<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.POST_NOTIFICATIONS);
-        if (!missing.isEmpty()) requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
+        if (!missing.isEmpty()) {
+            requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
+            return true;
+        }
+        return false;
     }
 
     private LinearLayout panel() {
