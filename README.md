@@ -22,7 +22,7 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 |---|---|---|
 | Persian ASR | Sherpa-ONNX + Nava Nano v1 Q8 streaming Zipformer2 | Pinned Apache-2.0 model assets staged at build time and bundled in the APK; extracted and SHA-verified locally |
 | Speaker identity | Removed from the current baseline | No CAM++ model or speaker-enrollment UI |
-| Local language model | Qwen3-0.6B LiteRT-LM | Pinned Apache-2.0 model asset staged at build time and bundled in the APK; extracted and SHA-verified locally |
+| Local language model | Qwen3-0.6B LiteRT-LM (offline-only; no cloud fallback) | Pinned Apache-2.0 model asset staged at build time and bundled in the APK; extracted and SHA-verified locally |
 | TTS | Android system TextToSpeech through `RaniTTS` | Uses the system-default engine; AvaCore can provide offline Persian output when selected as default and its offline Persian voice is available |
 
 **Vosk is intentionally removed and must not be restored.** The current repository has no active Vosk dependency, manager, model assets, or extraction workflow. Historical Vosk files are excluded from recovery by the user's explicit decision.
@@ -32,10 +32,6 @@ The RANI-managed model baseline is Nava Nano Q8 plus Qwen3-0.6B (about 398.3 MiB
 The target phone's Persian speech output currently depends on Android's system TTS provider (AvaCore when selected as the default engine). This is not a bundled TTS model and is not guaranteed on arbitrary devices. RANI must detect a missing offline Persian voice rather than claim speech output is ready.
 
 Qwen3-0.6B is a compact local fallback, not a substitute for a large general reasoning model. Its RAM use, speed, heat and battery impact must be measured on the POCO F3 before calling the offline engine powerful or reliable.
-
-## Online API and privacy
-
-- Recent chat history is **not** sent online by default. The user must enable the separate opt-in control. Common API-key and bearer-token patterns are redacted from both the current prompt and opt-in history before transmission.
 
 ## Repository workflow
 
@@ -49,14 +45,14 @@ The GitHub Actions workflow is intentionally hard-disabled during remediation. I
 ## Current blockers
 
 1. No Android/Gradle compile, lint, project test suite, APK build, install or POCO F3 device test has been run. Source-level invariants and an isolated speech-text logic harness have been checked.
-3. The pinned build-time asset staging task and first-run extraction path have not yet been compiled or run; APK size and free-storage needs are estimates.
-4. Qwen3 memory preflight and runtime behavior need validation on the POCO F3; the app now fails gracefully when available memory is below its configured reserve.
-5. Nava Nano standard-Persian and colloquial-Persian recognition accuracy, endpoint behavior, latency and thermal impact need target-device validation.
-6. No project test sources exist; automated unit/integration tests and a reproducible build/test workflow are still incomplete.
-7. Android action coverage is partial: the current command layer is fixed branches, and several system toggles open Settings rather than changing the setting automatically.
-8. Wake-word detection uses continuous ASR rather than a dedicated low-power wake-word model; battery and false-activation behavior are untested.
-9. A male Persian TTS voice cannot be guaranteed by the installed Android TTS engine; voice selection is best-effort and system volume remains the loudness limit.
-10. Chat history is app-private but not encrypted at rest and currently retains up to 300 messages. If notification access is enabled, up to 12 recent notification entries (maximum 500 characters each) are also stored locally and are not encrypted at rest.
+2. The pinned build-time asset staging task and first-run extraction path have not yet been compiled or run; APK size and free-storage needs are estimates.
+3. Qwen3 memory preflight and runtime behavior need validation on the POCO F3; the app now fails gracefully when available memory is below its configured reserve.
+4. Nava Nano standard-Persian and colloquial-Persian recognition accuracy, endpoint behavior, latency and thermal impact need target-device validation.
+5. No project test sources exist; automated unit/integration tests and a reproducible build/test workflow are still incomplete.
+6. Android action coverage is partial: the current command layer is fixed branches, and several system toggles open Settings rather than changing the setting automatically.
+7. Wake-word detection uses continuous ASR rather than a dedicated low-power wake-word model; battery and false-activation behavior are untested.
+8. A male Persian TTS voice cannot be guaranteed by the installed Android TTS engine; voice selection is best-effort and system volume remains the loudness limit.
+9. Chat history is app-private but not encrypted at rest and currently retains up to 300 messages. If notification access is enabled, up to 12 recent notification entries (maximum 500 characters each) are also stored locally and are not encrypted at rest.
 
 The source code may contain changes that have not yet been compiled. Treat all newly implemented behavior as **unverified until a later authorized build and device test pass**.
 

@@ -1355,3 +1355,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Removed remaining online-only UI translation labels and made the internet-status answer accurately state that RANI does not connect to the internet.
 - Static follow-up: diagnostics no longer references `OpenRouterClient`; no runtime network permission remains in the manifest.
 - No build or device test; the no-build hold remains active.
+
+
+### 14.38 follow-up — remove legacy credentials on upgrade and retire dictionary source
+
+- Added a one-time startup cleanup in `MainActivity` that removes legacy online API ciphertext/IV, model, enablement and history preferences, and deletes the old `RANI_HOOSHI_AES` Android Keystore alias when present. Cleanup failure does not block startup. This prevents a previously entered API key from remaining stored after the online feature was removed.
+- The English↔Persian translation download activity and manager are now unreferenced, unregistered legacy source. They are removed from the repository so the project no longer contains a dormant in-app dictionary download implementation that could be mistaken for the Persian ASR lexicon.
+- No build or runtime test; the no-build hold remains active.

@@ -613,3 +613,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - Removed stale `OpenRouterClient` references and online connectivity diagnostics from `DiagnosticsActivity.java`; the page now covers local models and permissions only. Removed remaining obsolete online labels from MainActivity.
 - No compile or runtime test has been performed.
+
+
+### 12.2. Legacy-data and dormant dictionary cleanup
+
+- Added startup migration cleanup to remove old Hooshi encrypted-key preferences and the `RANI_HOOSHI_AES` Android Keystore alias if present, plus old model/enable/history preferences.
+- Deleted unreferenced `DictionaryActivity.java` and `DictionaryManager.kt`. The translation database downloader was not a Persian ASR lexicon and is no longer retained as dormant code.
+- No compile/runtime test; no-build hold unchanged.
