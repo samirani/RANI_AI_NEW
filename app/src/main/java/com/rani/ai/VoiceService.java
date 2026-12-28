@@ -175,11 +175,12 @@ public class VoiceService extends Service {
 
             if (!wakeWordDetected) {
                 if (wakeWordManager.processResult(result)) {
+                    String wakeRemainder = extractAfterWakeWord(result);
                     wakeWordDetected = true;
                     listeningForCommand = false;
                     commandHandled = false;
                     ChatMessageStore.append(this, "user", "سلام رانی");
-                    mainHandler.post(this::beginCommandListening);
+                    mainHandler.post(() -> beginCommandListening(wakeRemainder));
                     return;
                 }
             } else if (listeningForCommand && !commandHandled) {
@@ -267,12 +268,19 @@ public class VoiceService extends Service {
     }
 
     private void beginCommandListening() {
+        beginCommandListening("");
+    }
+
+    private void beginCommandListening(String initialText) {
         if (!serviceRunning) return;
         pendingTurn.setLength(0);
-        pendingTurnSnapshot = "";
+        String initial = initialText == null ? "" : IntentNormalizer.normalize(initialText).trim();
+        if (!initial.isEmpty()) pendingTurn.append(initial);
+        pendingTurnSnapshot = pendingTurn.toString().trim();
         speakerVectorSum = null;
         speakerVectorCount = 0;
         clearChatDraft();
+        if (!pendingTurnSnapshot.isEmpty()) broadcastChatPartial(pendingTurnSnapshot);
         listeningForCommand = false;
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
@@ -552,6 +560,20 @@ public class VoiceService extends Service {
         try { return new JSONObject(json).optString("text", "").trim(); }
         catch (Exception e) { return ""; }
     }
+    private String extractAfterWakeWord(String json) {
+        try {
+            JSONObject object = new JSONObject(json);
+            String text = object.optString("text", "");
+            if (text.isEmpty()) text = object.optString("partial", "");
+            String normalized = IntentNormalizer.normalize(text);
+            int index = normalized.indexOf("رانی");
+            if (index < 0) return "";
+            return normalized.substring(index + "رانی".length()).trim();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
     private String extractPartialText(String json) {
         try { return new JSONObject(json).optString("partial", "").trim(); }
         catch (Exception e) { return ""; }
