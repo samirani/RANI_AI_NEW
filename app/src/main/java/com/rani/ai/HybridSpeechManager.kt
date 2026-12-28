@@ -357,7 +357,7 @@ class HybridSpeechManager {
                     File(dir, ASR_MARKER).writeText(MODEL_REVISION)
                     if (!isModelDownloaded(context)) throw IllegalStateException("فایل‌های مدل گفتار کامل نیستند.")
                     listener.onProgress(100)
-                    listener.onComplete(true, "مدل گفتار شنوا ریزه ۱.۶ (حدود ۶۵ مگابایت) دانلود و از نظر SHA-256 بررسی شد. مدل تشخیص گوینده جداگانه و اختیاری است.")
+                    listener.onComplete(true, "مدل گفتار شنوا ریزه ۱.۶ (حدود ۷۰ مگابایت) دانلود و از نظر SHA-256 بررسی شد. مدل تشخیص گوینده جداگانه و اختیاری است.")
                 } catch (e: Exception) {
                     File(dir, ASR_MARKER).delete()
                     listener.onComplete(false, "دانلود موتور گفتار ناموفق بود: ${e.message ?: "خطای نامشخص"}")
