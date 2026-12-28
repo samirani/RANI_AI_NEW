@@ -14,7 +14,7 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 - Service on/off and spoken-response on/off are independent controls. Persian TTS prefers an installed offline male voice when the engine identifies one, offers a voice picker, and has a configurable output-volume slider; Android system volume remains the final loudness limit.
 - Android permissions are requested when the relevant feature is used. Accessibility and other special permissions require the user's own approval in Android settings.
 - Voice calls resolve a spoken phone number or contact, ask for a second spoken confirmation, and request READ_CONTACTS/CALL_PHONE only when needed. If direct-call permission is declined, RANI offers the system dialer; it never places a call on the first utterance.
-- The optional CAM++ speaker-identity/enrollment feature has been removed from the current product baseline because the selected checkpoint has no validated Persian/Shirazi accuracy and is not required for core ASR or commands.
+- The optional CAM++ speaker-identity/enrollment feature has been removed from the current product baseline because the selected checkpoint has no validated Persian speaker-verification accuracy and is not required for core ASR or commands.
 - A diagnostics screen reports model, network, provider and permission state without exposing API keys.
 
 ## Current speech and language architecture
@@ -29,7 +29,7 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 
 **Vosk is intentionally removed and must not be restored.** The current repository has no active Vosk dependency, manager, model assets, or extraction workflow. Historical Vosk files are excluded from recovery by the user's explicit decision.
 
-The RANI-managed model baseline is Nava Nano Q8 plus Qwen3-0.6B (about 398.3 MiB combined before packaging overhead). The build task downloads only immutable model revisions, verifies pinned SHA-256 values, and stages the weights into APK assets. The app extracts them locally on first use; there is no in-app model download path. CAM++ is excluded because speaker verification is optional and its Persian/Shirazi accuracy is unvalidated.
+The RANI-managed model baseline is Nava Nano Q8 plus Qwen3-0.6B (about 398.3 MiB combined before packaging overhead). The build task downloads only immutable model revisions, verifies pinned SHA-256 values, and stages the weights into APK assets. The app extracts them locally on first use; there is no in-app model download path. CAM++ is excluded because speaker verification is optional and its Persian speaker-verification accuracy is unvalidated.
 
 The target phone's Persian speech output currently depends on Android's system TTS provider (AvaCore when selected as the default engine). This is not a bundled TTS model and is not guaranteed on arbitrary devices. RANI must detect a missing offline Persian voice rather than claim speech output is ready.
 
@@ -53,15 +53,15 @@ The GitHub Actions workflow is intentionally hard-disabled during remediation. I
 
 ## Current blockers
 
-1. No compile, lint, automated test, APK build, install or POCO F3 device test has been run for the current remediation commits.
+1. No Android/Gradle compile, lint, project test suite, APK build, install or POCO F3 device test has been run. Source-level invariants and an isolated speech-text logic harness have been checked.
 2. The Hooshi HTTP 401 must be resolved without exposing the API key.
 3. The pinned build-time asset staging task and first-run extraction path have not yet been compiled or run; APK size and free-storage needs are estimates.
 4. Qwen3 memory preflight and runtime behavior need validation on the POCO F3; the app now fails gracefully when available memory is below its configured reserve.
-5. Nava Nano Persian/Shirazi recognition accuracy, endpoint behavior, latency and thermal impact need target-device validation.
-6. Automated source tests and a reproducible build/test workflow are still incomplete.
+5. Nava Nano standard-Persian and colloquial-Persian recognition accuracy, endpoint behavior, latency and thermal impact need target-device validation.
+6. No project test sources exist; automated unit/integration tests and a reproducible build/test workflow are still incomplete.
 7. Android action coverage is partial: the current command layer is fixed branches, and several system toggles open Settings rather than changing the setting automatically.
 8. Wake-word detection uses continuous ASR rather than a dedicated low-power wake-word model; battery and false-activation behavior are untested.
-9. A male Persian TTS voice and Shirazi accent cannot be guaranteed by the installed Android TTS engine; voice selection is best-effort and system volume remains the loudness limit.
+9. A male Persian TTS voice cannot be guaranteed by the installed Android TTS engine; voice selection is best-effort and system volume remains the loudness limit.
 10. Chat history is app-private but not encrypted at rest and currently retains up to 300 messages. If notification access is enabled, up to 12 recent notification entries (maximum 500 characters each) are also stored locally and are not encrypted at rest.
 
 The source code may contain changes that have not yet been compiled. Treat all newly implemented behavior as **unverified until a later authorized build and device test pass**.
