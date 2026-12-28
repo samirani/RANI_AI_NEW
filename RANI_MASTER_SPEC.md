@@ -731,3 +731,52 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - The app must never ask the user to paste an API key into ChatGPT, a screenshot, logs, or source control.
 - A locally accepted key format does not prove that Hooshi accepts the key. The connection test remains the way to verify account/key validity; if authentication fails, RANI must clearly report the failure and continue offline.
 - The user has asked to prioritize fixing all remaining non-online issues. Keep APK creation and device testing on hold until source remediation and the user separately approves a build.
+
+
+### 14.17 Consolidated source audit and remediation checkpoint (2026-12-28)
+
+**Audited source head before this document update:** `ffd888055e21682b0069ecea95f047d5572503cd` on `prebuild/final-audit-2026-12-28`. This is a repository/source review, not a device acceptance report.
+
+#### Changes made in this work session
+- Confirmed the optional online-AI behavior from the user's latest decision: no saved Hooshi key means no online request; saving a key successfully enables the online route; clearing the key disables it; the user can manually disable it while retaining the key. The current `MainActivity` save path and `OpenRouterClient.respond()` guard were inspected. A saved `hk-` prefix is only local format validation, not proof of provider authentication.
+- Confirmed that the source-only verification workflow runs JVM tests and Android Lint, while the APK-producing workflow remains hard-disabled. No APK build/package/upload/release/install was initiated.
+- Re-reviewed the chat bridge, voice-service lifecycle, audio recorder cleanup, Sherpa-ONNX/Qwen model loading, online-client guard, command normalization, action handling, Accessibility service, manifest declarations, Gradle configuration, and CI workflows.
+- **Safety correction:** contact calls now always open Android's system dialer with the selected contact's number. RANI does not use `ACTION_CALL` even when CALL_PHONE permission exists; the user must review the recipient and press the system Call button. Removed the unnecessary direct-call permission control from the app settings. This correction is source-implemented but awaits the current CI verification run.
+- Relevant source commits: `16c8b7e8d93b924dc096a76ce64c0b53f1e3a7d1` (contact calls require dialer confirmation) and `ffd888055e21682b0069ecea95f047d5572503cd` (remove direct-call permission UI).
+
+#### Current implementation status — do not overstate
+| Area | Source status | Build / device status |
+|---|---|---|
+| Main chat, saved user/assistant messages, live partial transcript, end-turn flow, status-only notification | Implemented in source per audit | Not built or device-tested |
+| Foreground service master toggle and separate TTS mute | Implemented in source; lifecycle edge cases remain | Not built or device-tested |
+| Sherpa-ONNX + Shenava Rizeh ASR and optional CAM++ speaker model | Integrated in source; model/license/language risks remain | Native loading and POCO F3 behavior unverified |
+| «سلام رانی» wake phrase | Source path exists through continuous ASR; no dedicated low-power KWS | Reliability, false activation, battery and screen-off behavior unverified |
+| Persian voice output | Android TTS integration and voice/volume controls in source | Installed Persian male voice and actual sound unverified |
+| Local Qwen3-0.6B brain | Source integration and model integrity check exist | Model download/inference, memory and useful Persian quality unverified |
+| Optional Hooshi online brain | Key-gated source path; user can toggle; key is Keystore-encrypted at rest | Provider HTTP 401/account validity unresolved; mobile-key design is not suitable for public distribution |
+| Natural Persian phone commands | Normalization plus a finite set of deterministic actions | Not a general-purpose agent; broad action registry is not complete |
+| Contact lookup, call and SMS | Contact lookup and composer/dialer handoff in source; calls now require manual dialer confirmation | Permission flows and contact ambiguity require device testing |
+| Settings, flashlight, volume, timer/alarm, app launch, calendar/file chooser, notification access, Accessibility navigation | Partial source implementations | Individual actions and OEM behavior unverified; several connectivity controls only open Android Settings |
+| Privacy, data and model handling | API-key encryption, optional history opt-in, secret redaction and app-private chat store in source | Chat history is not encrypted at rest; retention/clear-history UX and full threat review remain open |
+| CI verification | No-APK test/lint workflow configured | Latest run for this checkpoint must finish successfully before source verification is called green |
+| APK, signing, update install and release | Intentionally held | No APK built; persistent signing secrets and upgrade path not verified |
+
+#### Remaining work that is still required
+1. **Compile/test gate:** wait for the newest no-APK CI run after the two call-safety commits and this document update. Inspect test and lint jobs/steps. A prior successful run on an earlier commit does not verify the current head.
+2. **Automated tests:** expand tests for chat partial/final ordering and duplicate suppression, multi-segment turns, speaker-enrollment fail-closed behavior, permission-denied paths, contact ambiguity, dialer-only calls, model hash rejection, online-key enable/clear/manual-disable behavior, and safe AI decision parsing.
+3. **Phone action architecture:** replace the growing collection of phrase branches with a structured, typed action registry. Each action must define argument validation, required runtime/special access, confirmation level, execution result, and a truthful user-facing response. Do not let model-generated output execute arbitrary actions.
+4. **Phone-action coverage:** continue implementing feasible alarms/timers, contacts, call/SMS handoff, notification reading, app navigation, calendar and file workflows. Do not claim that Wi-Fi/Bluetooth/mobile data/airplane mode/DND can be toggled directly where Android 13/OEM policy only permits opening Settings.
+5. **Online AI:** the current provider authentication failure remains unresolved. Never ask the user to paste a key into ChatGPT or commit it. Before public distribution, move provider credentials behind a server-side proxy or explicitly keep this as a private, user-managed experimental integration.
+6. **Offline intelligence:** Qwen3-0.6B is a compact fallback, not evidence of powerful general-purpose offline intelligence. Assess alternatives only with licensing, RAM, latency, Persian quality and POCO F3 compatibility evidence.
+7. **Speech/model readiness:** verify Shenava `tokens.txt` with a checksum from the exact pinned model revision; review GPL-3.0-or-later redistribution obligations; record Qwen model license; assess CAM++ Persian/Shirazi suitability or keep speaker verification optional and fail-closed.
+8. **Reliability/privacy:** add durable/cancellable/resumable model downloads; assess encrypted chat-history storage and retention controls; test microphone contention, process death, battery/thermal use, MIUI autostart/background restrictions and permission revocation.
+9. **Release readiness:** verify a persistent signing keystore and GitHub secrets without exposing them. No Gradle wrapper is checked in. Package/signature/ABI/update-install checks remain undone.
+10. **Device acceptance:** after source checks and user approval of an APK build, test every accepted workflow on the actual POCO F3 Android 13. This is a later, separate gate; source inspection and CI cannot substitute for it.
+
+#### Latest CI state at the time of this update
+- The prior run `52255915768` was still reported as in progress during inspection; it was not a completed success.
+- A subsequent run for the contact-call safety correction was created, then superseded by the next push under the workflow's concurrency rule.
+- The newest run observed before this document update was `52256192397`, status **pending**, on source commit `ffd888055e21682b0069ecea95f047d5572503cd`. It is not a pass. The master-document commit will trigger another run; inspect that newest run after this update.
+- Earlier run `52249308551` succeeded on an earlier commit, but it does not validate the current source head.
+
+**Decision and hold:** this checkpoint is not a declaration that all features are complete. The source has meaningful implemented portions, but important work remains in structured command execution, tests, online authentication/security, model licensing/integrity, reliability, and all device-only acceptance. Keep the APK workflow hard-disabled. Do not build, publish, install, or ask the user to test an APK until the source-level gates are closed or explicitly accepted and the user separately authorizes APK production.
