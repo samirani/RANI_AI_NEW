@@ -44,7 +44,7 @@ Qwen3-0.6B is a compact local fallback, not a substitute for a large general rea
 - Master requirements: [RANI_MASTER_SPEC.md](RANI_MASTER_SPEC.md)
 - Current source audit and remediation log: [docs/RANI_AUDIT_2026-12-28.md](docs/RANI_AUDIT_2026-12-28.md)
 - Speech engine migration notes: [docs/SPEECH_ENGINE_MIGRATION.md](docs/SPEECH_ENGINE_MIGRATION.md)
-- Legacy Persian specification: [docs/RANI_PROJECT_SPEC_FA.md] (historical only; the master spec takes precedence)
+- Legacy Persian specification: [docs/RANI_PROJECT_SPEC_FA.md](docs/RANI_PROJECT_SPEC_FA.md) (historical only; the master spec takes precedence)
 
 The GitHub Actions workflow is intentionally hard-disabled during remediation. It must not be re-enabled or dispatched until source review is complete and the user separately approves a build. Future builds must use a persistent signing key; disposable GitHub debug signing is not acceptable for update installs.
 
