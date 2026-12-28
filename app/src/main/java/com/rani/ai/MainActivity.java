@@ -45,7 +45,6 @@ public class MainActivity extends Activity {
     private ScrollView chatScroll;
     private EditText messageInput;
     private TextView statusText, micState, settingsPanel, voiceDraftBubble;
-    private Button endTurnButton;
     private boolean chatReceiverRegistered = false;
     private boolean suppressAutoScroll = false;
     private final BroadcastReceiver chatReceiver = new BroadcastReceiver() {
@@ -173,11 +172,6 @@ public class MainActivity extends Activity {
         voiceButton = actionButton(isEnglishUi() ? "🎙  Enable listening" : "🎙  روشن کردن شنیدن", Color.rgb(38, 166, 154), Color.WHITE);
         voiceButton.setOnClickListener(v -> toggleAssistant());
         controls.addView(voiceButton, new LinearLayout.LayoutParams(0, dp(46), 1));
-        endTurnButton = actionButton(isEnglishUi() ? "Finish turn" : "تموم شد", Color.rgb(80, 95, 125), Color.WHITE);
-        endTurnButton.setOnClickListener(v -> requestEndVoiceTurn());
-        LinearLayout.LayoutParams endTurnP = new LinearLayout.LayoutParams(dp(86), dp(46));
-        endTurnP.leftMargin = dp(7);
-        controls.addView(endTurnButton, endTurnP);
         speechButton = actionButton(isEnglishUi() ? "🔊 Voice replies" : "🔊 صدای پاسخ", Color.rgb(38, 125, 95), Color.WHITE);
         speechButton.setOnClickListener(v -> toggleSpeech());
         LinearLayout.LayoutParams speechP = new LinearLayout.LayoutParams(dp(105), dp(46));
@@ -626,20 +620,6 @@ public class MainActivity extends Activity {
         if (keepAtBottom) scrollChatToBottom();
     }
 
-    private void requestEndVoiceTurn() {
-        if (!assistantEnabled || !prefs.getBoolean("speech_engine_loaded", false)) {
-            addMessage("برای پایان‌دادن به نوبت، صبر کن موتور گفتار آماده شود و شنیدن رانی روشن باشد.", false);
-            return;
-        }
-        try {
-            Intent intent = new Intent(this, VoiceService.class);
-            intent.setAction(VoiceService.ACTION_END_TURN);
-            startService(intent);
-        } catch (Exception e) {
-            addMessage("سرویس شنیدن فعال نیست یا امکان پایان‌دادن به نوبت وجود ندارد.", false);
-        }
-    }
-
     private String uiText(String value) {
         if (!isEnglishUi() || value == null) return value;
         switch (value) {
@@ -656,7 +636,6 @@ public class MainActivity extends Activity {
             case "ساعت": return "Clock";
             case "تست محاسبه": return "Calculation test";
             case "بستن": return "Close";
-            case "تموم شد": return "Finish turn";
             case "ارسال تاریخچه اخیر مکالمه به هوش آنلاین (اختیاری)": return "Send recent chat history to online AI (optional)";
             case "موتور آفلاین رانی": return "RANI offline engine";
             case "مدل گفتار فارسی و مغز هوشمند آفلاین همراه برنامه نصب می‌شوند و برای آماده‌سازی اولیه به دانلود جداگانه نیاز ندارند.": return "Persian speech and offline AI models are included in the app; no separate first-run download is needed.";
@@ -695,7 +674,6 @@ public class MainActivity extends Activity {
         voiceButton.setText(assistantEnabled ? (isEnglishUi() ? "●  Assistant ON • Turn off" : "●  دستیار روشن • خاموش کردن") : (isEnglishUi() ? "●  Assistant OFF • Turn on" : "●  دستیار خاموش • روشن کردن"));
         voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         voiceButton.setTextColor(Color.WHITE);
-        if (endTurnButton != null) endTurnButton.setEnabled(assistantEnabled && speechEngineReady);
         speechButton.setText(speechEnabled ? (isEnglishUi() ? "🔊 Voice ON • Mute" : "🔊 صدا روشن • قطع") : (isEnglishUi() ? "🔇 Voice OFF • Unmute" : "🔇 صدا خاموش • وصل"));
         speechButton.setBackground(round(speechEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         speechButton.setTextColor(Color.WHITE);
