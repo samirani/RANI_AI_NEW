@@ -1,6 +1,7 @@
 package com.rani.ai
 
 import android.content.Context
+import android.os.StatFs
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
@@ -14,6 +15,8 @@ object BundledModelInstaller {
     private const val ASR_ASSET_ROOT = "rani_models/nava_nano_q8"
     private const val QWEN_ASSET_ROOT = "rani_models/qwen3"
     private const val STORAGE_ROOT = "rani_models"
+    private const val STORAGE_SAFETY_MARGIN = 128L * 1024L * 1024L
+    @Volatile private var lastErrorMessage: String = ""
 
     private const val QWEN_FILE = "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
     private const val QWEN_SHA256 =
@@ -90,6 +93,9 @@ object BundledModelInstaller {
     }
 
     @JvmStatic
+    fun getLastErrorMessage(): String = lastErrorMessage
+
+    @JvmStatic
     fun getAsrDirectory(context: Context): File =
         File(File(context.filesDir, STORAGE_ROOT), "nava_nano_q8")
 
@@ -98,16 +104,31 @@ object BundledModelInstaller {
         File(File(context.filesDir, STORAGE_ROOT), "qwen3/$QWEN_FILE")
 
     private fun installGroup(context: Context, group: String, assets: List<ModelAsset>): Boolean {
+        lastErrorMessage = ""
         return try {
-            for (asset in assets) {
-                if (!isAssetValid(context, asset)) copyAndVerify(context, asset)
+            val missing = assets.filterNot { isAssetValid(context, it) }
+            if (missing.isNotEmpty()) {
+                val requiredBytes = missing.sumOf { it.minBytes } + STORAGE_SAFETY_MARGIN
+                val availableBytes = StatFs(context.filesDir.absolutePath).availableBytes
+                if (availableBytes < requiredBytes) {
+                    lastErrorMessage = "فضای خالی گوشی برای آماده‌سازی مدل آفلاین کافی نیست؛ حداقل حدود " +
+                        String.format(java.util.Locale.US, "%.0f", requiredBytes / (1024.0 * 1024.0)) +
+                        " مگابایت فضای آزاد لازم است."
+                    return false
+                }
             }
-            if (!assets.all { isAssetValid(context, it) }) return false
+            for (asset in missing) copyAndVerify(context, asset)
+            if (!assets.all { isAssetValid(context, it) }) {
+                lastErrorMessage = "اعتبارسنجی فایل‌های مدل بسته‌بندی‌شده ناموفق بود؛ برنامه را دوباره نصب کن."
+                return false
+            }
             val marker = File(File(context.filesDir, STORAGE_ROOT), ".$group.verified")
             marker.parentFile?.mkdirs()
             marker.writeText(assets.joinToString("\n") { it.sha256 })
             true
-        } catch (_: Throwable) {
+        } catch (error: Throwable) {
+            lastErrorMessage = error.message?.takeIf { it.isNotBlank() }
+                ?: "آماده‌سازی مدل بسته‌بندی‌شده ناموفق بود؛ برنامه را دوباره نصب کن."
             false
         }
     }
