@@ -98,7 +98,7 @@ public final class OfflineBrain {
 
         String aiDecision = LocalLanguageEngine.respond(context, raw);
         if (aiDecision != null && !aiDecision.isEmpty()) {
-            String parsed = handleAiDecision(context, aiDecision);
+            String parsed = handleAiDecision(aiDecision);
             if (parsed != null) return parsed;
         }
 
@@ -123,7 +123,7 @@ public final class OfflineBrain {
         return "موتور آفلاین روی گوشی موجود است، اما این بار پاسخ معتبر تولید نکرد. ممکن است بارگذاری مدل یا حافظه کافی نباشد؛ وضعیت مدل و خطاهای موتور باید بررسی شود.";
     }
 
-    private static String handleAiDecision(Context context, String output) {
+    static String handleAiDecision(String output) {
         try {
             String clean = output.replace("```json", "").replace("```", "").trim();
             int start = clean.indexOf('{');
