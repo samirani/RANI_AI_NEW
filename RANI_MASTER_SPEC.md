@@ -534,3 +534,36 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - The previous build253 APK used a disposable debug signing key because the persistent signing secret was not configured. Do not publish an update APK without a stable persistent signing key.
 
 **No-build enforcement:** the latest existing Actions run is build253 on commit `9b90ab3c`, before this remediation series. No new APK has been built after the user's instruction. The current workflow has `if: ${{ false }}`; do not re-enable it until the blockers are reviewed and the user separately authorizes a build.
+
+
+## 14.11 Sequential completion rule and latest user-approved requirements (2026-12-28)
+
+### Mandatory sequential workflow
+- The user has instructed: complete the project **one item at a time**.
+- Work on only the current stage until its requirements, source review, documentation, and available non-build validation are complete. Then report the evidence and remaining limitations before moving to the next stage.
+- Record every action and result in this master specification and the dated audit log at the time the action is performed. Record date, exact files/sections changed, commit, checks performed, result, and remaining work.
+- Do not describe planned work as completed. Keep Requested / Designed / Implemented / Built / Device-tested / Accepted states separate.
+- Keep the existing no-build hold. Do not build, package, dispatch Actions, install, or ask the user to test an APK until blockers are resolved and the user gives separate explicit build authorization.
+
+### Latest product requirements to apply
+1. **Models bundled from first install:** the user requires all models and supporting files needed for the agreed first-run experience (including Persian ASR and the offline AI model) to be packaged with the APK. The app must not require an initial in-app model download. Remove all user-facing model-download buttons, download progress UI, and model-download sections from the app. Before implementation, perform a feasibility review covering APK size, POCO F3 storage/RAM, ABI packaging, model file completeness, license/redistribution terms, and Android package/install constraints. If any model cannot legally or technically be bundled, report the exact blocker and seek a decision; do not silently revert to runtime downloads.
+2. **Remove visible end-turn button:** remove the visible «تموم شد» / end-turn button from the app UI. Retain voice phrase «تموم شد» as a spoken way to end a turn if technically supported. This supersedes older master-spec and audit wording that called for a visible end-turn control.
+3. **Voice-initiated phone calls:** the user requires RANI to place phone calls in response to a voice command. Implement a safe Android-compliant contact resolution and call flow. Explain and request the relevant permission at point of use; ask for confirmation before placing a call where required by platform/policy or where the target is ambiguous. Do not report a call as placed until Android confirms the action.
+4. **Permissions:** ask for each permission only when the related capability is first used, explain its purpose in plain Persian, and wait for the user's explicit approval. Special Android access must be enabled by the user in system Settings.
+5. **No premature testing:** do not ask the user to install or test an APK while the no-build hold is active. Source review and non-build checks may continue.
+
+### Current stage plan
+- Stage 1 (current): reconcile the master specification and dated audit log with the latest user requirements, and clearly identify older conflicting statements as superseded.
+- Stage 2: inspect model packaging feasibility and determine a compliant bundled-assets design for the POCO F3, without building.
+- Stage 3: inspect and reconcile the model-download implementation and remove download UI only after the bundled-assets design is settled.
+- Stage 4: remove the visible end-turn control while preserving the spoken end-turn phrase and multi-segment voice behavior.
+- Stage 5: complete and audit voice-initiated phone calls and all associated permission/confirmation paths.
+- Further stages must be selected only after the previous stage has been reviewed and recorded.
+
+### Stage 1 status — documentation reconciliation
+- Status: **In progress**.
+- Master specification now records the latest requirements and stage order in this section.
+- Older requirements for a visible end-turn control and runtime model downloads are superseded by this section. Existing implementation/audit notes remain as historical source-state descriptions until code is changed.
+- No application source code changed in this documentation step.
+- No APK build, install, or device test was run.
+- Next action within Stage 1: append the same requirement reconciliation and sequential-work rule to `docs/RANI_AUDIT_2026-12-28.md`, then review the master spec/audit for remaining contradictions before declaring Stage 1 complete.
