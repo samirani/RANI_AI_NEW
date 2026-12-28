@@ -1559,3 +1559,31 @@ Install a capable Persian speech engine into RANI so spoken replies are fluent, 
 - The model binary is not committed to Git. It is fetched by the build-time provisioning task and then packaged into the APK. This is intentionally not an in-app download.
 - No build, compile, lint, test, install, or device validation was run, per the user's standing restriction.
 - Before a later authorized build: verify archive extraction paths, Sherpa API linkage, actual voice output, stop/restart behavior, AudioTrack behavior on MIUI/Android 13, and the final APK size. Retain all third-party notices and verify the eSpeak-NG data redistribution obligations.
+
+
+## 14.39 — Faster Persian offline knowledge retrieval (2026-12-28)
+
+### Scope and baseline
+- Isolated scope: improve the existing local knowledge lookup only. No chat UI, speech capture, TTS, command execution, notification, model runtime, or network fallback code was changed.
+- Baseline file: `app/src/main/java/com/rani/ai/OfflineKnowledgeLibrary.java`, prior blob SHA `4a9d0398bd18f128048dbf2d2ac65c893a85cb43`.
+- Existing index remains SQLite FTS4 (`unicode61`) over title, body, and keywords. The existing starter corpus contains 15 short Persian entries. Retrieval previously used literal OR terms and a simple title/body count score.
+
+### Source change
+- Added bounded local query expansion for common Persian wording variants and domain synonyms (for example mobile/phone, car/vehicle, password/passphrase, battery/charge, mean/average, and motor/engine).
+- Preserved original query terms as the strongest signals; synonym-only matches receive lower weights to avoid overwhelming literal matches.
+- Reworked result ranking to weight title matches, keywords, and body matches separately; added exact phrase bonuses and a query-term coverage bonus.
+- Kept candidate retrieval bounded (maximum 24 expanded terms, 40 FTS candidates), result count bounded by the existing maximum of six, and the full corpus on disk.
+- No new third-party dependency, embedding model, network access, or runtime download was introduced.
+
+### Limitations and next stage
+- This is a stronger lexical retrieval pass, not a full semantic/vector search engine. It does not understand arbitrary paraphrases unless covered by the curated alias map.
+- The small 15-entry starter corpus remains the dominant limitation: retrieval cannot find knowledge that has not been imported.
+- FTS4 remains in use for Android compatibility. Do not switch to FTS5 without confirming the actual SQLite driver/build support on the target Android configuration; Android's Room FTS5 reference explicitly notes that FTS5 availability depends on the driver.
+- A future semantic layer may use a compact, quantized multilingual embedding model and vector index, but only after Persian query/document benchmarks, ARM64 compatibility, model license review, RAM/latency/thermal measurements, and fallback design. Experimental unpublished engines are not adopted as production dependencies.
+- Keep command routing ahead of knowledge retrieval so fast deterministic phone actions do not wait for search or LLM generation.
+
+### Verification status
+- Status: **Source change committed; static review only**.
+- Source commit: `7b8b347edf47b228a2a143031bc6993fb6ce6b25`.
+- Updated source blob: `57b59d47840d395dc7d07e4a2b6b35eb8d852f9a`.
+- No build, compile, lint, test, install, APK generation, or POCO F3 runtime test was run, per the user's standing restriction.
