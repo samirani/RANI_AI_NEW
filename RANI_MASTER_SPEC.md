@@ -565,3 +565,48 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Implementation commit: `af3c467b4dc29e9577ad8178947946625386e4bf`.
 - This change is source-level implementation only. It is not merged into `main`, not built, and not device-tested.
 - The global no-build hold in section 14.8 remains fully active. Do not run Gradle build/package tasks or GitHub Actions build workflows.
+
+
+### 14.12 POCO F3 / Android 13 (MIUI) compatibility baseline (2026-12-28)
+
+**Target device profile**
+- Primary target: Xiaomi POCO F3, Android 13, MIUI. The source must remain compatible with API 33 and the device's ARM64 userspace.
+- Current Gradle configuration: `minSdk 24`, `compileSdk 35`, `targetSdk 35`, Java/Kotlin bytecode target 17, and `abiFilters 'arm64-v8a'`. This ABI matches the POCO F3's 64-bit Snapdragon 870 platform. The device is within the declared Android API range.
+- This is a static compatibility assessment, not proof of installation or runtime compatibility. Exact RAM variant and MIUI build are not confirmed.
+
+**Permission minimization implemented on this branch**
+- Keep only permissions currently used by implemented features: microphone, read-only contacts, direct calling (optional user grant), camera/torch, foreground microphone service, notifications (optional on Android 13), wake lock, battery-optimization request, and network access.
+- Remove unused declarations for contact writing, phone-state reading, SMS read/send, direct location, broad media/storage, calendar read/write, Bluetooth scan/connect, and direct Wi-Fi state changes. Current SMS, file-picker, calendar-entry, map, and settings flows use Android system intents and do not require those broad permissions.
+- MainActivity now exposes only the active permission controls: microphone at service start, read-only contacts, direct calls, torch/camera, and optional Android 13 notifications.
+- Notification permission is not a prerequisite for starting the microphone foreground service on Android 13; the user may optionally grant it for normal notification visibility. The service still must start foreground promptly.
+- Diagnostics now reports actual device manufacturer/model and Android/API level, and checks only active permissions.
+- Permission removal is intentional least-privilege hardening; if a future feature begins using one of these protected APIs directly, re-add the corresponding permission together with a clear consent flow and tests.
+
+**MIUI background operation**
+- Android's battery-optimization exemption does not automatically grant Xiaomi's separate Autostart or all MIUI background privileges.
+- If MIUI terminates the always-listening service, the user may need to enable RANI's Autostart and set the app's battery mode to no restrictions / allow background activity in MIUI settings. RANI must guide the user but must not silently change OEM-protected settings.
+- Do not use hidden APIs, root, or permission bypasses. Keep the manual in-app service ON/OFF control.
+- The service currently uses continuous streaming ASR for wake phrase detection, a three-thread CPU recognizer, and a partial wake lock while active. This is expected to be materially more battery-intensive than a dedicated low-power keyword spotter. Battery drain, thermal behavior, false wake-ups, and long-duration stability are **not verified** on the POCO F3. These remain release blockers and should be measured before recommending unrestricted background operation.
+- The optional speaker model can add CPU/RAM load; it must remain optional and ASR must work if speaker-model loading fails.
+
+**Build and model constraints**
+- Only ARM64 native output is configured. Do not add x86/x86_64 variants unless a separate device target requires them.
+- No Gradle wrapper is checked into this repository; the current GitHub Actions workflow installs Gradle 8.14.4. The duplicate root `build.gradle` and `build.gradle.kts` files remain an audit item until Gradle's selected build-script behavior is confirmed with a non-packaging configuration check.
+- `tokens.txt` is checked by minimum size and line count (2080), but its SHA-256 is currently unspecified. Add a verified digest before treating the model integrity gate as complete.
+- The GitHub Actions APK job remains hard-disabled with `if: ${{ false }}`. No build, compile, lint, test, install, or device test is authorized by this audit.
+
+**POCO F3 acceptance checks required before APK release**
+1. Fresh compile, unit tests, and lint in a controlled CI job after the source audit is closed; do not generate or publish an APK until separately approved.
+2. Confirm APK native libraries contain `arm64-v8a` Sherpa-ONNX libraries and no missing JNI dependencies.
+3. Confirm microphone foreground-service startup and stop behavior on Android 13 with notification permission both granted and denied.
+4. Confirm MIUI Autostart/background settings guidance and 8+ hour standby behavior; record battery drain and device temperature.
+5. Exercise wake phrase recognition in quiet/noisy conditions, partial/final chat transcription, TTS interruption, and repeated start/stop cycles.
+6. Confirm Sherpa model integrity, load time, peak memory, CPU use, and graceful failure when the optional speaker model is absent or corrupt.
+7. Test direct contact calling with permission granted/revoked, ambiguous contacts, and SMS composer fallback.
+8. Test flashlight, accessibility gestures, notifications, and system-intent actions on MIUI; document OEM-specific differences.
+
+**Change tracking**
+- Source branch: `device/poco-f3-android13-compat`.
+- This branch is based on the unmerged direct-call source branch and must not be merged into `main` until review.
+- Changes are static source hardening and diagnostics only; no APK build or device test has been performed.
+- Section 14.8's no-build hold remains in force.
