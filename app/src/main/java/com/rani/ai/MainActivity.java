@@ -356,8 +356,6 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("باز کردن صفحه عیب‌یابی ممکن نشد.", false); }
         });
         phoneSection.addView(diagnosticsButton, params(-1, dp(42), 0, 3, 0, 6));
-        addPermissionButton(phoneSection, "مخاطبین • خواندن", new String[]{Manifest.permission.READ_CONTACTS});
-        addPermissionButton(phoneSection, "تماس • شماره‌گیری مستقیم", new String[]{Manifest.permission.CALL_PHONE});
         Button appSettingsButton = actionButton("مدیریت همه مجوزها و لغو دسترسی‌ها", Color.rgb(145, 65, 65), Color.WHITE);
         appSettingsButton.setOnClickListener(v -> {
             try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
@@ -756,22 +754,6 @@ public class MainActivity extends Activity {
             catch (Exception ignored) { addMessage("تنظیمات باتری گوشی رو دستی باز کن و محدودیت رانی رو بردار.", false); }
         }
     }
-    private void addPermissionButton(LinearLayout parent, String title, String[] permissions) {
-        Button b = actionButton(title + " • درخواست دسترسی", Color.rgb(38, 51, 75), Color.WHITE);
-        b.setOnClickListener(v -> {
-            java.util.ArrayList<String> missing = new java.util.ArrayList<>();
-            for (String permission : permissions) {
-                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
-            }
-            if (missing.isEmpty()) {
-                addMessage("دسترسی «" + title + "» از قبل فعال است. برای لغو آن وارد مدیریت مجوزهای برنامه شو.", false);
-            } else {
-                requestPermissions(missing.toArray(new String[0]), REQUEST_PERMISSIONS);
-            }
-        });
-        parent.addView(b, params(-1, dp(42), 0, 4, 0, 2));
-    }
-
     private void requestPermissionFromVoice(String permission, String reason) {
         if (prefs != null) prefs.edit()
                 .remove("pending_voice_permission")
