@@ -1399,3 +1399,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Updated the active product goal, intelligence requirements, technical baseline, speech roadmap, AI roadmap, and reliability/privacy requirements so they no longer direct future work toward hybrid/online operation.
 - Earlier Hooshi/OpenRouter/hybrid notes remain in historical audit entries only; they are explicitly superseded by the offline-only architecture decision. Do not use historical notes as current implementation requirements.
 - Recorded current source versions, model choices, runtime permission state, and the no-build/no-device-test hold.
+
+
+### 14.45 — Request contacts permission for standalone number lookup
+
+- Permission-path review found that the standalone contact-number lookup path returned a generic not-found response when READ_CONTACTS was missing, while the call-preparation path correctly requested permission at point of use.
+- Added the same explicit READ_CONTACTS request and purpose explanation to standalone contact/number lookup. The user must approve the Android prompt and repeat the lookup; no contact data is accessed before permission.
+- No device permission test or build performed.

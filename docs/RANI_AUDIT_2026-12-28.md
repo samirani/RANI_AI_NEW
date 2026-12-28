@@ -656,3 +656,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - Updated active top-level product requirements and roadmap to offline-only architecture; historical Hooshi/hybrid notes are now explicitly superseded and must not guide future implementation.
 - Current baseline recorded: compile/target SDK 35, min SDK 24, Java/Kotlin 17, Sherpa-ONNX 2.0.4 + Nava Nano Q8, LiteRT-LM 0.20.0 + Qwen3-0.6B, Android system TTS, no runtime internet permission, build workflow hard-disabled.
+
+
+### 12.9. Contact lookup permission path
+
+- Standalone contact-number lookup now requests READ_CONTACTS with an explicit reason when needed, matching the call-preparation permission flow. User approval remains required.
+- Source-level only; no build or device test.

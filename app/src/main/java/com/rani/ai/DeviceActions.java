@@ -70,6 +70,12 @@ public final class DeviceActions {
             if (has(s, "مخاطب ", "شماره ", "شماره تماس ")) {
                 String name = extractAfter(s, new String[]{"مخاطب ", "شماره تماس ", "شماره "});
                 if (!name.isEmpty() && has(s, "شماره", "مخاطب")) {
+                    if (android.os.Build.VERSION.SDK_INT >= 23
+                            && context.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                        requestPermission(context, Manifest.permission.READ_CONTACTS,
+                                "برای جست‌وجوی شماره مخاطبی که گفتی، رانی به اجازه خواندن مخاطبین نیاز دارد. فقط نام و شماره لازم برای همین جست‌وجو خوانده می‌شود.");
+                        return "برای پیدا کردن شماره مخاطب، اجازه مخاطبین لازم است. پنجره مجوز اندروید را تأیید کن و بعد فرمان را دوباره بگو.";
+                    }
                     ContactResult contact = findContact(context, name);
                     if (contact == null) return "شماره‌ای برای «" + name + "» پیدا نکردم؛ مجوز مخاطبین رو بررسی کن.";
                     if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + name + "» پیدا شد؛ نام کامل‌تری بگو تا اشتباهی تماس یا پیامک باز نشود.";
