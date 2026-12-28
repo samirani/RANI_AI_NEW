@@ -131,8 +131,9 @@ public class RaniAccessibilityService extends AccessibilityService {
         ArrayList<AccessibilityNodeInfo> unused = !exact.isEmpty() ? partial : exact;
         recycleNodes(unused);
         if (matches.size() != 1) {
+            int matchCount = matches.size();
             recycleNodes(matches);
-            lastActionError = matches.isEmpty()
+            lastActionError = matchCount == 0
                     ? "متن «" + target + "» در صفحه پیدا نشد."
                     : "چند گزینه با نام «" + target + "» پیدا شد؛ دقیق‌تر بگو کدام گزینه را انتخاب کنم.";
             return false;
