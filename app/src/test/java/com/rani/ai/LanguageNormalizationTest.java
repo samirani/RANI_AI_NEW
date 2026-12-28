@@ -16,6 +16,16 @@ public class LanguageNormalizationTest {
     }
 
     @Test
+    public void preservesWordsContainingPersianObjectParticleLetters() {
+        assertEquals("برای قرار چراغ", PersianLanguage.normalize("برای قرار چراغ"));
+    }
+
+    @Test
+    public void preservesCanonicalInstagramName() {
+        assertEquals("اینستاگرام باز کن", PersianLanguage.normalize("اینستاگرام باز کن"));
+    }
+
+    @Test
     public void normalizesPoliteFlashlightCommand() {
         assertEquals(
                 "چراغ قوه روشن کن",
