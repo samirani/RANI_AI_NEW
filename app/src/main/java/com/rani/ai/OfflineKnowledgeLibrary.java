@@ -135,7 +135,7 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
         try {
             db = get(context).getReadableDatabase();
             String sql = "SELECT d.collection_id,d.title,d.body,d.source_name,d.source_license,d.source_version " +
-                    "FROM knowledge_fts f JOIN knowledge_docs d ON d.id=f.docid " +
+                    "FROM knowledge_fts JOIN knowledge_docs d ON d.id=knowledge_fts.docid " +
                     "WHERE knowledge_fts MATCH ? LIMIT 40";
             try (Cursor c = db.rawQuery(sql, new String[]{match.toString()})) {
                 while (c.moveToNext()) {
