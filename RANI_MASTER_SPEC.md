@@ -1458,3 +1458,31 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - خواسته کاربر برای دانش بسیار گسترده و کاهش پاسخ‌های بن‌بست‌گونه ثبت شد.
 - سیاست پاسخ جایگزین و نقشه دامنه دانش طراحی شد.
 - هنوز گردآوری کامل منابع، ساخت knowledge pack و پیاده‌سازی capability registry انجام نشده است.
+
+
+## 14.35 — Mandatory owner-voice gate (source change; 2026-12-28)
+
+### User requirement
+The user explicitly requests that RANI respond to voice control only when the speaker is the user's enrolled voice.
+
+### Live-source audit
+- `VoiceService.handleCommand()` previously read `speaker_recognition_enabled` and skipped speaker verification when the preference was false. This made owner verification optional.
+- The service already aggregates speaker embeddings across recognized segments and verifies the final command before calling `OfflineBrain.respond()`.
+- `SpeakerVerifier` stores the enrolled embedding encrypted with Android Keystore AES-GCM.
+- Enrollment UI exposed an optional on/off checkbox, contradicting the new requirement.
+- The speaker model is currently separately downloadable and speaker matching is similarity-based; it is not liveness detection and is not robust against replay/spoofing by itself.
+
+### Source changes made
+- `VoiceService.java`: owner speaker verification is now mandatory for every finalized voice command; the old preference can no longer bypass the gate. If the profile, model, or usable speaker vector is unavailable, the command is rejected before the phone-action/AI routing path.
+- `VoiceEnrollmentActivity.java`: replaced the optional toggle with a disabled, always-checked status control; the user must enroll the voice and have the speaker model available before voice commands can pass the gate. Clearing the profile does not create an unauthenticated fallback.
+
+### Important limitations and safety
+- Wake phrase detection itself is not yet owner-authenticated; another person may wake the session, but finalized commands must pass owner-voice verification before execution.
+- Speaker similarity is not proof of liveness or identity and may be vulnerable to replay, recordings, similar voices, noise, and model errors. Do not describe this as a secure biometric lock.
+- The CAM++/speaker model is still downloaded separately in the current source, which conflicts with the user's broader requirement that essential models ship with the APK. That packaging change remains a separate future subsystem.
+- Enrollment must be performed by the owner with explicit consent. Raw enrollment audio is not intentionally persisted; only the encrypted embedding is stored locally.
+
+### Verification status
+- Status: **Implemented in source only**.
+- No build, compile, lint, test, install, or POCO F3 runtime test was run, per the user's standing restriction.
+- Must review the exact diff and then, after the user separately authorizes it, validate model loading, owner match/reject behavior, false accepts/rejects, microphone noise, and session behavior on the POCO F3.
