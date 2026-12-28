@@ -17,7 +17,6 @@ public class VoiceService extends Service {
     private static final String TAG = "RANI_AI";
     public static final String ACTION_CHAT_PARTIAL = "com.rani.ai.action.CHAT_PARTIAL";
     public static final String ACTION_CHAT_HISTORY_UPDATED = "com.rani.ai.action.CHAT_HISTORY_UPDATED";
-    public static final String ACTION_END_TURN = "com.rani.ai.action.END_TURN";
     public static final String ACTION_RELOAD_TTS_SETTINGS = "com.rani.ai.action.RELOAD_TTS_SETTINGS";
     public static final String ACTION_SERVICE_STATE_CHANGED = "com.rani.ai.action.SERVICE_STATE_CHANGED";
     public static final String EXTRA_CHAT_TEXT = "chat_text";
@@ -62,11 +61,6 @@ public class VoiceService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_END_TURN.equals(intent.getAction())) {
-            if (serviceRunning) mainHandler.post(this::finishCurrentTurn);
-            else stopSelf();
-            return START_NOT_STICKY;
-        }
         if (intent != null && ACTION_RELOAD_TTS_SETTINGS.equals(intent.getAction())) {
             if (serviceRunning && raniTTS != null) {
                 raniTTS.reloadVoiceSettings();
@@ -278,21 +272,6 @@ public class VoiceService extends Service {
         if (base.isEmpty()) return partial;
         if (partial == null || partial.trim().isEmpty()) return base;
         return base + " " + partial.trim();
-    }
-
-    private void finishCurrentTurn() {
-        if (!serviceRunning || !wakeWordDetected || !listeningForCommand) return;
-        if (commandHandled) {
-            mainHandler.postDelayed(this::finishCurrentTurn, 150);
-            return;
-        }
-        mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-        String finalResult = speechManager == null ? "" : speechManager.finishAudio();
-        String finalText = extractFinalText(finalResult);
-        if (finalText.isEmpty()) finalText = currentPartialText;
-        if (!finalText.isEmpty()) appendTurnSegment(finalText, finalResult);
-        currentPartialText = "";
-        finalizeCurrentTurn();
     }
 
     private void finalizeCurrentTurn() {
