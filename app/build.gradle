@@ -58,3 +58,128 @@ dependencies {
     implementation 'com.google.ai.edge.litertlm:litertlm-android:0.20.0'
     implementation 'com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4'
 }
+
+
+def raniModelAssetsDir = layout.buildDirectory.dir("generated/raniModelAssets")
+
+android {
+    sourceSets {
+        main {
+            assets.srcDir(raniModelAssetsDir)
+        }
+    }
+    androidResources {
+        noCompress += ['onnx', 'litertlm']
+    }
+}
+
+def raniModelFiles = [
+    [
+        path: 'rani_models/nava_nano_q8/encoder.int8.onnx',
+        url: 'https://huggingface.co/Nimruz/Nava-Nano-v1/resolve/30233584c981e593b36394812b99525d887b08bd/q8/encoder.int8.onnx',
+        sha256: 'bd3109e2884bc24ede4c106a85bdc092c3e9fd9b1283190de17d50f81d1cb356',
+        minBytes: 70489381L
+    ],
+    [
+        path: 'rani_models/nava_nano_q8/decoder.int8.onnx',
+        url: 'https://huggingface.co/Nimruz/Nava-Nano-v1/resolve/30233584c981e593b36394812b99525d887b08bd/q8/decoder.int8.onnx',
+        sha256: '437b56fea3046342df20362a6dfb42cc0b252651c92615d203b03d67142168e8',
+        minBytes: 1333331L
+    ],
+    [
+        path: 'rani_models/nava_nano_q8/joiner.int8.onnx',
+        url: 'https://huggingface.co/Nimruz/Nava-Nano-v1/resolve/30233584c981e593b36394812b99525d887b08bd/q8/joiner.int8.onnx',
+        sha256: 'f13b0cb908e8beddf161ec9f97279459a5856ca218c911e08c3b00e72f504705',
+        minBytes: 1058251L
+    ],
+    [
+        path: 'rani_models/nava_nano_q8/tokens.txt',
+        url: 'https://huggingface.co/Nimruz/Nava-Nano-v1/resolve/30233584c981e593b36394812b99525d887b08bd/q8/tokens.txt',
+        sha256: 'fb632348a1aea97e363b5d525b66edd6f712789fc232ab5b9c02b79514e48fb4',
+        minBytes: 29118L
+    ],
+    [
+        path: 'rani_models/qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
+        url: 'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/2670e142a0d16a1b685be6604e5b4f2b31a826d7/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
+        sha256: '96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9',
+        minBytes: 314572800L
+    ]
+]
+
+tasks.register('stageRaniModelAssets') {
+    outputs.dir(raniModelAssetsDir)
+    outputs.upToDateWhen { false }
+    doLast {
+        File root = raniModelAssetsDir.get().asFile
+        root.mkdirs()
+        def hashFile = { File file ->
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+            file.withInputStream { input ->
+                byte[] buffer = new byte[1024 * 1024]
+                int count
+                while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+            }
+            digest.digest().collect { String.format('%02x', it & 0xff) }.join()
+        }
+        raniModelFiles.each { model ->
+            File destination = new File(root, model.path)
+            destination.parentFile.mkdirs()
+            if (destination.isFile() && destination.length() >= model.minBytes &&
+                    hashFile(destination) == model.sha256) {
+                logger.lifecycle("Verified cached RANI model asset: ${model.path}")
+            } else {
+                File partial = new File(destination.parentFile, destination.name + '.part')
+                partial.delete()
+                logger.lifecycle("Fetching pinned RANI model asset: ${model.path}")
+                def connection = new URL(model.url).openConnection()
+                connection.connectTimeout = 30000
+                connection.readTimeout = 600000
+                connection.setRequestProperty('User-Agent', 'RANI-AI-model-staging')
+                try {
+                    connection.inputStream.withCloseable { input ->
+                        partial.withOutputStream { output ->
+                            byte[] buffer = new byte[1024 * 1024]
+                            int count
+                            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count)
+                        }
+                    }
+                } finally {
+                    if (connection instanceof HttpURLConnection) connection.disconnect()
+                }
+                if (!partial.isFile() || partial.length() < model.minBytes ||
+                        hashFile(partial) != model.sha256) {
+                    partial.delete()
+                    throw new GradleException("Pinned RANI model verification failed: ${model.path}")
+                }
+                if (destination.exists() && !destination.delete()) {
+                    partial.delete()
+                    throw new GradleException("Cannot replace staged model asset: ${model.path}")
+                }
+                if (!partial.renameTo(destination)) {
+                    partial.delete()
+                    throw new GradleException("Cannot finalize staged model asset: ${model.path}")
+                }
+            }
+        }
+        File notices = new File(root, 'rani_models/THIRD_PARTY_NOTICES.txt')
+        notices.parentFile.mkdirs()
+        notices.text = """RANI AI bundled model notices
+
+Nava Nano v1 Q8 — Apache License 2.0
+Source: https://huggingface.co/Nimruz/Nava-Nano-v1
+Pinned revision: 30233584c981e593b36394812b99525d887b08bd
+Retain upstream attribution and modification notices.
+
+Qwen3-0.6B LiteRT-LM — Apache License 2.0
+Source: https://huggingface.co/litert-community/Qwen3-0.6B
+Pinned revision: 2670e142a0d16a1b685be6604e5b4f2b31a826d7
+
+The sherpa-onnx and LiteRT-LM runtime/library licenses are separate and are
+retained through their respective dependency notices.
+"""
+    }
+}
+
+tasks.named('preBuild').configure {
+    dependsOn(tasks.named('stageRaniModelAssets'))
+}
