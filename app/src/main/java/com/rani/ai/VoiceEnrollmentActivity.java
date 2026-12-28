@@ -98,7 +98,7 @@ public class VoiceEnrollmentActivity extends Activity {
         root.addView(info, margin(-1, -2, 0, 0, 0, 14));
 
         consentCheck = new CheckBox(this);
-        consentCheck.setText("با ضبط سه نمونه و ذخیره بردار ویژگی صوتی فقط در حافظه خصوصی همین گوشی موافقم. صدای خام ذخیره نمی‌شود.");
+        consentCheck.setText("با ضبط سه نمونه موافقم. صدای خام ذخیره نمی‌شود؛ بردار ویژگی صوتی با Android Keystore رمزگذاری و فقط روی همین گوشی نگهداری می‌شود و نمونه‌های ناقص فقط موقتاً در حافظه موقت هستند.");
         consentCheck.setTextColor(Color.WHITE);
         consentCheck.setTextSize(13);
         root.addView(consentCheck, margin(-1, -2, 0, 0, 0, 8));
