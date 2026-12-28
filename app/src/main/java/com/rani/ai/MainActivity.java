@@ -71,6 +71,7 @@ public class MainActivity extends Activity {
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
+    private boolean startAfterMicPermission = false;
     private boolean settingsVisible = false;
 
     @Override public void onCreate(Bundle state) {
@@ -790,6 +791,7 @@ public class MainActivity extends Activity {
 
     private void toggleAssistant() {
         if (!assistantEnabled && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            startAfterMicPermission = true;
             requestPermissionsIfNeeded();
             addMessage("برای شنیدن صدای تو باید اجازه میکروفون رو تأیید کنی.", false);
             return;
@@ -911,7 +913,16 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == REQUEST_PERMISSIONS && statusText != null) refreshState();
+        if (requestCode != REQUEST_PERMISSIONS) return;
+        if (statusText != null) refreshState();
+        if (startAfterMicPermission) {
+            startAfterMicPermission = false;
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                toggleAssistant();
+            } else {
+                addMessage("اجازه میکروفون داده نشد؛ دستیار صوتی روشن نشد.", false);
+            }
+        }
     }
     @Override protected void onDestroy() { if (speaker != null) { speaker.shutdown(); speaker = null; } super.onDestroy(); }
 }
