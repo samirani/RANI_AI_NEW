@@ -223,3 +223,10 @@ A post-commit source review caught an over-escaped digit/slash pattern in the Gr
 **Remediation:** added the full Apache-2.0 license text as `licenses/APACHE-2.0.txt` from the SPDX license-list repository, and changed Gradle staging to copy and verify this checked-in text into the generated APK assets. The build no longer depends on a separate Apache website request for licensing material. It still validates the local source and copied file size/content before continuing.
 
 **Remaining validation:** this change has not yet been built. The next automatic run must complete model staging, dependency resolution, compilation, tests, lint, APK assembly, signature/ABI/alignment/archive verification, and artifact upload. No APK is yet available; POCO F3 runtime testing remains outstanding.
+
+
+## 2026-12-28T21:53:10.369+03:30 — Documentation synchronization checkpoint
+
+At the user's explicit request, confirmed that the recent Qwen model integrity-pin correction, verified HTTP range-download implementation, and local Apache-2.0 license staging remediation are documented in both this master specification and the dated audit log. The current source commit is `20ceab14231a3e414b5732928dd056b57aa870d7`. The related GitHub Actions run #265 (`52357045382`) was observed in progress at the APK build step; no successful build, verified APK artifact, release, or device test is claimed at this checkpoint.
+
+**Documentation rule reaffirmed:** every subsequent source/configuration change, technical investigation, decision, test result, and build outcome must be recorded in both documents in the same commit as the change, with an exact Iran-local timestamp. If both documents cannot be updated in that same operation, stop before applying the source/configuration change and tell the user why.
