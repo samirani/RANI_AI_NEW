@@ -122,7 +122,9 @@ public final class OfflineBrain {
             }
             return "مدل آفلاین Qwen3 آماده نیست یا اعتبارسنجی آن ناموفق بوده است؛ برنامه را دوباره نصب کن و گزارش عیب‌یابی را بررسی کن. فرمان‌های اصلی گوشی و محاسبات مستقل از این موتور هستند.";
         }
-        return "موتور آفلاین روی گوشی موجود است، اما این بار پاسخ معتبر تولید نکرد. ممکن است بارگذاری مدل یا حافظه کافی نباشد؛ وضعیت مدل و خطاهای موتور باید بررسی شود.";
+        String localInitializationError = LocalLanguageEngine.getLastInitializationError();
+        if (localInitializationError != null && !localInitializationError.trim().isEmpty()) return localInitializationError;
+        return "موتور آفلاین روی گوشی موجود است، اما این بار پاسخ معتبر تولید نکرد. وضعیت مدل و خطاهای موتور باید بررسی شود.";
     }
 
     private static String handleAiDecision(Context context, String output) {
