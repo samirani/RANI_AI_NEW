@@ -96,17 +96,21 @@ public class AudioRecorder {
         }
     }
 
-    public synchronized void stop() {
-        recording = false;
-        AudioRecord recorder = audioRecord;
-        audioRecord = null;
+    public void stop() {
+        AudioRecord recorder;
+        Thread thread;
+        synchronized (this) {
+            recording = false;
+            recorder = audioRecord;
+            audioRecord = null;
+            thread = recordingThread;
+            recordingThread = null;
+        }
         if (recorder != null) {
             try {
                 if (recorder.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING) recorder.stop();
             } catch (Exception ignored) { }
         }
-        Thread thread = recordingThread;
-        recordingThread = null;
         if (thread != null && thread != Thread.currentThread()) {
             try { thread.join(1500); }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); }
