@@ -1526,3 +1526,15 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - APK verification, artifact upload, and GitHub Release steps were skipped. **No APK exists from this run.** No install or POCO F3 test was performed.
 - Files changed in this checkpoint: `RANI_MASTER_SPEC.md` and `docs/RANI_AUDIT_2026-12-28.md` only. No application source or workflow code changed.
 - Next: investigate the Qwen model pin and retrieval integrity, record the root cause and any correction in both documents, then retry the gated build. Preserve signing continuity; never ask the user to paste secrets.
+
+
+## 13. 2026-12-28T21:42:17.735+03:30 — Remove repeated manual build approval for relevant code changes
+
+- User request: «برنامه رو تو مسیری بزار که مستقل باشی دیگه من تایید نکنم» — configure the project so routine build starts do not require the user to manually approve each run.
+- Updated `.github/workflows/build.yml`: added automatic `push` trigger on `main`, limited to application/build inputs (`app/**`, `build.gradle`, `settings.gradle`, `gradle.properties`, `gradle/**`). Documentation-only changes do not trigger builds. Manual `workflow_dispatch` remains available as a fallback.
+- Build job condition now allows either a relevant push or an explicitly enabled manual dispatch. Added a concurrency group with cancellation disabled to avoid overlapping/cancelled build runs.
+- GitHub Release publication is now restricted to manual dispatch; automatic push builds upload the APK artifact only, preventing every source push from creating a public release.
+- This automation does not bypass build integrity, signing, or quality checks. In particular, the previously observed Qwen SHA-256 failure remains unresolved and will cause automatic builds to fail until its root cause is corrected. No hash check was weakened.
+- No build was triggered by this documentation/workflow-only commit because the push path filter intentionally excludes `.github/workflows/**` and documentation paths. The first future relevant app/build change will start a build automatically. The available GitHub connector still cannot dispatch a workflow directly.
+- Files changed: `.github/workflows/build.yml`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
+- Status: automatic trigger configured in source; actual automatic execution awaits a future relevant code/build commit. No APK is currently available.

@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-28  
 **Target device:** Xiaomi POCO F3 / Android 13 / ARM64  
-**Current source HEAD:** `2cac8e3992533e91d61a89f58a027b68ad3250f0`  
+**Current source HEAD:** `8cd90c15542fb8846283ab56a137ae6bd0805547`  
 **Audit mode:** source inspection plus one manually triggered GitHub Actions build attempt. The build reached model staging and failed pinned Qwen model SHA-256 verification; no APK, install, or device test resulted.
 
 ## 1. Executive result
@@ -168,3 +168,17 @@ The workflow job condition is now `inputs.allow_build == true`. The workflow rem
 - `docs/RANI_AUDIT_2026-12-28.md`
 
 No app source or workflow code was changed during this inspection. The next build must remain gated until the model integrity issue is resolved.
+
+
+## 12. 2026-12-28T21:42:17.735+03:30 — Automatic build trigger configuration
+
+**User request:** remove the need for repeated manual approval to start routine APK builds.  
+**Workflow change:** `.github/workflows/build.yml` now triggers on pushes to `main` affecting `app/**`, `build.gradle`, `settings.gradle`, `gradle.properties`, or `gradle/**`. Documentation-only and workflow-only changes do not trigger a build. Manual dispatch remains available as a fallback.
+
+The job condition accepts a relevant push automatically or a manual dispatch with `allow_build=true`. A concurrency group prevents overlapping runs and does not cancel an in-progress build. GitHub Release publication is restricted to manual dispatch; automatic builds only upload the checked APK artifact. Existing signing checks, model hash verification, lint/test/build commands, and APK verification remain unchanged.
+
+**Important unresolved blocker:** the previous run #260 failed SHA-256 verification for the pinned Qwen3 model. Automatic triggering does not solve this integrity failure. The checksum must not be bypassed; diagnose and validate the upstream object/pin before treating any APK as available.
+
+**Trigger verification:** this commit changes only the workflow and documentation, all excluded by the push path filter. Therefore it is not expected to launch a build. Automatic execution will be exercised by the next relevant app/build input commit. No APK was created by this change.
+
+**Files changed:** workflow, master specification, this audit report. **Status:** configuration committed; automatic execution pending a relevant code/build change.
