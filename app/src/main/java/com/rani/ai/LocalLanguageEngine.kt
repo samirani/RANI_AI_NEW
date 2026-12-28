@@ -8,124 +8,22 @@ import com.google.ai.edge.litertlm.ConversationConfig
 import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.SamplerConfig
-import java.io.BufferedInputStream
-import java.io.BufferedOutputStream
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
-/**
- * Local Persian language model. Model download is user-initiated; inference is fully offline.
- */
+/** Local Persian language model loaded only from verified APK-bundled assets. */
 object LocalLanguageEngine {
     private const val MODEL_NAME = "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
-    private const val MODEL_URL =
-        "https://huggingface.co/litert-community/Qwen3-0.6B/resolve/main/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
-    private const val MIN_MODEL_BYTES = 300L * 1024L * 1024L
-    private const val MODEL_SHA256 = "96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9"
-    private const val VERIFIED_MARKER = ".rani_qwen_model_sha256"
     private val lock = Any()
 
     @Volatile private var engine: Engine? = null
     @Volatile private var conversation: Conversation? = null
-    @Volatile private var downloading = false
-
-    interface DownloadListener {
-        fun onProgress(percent: Int)
-        fun onComplete(success: Boolean, message: String)
-    }
-
-    @JvmStatic fun isReady(): Boolean = engine != null && conversation != null
 
     @JvmStatic
-    fun isModelDownloaded(context: Context): Boolean {
-        return try {
-            val file = File(context.filesDir, MODEL_NAME)
-            val marker = File(context.filesDir, VERIFIED_MARKER)
-            file.isFile && file.length() >= MIN_MODEL_BYTES &&
-                marker.isFile && marker.readText().trim() == MODEL_SHA256
-        } catch (_: Exception) { false }
-    }
+    fun isModelReady(context: Context): Boolean = BundledModelInstaller.isQwenReady(context)
 
+    // Kept as a source-compatibility alias while remaining call sites are migrated.
     @JvmStatic
-    fun downloadModel(context: Context, listener: DownloadListener) {
-        synchronized(lock) {
-            if (downloading) {
-                listener.onComplete(false, "دانلود موتور از قبل در حال انجام است.")
-                return
-            }
-            if (isModelDownloaded(context)) {
-                listener.onComplete(true, "موتور هوشمند از قبل دانلود شده است.")
-                return
-            }
-            downloading = true
-        }
-
-        Thread({
-            var connection: HttpURLConnection? = null
-            try {
-                val destination = File(context.filesDir, MODEL_NAME)
-                val partial = File(context.filesDir, "$MODEL_NAME.part")
-                connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 30000
-                    readTimeout = 60000
-                    instanceFollowRedirects = true
-                    requestMethod = "GET"
-                    setRequestProperty("User-Agent", "RANI-AI-Android")
-                }
-                connection.connect()
-                val code = connection.responseCode
-                if (code != HttpURLConnection.HTTP_OK) {
-                    throw IllegalStateException("سرور دانلود پاسخ $code داد.")
-                }
-                val total = connection.contentLengthLong
-                BufferedInputStream(connection.inputStream).use { input ->
-                    BufferedOutputStream(partial.outputStream()).use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        var count: Int
-                        var downloaded = 0L
-                        var lastPercent = -1
-                        while (input.read(buffer).also { count = it } != -1) {
-                            output.write(buffer, 0, count)
-                            downloaded += count
-                            if (total > 0) {
-                                val percent = ((downloaded * 100L) / total).toInt().coerceIn(0, 100)
-                                if (percent != lastPercent) {
-                                    lastPercent = percent
-                                    listener.onProgress(percent)
-                                }
-                            }
-                        }
-                        output.flush()
-                        if (total > 0 && downloaded != total) {
-                            throw IllegalStateException("دانلود کامل نشد؛ دوباره تلاش کن.")
-                        }
-                        if (downloaded < MIN_MODEL_BYTES) {
-                            throw IllegalStateException("فایل دریافتی ناقص یا نامعتبر است.")
-                        }
-                    }
-                }
-                if (sha256File(partial) != MODEL_SHA256) {
-                    throw IllegalStateException("اعتبارسنجی SHA-256 مدل هوشمند ناموفق بود؛ فایل مشکوک کنار گذاشته شد.")
-                }
-                if (destination.exists()) destination.delete()
-                if (!partial.renameTo(destination)) {
-                    partial.copyTo(destination, overwrite = true)
-                    partial.delete()
-                }
-                File(context.filesDir, VERIFIED_MARKER).writeText(MODEL_SHA256)
-                listener.onProgress(100)
-                listener.onComplete(true, "مدل هوش مصنوعی دانلود شد. از این به بعد می‌تواند آفلاین کار کند.")
-            } catch (e: Exception) {
-                File(context.filesDir, "$MODEL_NAME.part").delete()
-                File(context.filesDir, VERIFIED_MARKER).delete()
-                listener.onComplete(false, "دانلود ناموفق بود: ${e.message ?: "خطای نامشخص"}")
-            } finally {
-                connection?.disconnect()
-                synchronized(lock) { downloading = false }
-            }
-        }, "RaniModelDownload").start()
-    }
+    fun isModelDownloaded(context: Context): Boolean = isModelReady(context)
 
     /**
      * Returns a compact JSON decision: command, reply, clarify, or unsupported.
@@ -148,13 +46,9 @@ object LocalLanguageEngine {
         if (engine != null && conversation != null) return true
         return synchronized(lock) {
             if (engine != null && conversation != null) return@synchronized true
-            val model = File(context.filesDir, MODEL_NAME)
-            val marker = File(context.filesDir, VERIFIED_MARKER)
-            if (!model.isFile || model.length() < MIN_MODEL_BYTES) return false
-            if (sha256File(model) != MODEL_SHA256) {
-                marker.delete()
-                return false
-            }
+            if (!BundledModelInstaller.ensureQwenInstalled(context)) return false
+            val model = BundledModelInstaller.getQwenFile(context)
+            if (!BundledModelInstaller.isQwenReady(context)) return false
             var createdEngine: Engine? = null
             try {
                 createdEngine = Engine(
