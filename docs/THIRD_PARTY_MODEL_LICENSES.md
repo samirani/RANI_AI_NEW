@@ -18,6 +18,7 @@ Before publicly redistributing model files or a package containing them, review 
 - Asset: `3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx`
 - Upstream sherpa-onnx release tag retains the upstream spelling `speaker-recongition-models`.
 - SHA-256 pin in the app: `aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2`.
+- The upstream model card identifies the CAM++ Chinese-English embedding model as Apache-2.0. The mirrored artifact reports the same SHA-256 pin used by the app.
 - The model is described as Chinese/English speaker embedding and is not validated for Persian-language owner verification.
 - Treat speaker similarity as an optional convenience gate only, never as strong authentication or proof of liveness.
 
