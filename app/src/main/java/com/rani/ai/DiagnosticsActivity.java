@@ -1,11 +1,7 @@
 package com.rani.ai;
 
 import android.app.Activity;
-import android.content.Context;
 import android.content.pm.PackageManager;
-import android.net.ConnectivityManager;
-import android.net.Network;
-import android.net.NetworkCapabilities;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
@@ -42,7 +38,7 @@ public class DiagnosticsActivity extends Activity {
         root.addView(title, new LinearLayout.LayoutParams(-1, dp(48)));
 
         TextView note = new TextView(this);
-        note.setText("این صفحه فقط وضعیت مدل‌ها، اتصال و مجوزها را نشان می‌دهد. هیچ کلید API یا متن خصوصی مکالمه نمایش داده نمی‌شود.");
+        note.setText("این صفحه فقط وضعیت مدل‌های محلی و مجوزها را نشان می‌دهد. هیچ متن خصوصی مکالمه نمایش داده نمی‌شود.");
         note.setTextColor(0xFFB8C6D9);
         note.setTextSize(13);
         note.setPadding(0, dp(4), 0, dp(12));
@@ -78,24 +74,9 @@ public class DiagnosticsActivity extends Activity {
                 .getBoolean("speech_engine_loaded", false)));
 
 
-        out.append("\nموتور هوشمند و اینترنت\n");
+        out.append("\nموتور هوشمند آفلاین\n");
         out.append(line("فایل مدل بسته‌بندی‌شده Qwen3", BundledModelInstaller.isQwenReady(this)));
         out.append(line("موتور محلی بارگذاری شده", LocalLanguageEngine.isReady()));
-        out.append(line("مغز آنلاین روشن", OpenRouterClient.isEnabled(this)));
-        out.append(line("کلید API ذخیره شده (بدون نمایش مقدار)", OpenRouterClient.hasApiKey(this)));
-        boolean onlineHistory = getSharedPreferences("rani_settings", MODE_PRIVATE)
-                .getBoolean("online_history_enabled", false);
-        out.append("ارسال تاریخچه مکالمه به هوشی: ")
-                .append(onlineHistory ? "روشن با رضایت جداگانه کاربر" : "خاموش (حالت پیش‌فرض امن)")
-                .append("\n");
-        out.append(line("اتصال اینترنت تأییدشده", hasValidatedInternet()));
-        String apiError = OpenRouterClient.getLastError();
-        out.append("آخرین خطای هوش آنلاین: ")
-                .append(apiError == null || apiError.trim().isEmpty()
-                        ? "در این نشست خطایی ثبت نشده یا هنوز آزمایش نشده است."
-                        : safeApiError(apiError))
-                .append("\n");
-
         String selectedVoice = getSharedPreferences("rani_settings", MODE_PRIVATE).getString("tts_voice_name", "");
         out.append("صدای فارسی TTS: ").append(selectedVoice == null || selectedVoice.isEmpty()
                 ? "انتخاب خودکار (ترجیح صدای مردانه در صورت وجود)" : selectedVoice).append("\n");
@@ -124,20 +105,6 @@ public class DiagnosticsActivity extends Activity {
         return checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
     }
 
-    private boolean hasValidatedInternet() {
-        try {
-            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (manager == null) return false;
-            Network active = manager.getActiveNetwork();
-            if (active == null) return false;
-            NetworkCapabilities caps = manager.getNetworkCapabilities(active);
-            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
-
     private boolean isAccessibilityEnabled() {
         try {
             String enabled = Settings.Secure.getString(getContentResolver(),
@@ -156,15 +123,6 @@ public class DiagnosticsActivity extends Activity {
         } catch (Exception ignored) {
             return false;
         }
-    }
-
-    private String safeApiError(String error) {
-        if (error.contains("401")) return "HTTP 401 — کلید رد شده یا غیرفعال است؛ مقدار کلید نمایش داده نمی‌شود.";
-        if (error.contains("403")) return "HTTP 403 — دسترسی یا محدودیت حساب/شبکه را بررسی کن.";
-        if (error.contains("402")) return "HTTP 402 — اعتبار یا پرداخت حساب سرویس را بررسی کن.";
-        if (error.contains("429")) return "HTTP 429 — محدودیت تعداد درخواست‌ها.";
-        if (error.startsWith("خطای HTTP 5")) return "خطای سمت سرویس.";
-        return "خطای اتصال یا پاسخ نامعتبر؛ جزئیات حساس پنهان شده است.";
     }
 
     private int dp(int value) {

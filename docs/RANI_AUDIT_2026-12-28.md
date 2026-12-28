@@ -607,3 +607,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - The RANI app runtime is offline-only. Build-time model staging/licence retrieval in Gradle is a build pipeline and is not an app runtime online brain; runtime app networking is not permitted by the manifest.
 - General questions use local deterministic knowledge and the bundled local language model. A small local model's capability limits must be stated honestly; internet-dependent current facts are unavailable.
 - No build or device test; the no-build hold remains active.
+
+
+### 12.1. Diagnostics cleanup
+
+- Removed stale `OpenRouterClient` references and online connectivity diagnostics from `DiagnosticsActivity.java`; the page now covers local models and permissions only. Removed remaining obsolete online labels from MainActivity.
+- No compile or runtime test has been performed.

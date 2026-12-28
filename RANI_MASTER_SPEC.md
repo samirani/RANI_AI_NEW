@@ -1347,3 +1347,11 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Removed runtime `INTERNET` and `ACCESS_NETWORK_STATE` permissions from `AndroidManifest.xml`; removed `OpenRouterClient.java` from the source tree. Runtime app networking is not permitted by the manifest.
 - Updated README to document the offline-only architecture. Earlier Hooshi/API notes remain historical and are superseded by this decision.
 - No build, tests, APK, installation, or device test. The existing no-build hold remains active.
+
+
+### 14.38 follow-up — remove online diagnostics references
+
+- The first removal pass exposed stale online-provider references in `DiagnosticsActivity.java`, which would have left compile-time references to the deleted client. Removed all online key, provider, history, network-validation and API-error reporting from diagnostics; the screen now reports local model and Android permission state only.
+- Removed remaining online-only UI translation labels and made the internet-status answer accurately state that RANI does not connect to the internet.
+- Static follow-up: diagnostics no longer references `OpenRouterClient`; no runtime network permission remains in the manifest.
+- No build or device test; the no-build hold remains active.

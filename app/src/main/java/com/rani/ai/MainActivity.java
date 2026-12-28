@@ -210,7 +210,6 @@ public class MainActivity extends Activity {
         phoneSection.setOrientation(LinearLayout.VERTICAL);
 
         offlineSection.addView(text("موتور آفلاین رانی", 16, Color.WHITE, true));
-        TextView note = text("تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.", 13, Color.rgb(190, 205, 224), false);
         note.setPadding(0, dp(7), 0, dp(10));
         offlineSection.addView(note);
         TextView bundledModelsNote = text(
@@ -319,7 +318,6 @@ public class MainActivity extends Activity {
         languageSection.addView(languageToggle, params(-1, dp(42), 0, 5, 0, 6));
         addSettingsCategory(settings, "🌐  زبان برنامه / App language", "انتخاب زبان رابط کاربری", languageSection, false);
 
-        addSettingsCategory(settings, "🧠  تنظیمات آفلاین", "مدل گفتار و مغز محلی؛ بدون نیاز به کلید آنلاین", offlineSection, true);
         addSettingsCategory(settings, "🎙  امضای صدا", "ثبت، بررسی و پاک‌کردن صدای صاحب رانی", voiceSection, false);
         addSettingsCategory(settings, "📱  دسترسی‌ها و کنترل گوشی", "مجوزها و قابلیت‌های اتصال به امکانات اندروید", phoneSection, false);
         addOfflineButton(settings, "راهنمای قابلیت‌ها", "راهنما");
@@ -478,7 +476,6 @@ public class MainActivity extends Activity {
         if (!isEnglishUi() || value == null) return value;
         switch (value) {
             case "🧠  تنظیمات آفلاین": return "🧠 Offline settings";
-            case "مدل گفتار و مغز محلی؛ بدون نیاز به کلید آنلاین": return "Local speech and AI models; no online key required";
             case "🎙  امضای صدا": return "🎙 Voice identity";
             case "ثبت، بررسی و پاک‌کردن صدای صاحب رانی": return "Enroll, verify and clear the owner's voice";
             case "📱  دسترسی‌ها و کنترل گوشی": return "📱 Phone access and controls";
@@ -490,8 +487,6 @@ public class MainActivity extends Activity {
             case "بستن": return "Close";
             case "موتور آفلاین رانی": return "RANI offline engine";
             case "مدل گفتار فارسی و مغز هوشمند آفلاین همراه برنامه نصب می‌شوند و برای آماده‌سازی اولیه به دانلود جداگانه نیاز ندارند.": return "Persian speech and offline AI models are included in the app; no separate first-run download is needed.";
-            case "تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.": return "Persian speech recognition and core commands run on-device. No internet or API key is needed.";
-            case "مغز هوشمند آنلاین (اختیاری)": return "Online AI (optional)";
             case "مدیریت دسترسی‌های گوشی": return "Manage phone permissions";
             case "🌐  زبان برنامه / App language": return "🌐 App language";
             case "فعال‌سازی فعالیت پس‌زمینه": return "Enable background operation";
