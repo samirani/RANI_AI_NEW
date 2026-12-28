@@ -73,18 +73,13 @@ public class DiagnosticsActivity extends Activity {
         out.append("وضعیت سرویس و موتور گفتار\n");
         boolean serviceRunning = VoiceService.isRunning();
         out.append(line("سرویس شنیدن واقعاً در حال اجراست", serviceRunning));
-        out.append(line("فایل‌های مدل ASR شنوا", HybridSpeechManager.isModelDownloaded(this)));
+        out.append(line("فایل‌های مدل ASR بسته‌بندی‌شده Nava Nano", BundledModelInstaller.isAsrReady(this)));
         out.append(line("موتور ASR در حافظه", serviceRunning && getSharedPreferences("rani_settings", MODE_PRIVATE)
                 .getBoolean("speech_engine_loaded", false)));
-        out.append(line("فایل مدل اختیاری CAM++", HybridSpeechManager.isSpeakerModelDownloaded(this)));
-        out.append(line("مدل گوینده در حافظه", serviceRunning && getSharedPreferences("rani_settings", MODE_PRIVATE)
-                .getBoolean("speaker_engine_loaded", false)));
-        out.append(line("امضای صوتی ثبت شده", SpeakerVerifier.isEnrolled(this)));
-        out.append(line("شناسایی گوینده فعال", getSharedPreferences("rani_settings", MODE_PRIVATE)
-                .getBoolean("speaker_recognition_enabled", false)));
+
 
         out.append("\nموتور هوشمند و اینترنت\n");
-        out.append(line("فایل مدل محلی Qwen3", LocalLanguageEngine.isModelDownloaded(this)));
+        out.append(line("فایل مدل بسته‌بندی‌شده Qwen3", BundledModelInstaller.isQwenReady(this)));
         out.append(line("موتور محلی بارگذاری شده", LocalLanguageEngine.isReady()));
         out.append(line("مغز آنلاین روشن", OpenRouterClient.isEnabled(this)));
         out.append(line("کلید API ذخیره شده (بدون نمایش مقدار)", OpenRouterClient.hasApiKey(this)));
@@ -124,7 +119,7 @@ public class DiagnosticsActivity extends Activity {
         out.append(line("سرویس دسترس‌پذیری رانی", isAccessibilityEnabled()));
         out.append(line("محدودیت باتری برداشته شده", isIgnoringBatteryOptimizations()));
 
-        out.append("\nیادآوری: «فایل دانلود شده» با «مدل بارگذاری‌شده و سالم» یکی نیست. نتیجه نهایی فقط پس از آزمایش واقعی روی POCO F3 تأیید می‌شود.");
+        out.append("\nیادآوری: تأیید فایل‌های بسته‌بندی‌شده با بارگذاری موفق مدل در حافظه یکی نیست. نتیجه نهایی فقط پس از آزمایش واقعی روی POCO F3 تأیید می‌شود.");
         report.setText(out.toString());
     }
 
