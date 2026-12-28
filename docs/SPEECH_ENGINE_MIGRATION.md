@@ -6,7 +6,7 @@
 
 - Model: Nimruz/Nava-Nano-v1 Q8 streaming Zipformer2 transducer.
 - Immutable model revision: `30233584c981e593b36394812b99525d887b08bd`.
-- Runtime: sherpa-onnx Android v2.0.4, CPU provider, 16 kHz PCM, 80-dimensional features, Zipformer2 transducer, modified beam search with four active paths.
+- Runtime: sherpa-onnx Android v2.0.4 (Apache-2.0; https://github.com/k2-fsa/sherpa-onnx), CPU provider, 16 kHz PCM, 80-dimensional features, Zipformer2 transducer, modified beam search with four active paths.
 - App runtime threads: two. Endpoint detection remains enabled for RANI's multi-segment conversational flow; the upstream reference transcribe script disables endpoint detection for its batch-style example.
 - Required files: `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, `tokens.txt`.
 - Upstream SHA-256:
@@ -22,7 +22,7 @@
 - Model: `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`, 328 MiB, Apache-2.0.
 - Immutable repository revision: `2670e142a0d16a1b685be6604e5b4f2b31a826d7`.
 - SHA-256: `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9`.
-- Runtime: LiteRT-LM Android 0.20.0, CPU backend.
+- Runtime: LiteRT-LM Android 0.20.0 (Apache-2.0; https://github.com/google-ai-edge/LiteRT-LM), CPU backend.
 - Model context: 4096 tokens. App output is capped at 220 tokens; recent chat context is bounded. Initialization checks available system memory and declines to load when less than 2250 MiB is available, avoiding an unsafe attempt under low-memory conditions.
 - This is a compact local command/dialog fallback, not a large general reasoning model. Peak RSS reported by the upstream project was about 1.9 GiB on a different Android device and is not a POCO F3 measurement.
 - Source: https://huggingface.co/litert-community/Qwen3-0.6B
@@ -30,7 +30,7 @@
 ## Bundling and local installation
 
 - `app/build.gradle` defines `stageRaniModelAssets`, a preBuild task that downloads only immutable model revisions, checks SHA-256 and minimum sizes, and stages the files under generated APK assets. Model binaries are not committed as ordinary Git blobs.
-- The build task includes third-party model notices and the complete Apache-2.0 license text.
+- The build task includes attribution notices for both models and the two direct runtime libraries, plus the complete Apache-2.0 license text. Transitive dependency licenses still require review from the resolved dependency graph before public distribution.
 - `BundledModelInstaller.kt` copies the bundled ASR/Qwen assets into app-private storage using temporary files, verifies hashes, syncs and atomically renames each file, then writes a group verification marker.
 - `HybridSpeechManager.kt` and `LocalLanguageEngine.kt` load only the verified app-private paths. They contain no runtime HTTP model downloader.
 - Main settings no longer expose ASR/Qwen model download buttons. Diagnostics report bundled asset state. The separate optional dictionary data-download feature is not a model download and remains independent.
