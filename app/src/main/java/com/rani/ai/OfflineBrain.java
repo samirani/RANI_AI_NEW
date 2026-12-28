@@ -111,7 +111,7 @@ public final class OfflineBrain {
                 String publicStatus = error.contains("403") ? "HTTP 403" :
                         error.contains("429") ? "HTTP 429" :
                         error.contains("402") ? "HTTP 402" :
-                        error.contains("5") ? "خطای سرویس" : "خطای اتصال";
+                        error.startsWith("خطای HTTP 5") ? "خطای سرویس" : "خطای اتصال";
                 return "هوش آنلاین پاسخ نداد (" + publicStatus +
                         "). جزئیات فنی را بدون نمایش کلید API در گزارش عیب‌یابی بررسی کن. موتور آفلاین Qwen3 هم هنوز دانلود نشده است.";
             }
