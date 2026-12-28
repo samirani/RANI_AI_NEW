@@ -196,3 +196,46 @@ The user has instructed that project work be completed one item at a time. Do no
 - Stage 1 is **complete (documentation reconciliation only)**. Both documents were re-fetched from main and checked for the sequential-work rule, bundled-model requirement, visible end-turn removal, and voice-call requirement. Older conflicting implementation notes are explicitly treated as historical source-state descriptions, not current requirements.
 - Final master-spec status commit: `69de9444342a310a60d53864a82f825a8c212c73`.
 - No application source code changed and no APK build/install/device test was run.
+
+
+## 10. Stage 2 — bundled model feasibility review (2026-12-28; preliminary, no build)
+
+### Source inspection
+- Current recursive tree contains no committed model-weight assets and no `app/src/main/assets` model directory.
+- App dependencies include LiteRT-LM Android 0.20.0 and sherpa-onnx v2.0.4; ABI filter is arm64-v8a.
+- `HybridSpeechManager.kt` currently reads Shenava files from `filesDir/shenava_rizeh_v16/` and downloads them at runtime. Expected files: streaming encoder, decoder, joiner, and tokens.
+- CAM++ is an optional separate ONNX model, also currently downloaded at runtime.
+- `LocalLanguageEngine.kt` expects the Qwen3 .litertlm file in `filesDir` and currently downloads it at runtime.
+- Existing loaders require filesystem paths, so bundling assets will also require first-run local extraction/copy (unless the loader APIs are deliberately redesigned and verified).
+- `RaniTTS` uses Android system TextToSpeech; no standalone Persian TTS model is currently bundled. Persian/offline voice availability depends on the device's installed TTS engine and voice.
+
+### Size estimate (not a measured APK)
+- Qwen3-0.6B: 328 MiB.
+- Shenava streaming int8: about 68 MB encoder + 1 MB decoder + 1 MB joiner, plus tokens.
+- Optional CAM++: about 28.3 MB.
+- Model weights: about 395 MiB without CAM++; about 422 MiB with CAM++.
+- Historical APK baseline is about 60.2 MB without these weights. Rough package estimate with all weights is about 450–480 MiB before exact compression/packaging measurement.
+- First-run extraction to `filesDir` may require another 395–422 MiB of app-private storage, plus temporary staging, cache, native libraries and update-install overhead. Free POCO F3 storage is unknown.
+- These are planning estimates, not measured package/install sizes.
+
+### Feasibility finding
+- Technically feasible in principle for direct APK distribution: fetch pinned model artifacts during the build, verify SHA-256, package them as APK assets, then extract locally on first launch. This avoids first-run network model downloads.
+- Do not commit the 328 MiB Qwen artifact as a normal Git blob; use a pinned checksum-verified CI/build-time staging mechanism or an approved large-file mechanism in a later stage.
+- No models were added to the repository; no build task or APK generation was run.
+
+### Blockers
+1. Shenava model card declares GPL-3.0-or-later. Bundling/conveying it inside the app may impose source and redistribution obligations. Compliance must be resolved before packaging.
+2. Qwen's current model card reports roughly 1.9 GiB peak RSS in a specified Pixel 8a test. POCO F3 runtime memory, latency, heat, concurrent ASR use and background stability are unknown. Treat the device's 8+8 GB as 8 GB physical RAM, not 16 GB.
+3. CAM++ checkpoint is Chinese/English; Persian/Shirazi speaker recognition is not validated. Decide whether it belongs in the mandatory package only after suitability is assessed.
+4. No standalone Persian TTS model is present. Android TTS voice availability is device/engine-dependent; bundled ASR/LLM weights alone do not guarantee offline Persian speech output.
+5. Exact APK compression, first-run extraction time, free-space threshold, update staging, and installed footprint are unmeasured.
+6. Pin SHA-256 for every bundled model, including `tokens.txt`; line count alone is insufficient.
+
+### Stage 2 status
+- **In progress:** preliminary technical feasibility established; implementation is not approved yet.
+- Proposed architecture for review: build-time pinned/checksummed model staging -> APK assets -> local first-run extraction -> runtime loading from app-private files. No runtime model-download UI or network model fetch.
+- Before closing Stage 2, resolve Shenava GPL compliance, CAM++ inclusion/suitability, Persian offline TTS dependency, and storage/memory limits.
+- Sources reviewed:
+  - https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6-sherpa-onnx
+  - https://huggingface.co/litert-community/Qwen3-0.6B
+  - https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
