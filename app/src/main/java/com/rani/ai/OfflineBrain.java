@@ -31,7 +31,7 @@ public final class OfflineBrain {
             return "حالت جست‌وجوی آنلاین خاموش شد؛ از این به بعد درخواست جست‌وجوی تازه‌ای ارسال نمی‌شود.";
         }
 
-        String action = CommandExecutor.execute(context, raw);
+        String action = CommandExecutor.execute(context, command);
         if (action != null) return action;
 
         String math = calculate(command);
@@ -96,12 +96,14 @@ public final class OfflineBrain {
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
 
+        String userText = raw == null ? "" : raw.trim()
+                .replaceFirst("(?iu)[\\\\s\\\\u200c]+اوکی[\\\\s\\\\p{Punct}،؛؟!,.]*$", "").trim();
         String searchContext = null;
         if (context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("online_search_enabled", false)) {
-            searchContext = SearxngSearchClient.search(raw);
+            searchContext = SearxngSearchClient.search(userText);
         }
-        String aiDecision = LocalLanguageEngine.respond(context, raw, searchContext);
+        String aiDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         if (aiDecision != null && !aiDecision.isEmpty()) {
             String parsed = handleAiDecision(context, aiDecision);
             if (parsed != null) return parsed;
