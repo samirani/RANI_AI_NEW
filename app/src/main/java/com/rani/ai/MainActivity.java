@@ -2,6 +2,7 @@ package com.rani.ai;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.Context;
 import android.content.BroadcastReceiver;
@@ -377,10 +378,15 @@ public class MainActivity extends Activity {
         enrollVoiceButton.setOnClickListener(v -> startVoiceEnrollment());
         voiceSection.addView(enrollVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
         Button clearVoiceButton = actionButton("پاک کردن نمونه صدای ثبت‌شده", Color.rgb(145, 65, 65), Color.WHITE);
-        clearVoiceButton.setOnClickListener(v -> {
-            SpeakerVerifier.clear(this);
-            addMessage("نمونه صدای ثبت‌شده از حافظه محلی گوشی پاک شد.", false);
-        });
+        clearVoiceButton.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("پاک‌کردن امضای صوتی")
+                .setMessage("پروفایل صوتی ذخیره‌شده و نمونه‌های نیمه‌تمام از این گوشی پاک می‌شوند. ادامه می‌دهی؟")
+                .setNegativeButton("انصراف", null)
+                .setPositiveButton("پاک کن", (dialog, which) -> {
+                    SpeakerVerifier.clear(this);
+                    prefs.edit().putBoolean("speaker_recognition_enabled", false).apply();
+                    addMessage("امضای صوتی از حافظه محلی گوشی پاک شد و شناسایی گوینده خاموش شد.", false);
+                }).show());
         voiceSection.addView(clearVoiceButton, params(-1, dp(42), 0, 3, 0, 7));
 
         LinearLayout languageSection = new LinearLayout(this);
