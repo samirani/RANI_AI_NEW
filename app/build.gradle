@@ -103,12 +103,6 @@ def raniModelFiles = [
         url: 'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/2670e142a0d16a1b685be6604e5b4f2b31a826d7/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
         sha256: '96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9',
         minBytes: 314572800L
-    ],
-    [
-        path: 'rani_models/speaker/campplus.onnx',
-        url: 'https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx',
-        sha256: 'aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2',
-        minBytes: 28281164L
     ]
 ]
 
@@ -188,15 +182,6 @@ tasks.register('stageRaniModelAssets') {
                     files: raniModelFiles.findAll { it.path.startsWith('rani_models/qwen3/') }.collect {
                         [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
                     }
-                ],
-                [
-                    name: 'CAM++ speaker embedding (experimental; Persian accuracy unvalidated)',
-                    sourceRepository: 'https://github.com/k2-fsa/sherpa-onnx',
-                    revision: 'speaker-recongition-models',
-                    license: 'Apache-2.0',
-                    files: raniModelFiles.findAll { it.path.startsWith('rani_models/speaker/') }.collect {
-                        [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
-                    }
                 ]
             ]
         ]
@@ -215,11 +200,6 @@ Bundled files: encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.tx
 The model files are redistributed unchanged. Retain upstream attribution and
 modification notices; no changes to model weights are made by this project.
 
-CAM++ 3D-Speaker speaker embedding — Apache License 2.0 (experimental; trained/described for Chinese/English; Persian/Shirazi accuracy not validated)
-Source: https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
-Bundled file: 3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
-SHA-256: aa3cfc16963a10586a9393f5035d6d6b57e98d358b347f80c2a30bf4f00ceba2
-The model is redistributed unchanged. It is a similarity aid only, not identity proof.
 
 Qwen3-0.6B LiteRT-LM — Apache License 2.0
 Source: https://huggingface.co/litert-community/Qwen3-0.6B
