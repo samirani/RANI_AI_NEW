@@ -1528,3 +1528,34 @@ The user explicitly requests that RANI respond to voice control only when the sp
 - Status: **Implemented in source only; static source paths re-read after update**.
 - No build, test, install, or device validation was run.
 - Review every future caller of `OfflineBrain.respond(..., true)`; it must only be reachable after successful owner-voice verification.
+
+
+## 14.38 — Bundled offline Persian neural TTS integration (2026-12-28)
+
+### User requirement
+Install a capable Persian speech engine into RANI so spoken replies are fluent, fully offline, and use a male voice where a suitable model is available.
+
+### Selected engine and voice
+- Reuse the repository's existing Sherpa-ONNX v2.0.4 dependency; it already serves offline ASR and exposes the OfflineTts VITS API.
+- Selected Piper VITS `fa_IR-reza_ibrahim-medium`: Persian (Iran), one speaker, 22.05 kHz, medium model. PiperHub identifies Reza Ibrahim as a male voice. The Piper voice repository is MIT-licensed; its model card identifies the underlying audio datasets as CC0.
+- Use the pinned Sherpa-ONNX release archive with SHA-256 `c5a6c1da647f93e284c7956013dd2262210365b80a4870bc28f1ba7bc1f00bfe`.
+- Sherpa-ONNX runtime license: Apache-2.0. eSpeak-NG phonemizer data is also provisioned; its licensing/redistribution notices must be retained and checked in the final APK compliance review.
+
+### Source changes
+- Added `RaniNeuralTTS.java`: initializes Sherpa OfflineTts/VITS on a background worker; streams generated float audio to Android AudioTrack as PCM16; honors the speech-enabled switch and configured volume; supports stop/interruption; normalizes Persian/Arabic letter variants and Persian/Arabic digits.
+- Added shared asset-extraction lock and a process-wide shared Sherpa engine with reference counting, so MainActivity and VoiceService do not race while copying assets or create duplicate native TTS engines.
+- Updated `RaniTTS.java` to prefer the bundled neural voice and keep Android TTS only as a fallback when a verified non-network Persian voice is installed. Network-dependent Android voices are rejected.
+- Added `tools/provision_rani_tts.sh`: downloads pinned model and eSpeak data at build time, verifies both archive SHA-256 digests, checks required files, and places them under `app/src/main/assets/tts`.
+- Updated `app/build.gradle`: `preBuild` depends on the asset-provision task, so the model and phonemizer data are packaged into the APK. No model download UI or first-run model download is added to the app.
+
+### Expected packaging and device impact
+- The full-precision voice archive is about 67 MB compressed; the extracted ONNX model is about 63 MB, plus tokens and eSpeak data. The final APK will therefore be materially larger.
+- Model assets are copied once from APK assets into app-private storage on first use; subsequent launches reuse the versioned local files.
+- CPU provider is selected with a bounded 1–3 thread count. No NNAPI/GPU speedup is assumed. POCO F3 latency, heat, memory and battery impact remain unmeasured.
+- The chosen Piper voice is medium quality and was trained on read speech. The voice's sex is male per PiperHub's catalogue; natural spoken/colloquial phrasing still depends on RANI's generated text. This integration does not itself provide the full Goftari linguistic rewrite/lexicon used by the separate AvaCore GPL project, and no AvaCore source code was copied.
+
+### Verification status and constraints
+- Status: **TTS source integration and build-time asset provisioning added; not yet built or run**.
+- The model binary is not committed to Git. It is fetched by the build-time provisioning task and then packaged into the APK. This is intentionally not an in-app download.
+- No build, compile, lint, test, install, or device validation was run, per the user's standing restriction.
+- Before a later authorized build: verify archive extraction paths, Sherpa API linkage, actual voice output, stop/restart behavior, AudioTrack behavior on MIUI/Android 13, and the final APK size. Retain all third-party notices and verify the eSpeak-NG data redistribution obligations.
