@@ -1486,3 +1486,27 @@ The user explicitly requests that RANI respond to voice control only when the sp
 - Status: **Implemented in source only**.
 - No build, compile, lint, test, install, or POCO F3 runtime test was run, per the user's standing restriction.
 - Must review the exact diff and then, after the user separately authorizes it, validate model loading, owner match/reject behavior, false accepts/rejects, microphone noise, and session behavior on the POCO F3.
+
+
+## 14.36 — Natural Persian response style and speech-output audit (2026-12-28)
+
+### Source audit
+- `LocalLanguageEngine.kt` uses a local LiteRT-LM Qwen3-0.6B model, with JSON-structured responses and a 220-token output cap.
+- The system prompt already requests Persian/English responses, but its unsupported-response rule encouraged direct `kind=unsupported` / «نمی‌تونم» responses and did not explicitly require spoken-friendly phrasing.
+- `RaniTTS.java` uses Android's installed TextToSpeech engine. It searches installed, non-network Persian voices, prefers a voice identified as male, uses a 0.90 speech rate and configurable volume, and sends each assistant answer as one TTS utterance.
+- The source cannot guarantee that the phone has a natural offline Persian voice installed. If no suitable offline Persian voice exists, source changes alone cannot create one. A bundled offline Persian TTS engine/model is a separate architecture and packaging task.
+- The current model and TTS implementation have not been benchmarked for naturalness, interruption handling, long-response latency, or POCO F3 resource use.
+
+### Source change
+- Updated the local model's system prompt to favor natural, fluent, spoken-friendly Persian; concise answers by default; natural punctuation; fewer repetitive/robotic phrases; and detailed stepwise answers when requested.
+- Added a useful-alternative policy: before saying a task is unavailable, the model should inspect supported routes and offer permission requests, official settings/pages, step-by-step guidance, or practical alternatives. It must not fabricate execution or access.
+
+### Follow-up work
+- Separately audit TTS queueing, long utterances, speech interruption, voice selection, offline voice availability, and callbacks before modifying playback behavior.
+- Evaluate a legally distributable offline Persian TTS model/engine for ARM64 Android, model size, latency, voice quality, memory, battery, and licensing before bundling.
+- Evaluate a stronger local LLM and expand licensed offline knowledge packs; do not assume increasing model size alone provides factual knowledge.
+- Offline-only routing still needs a dedicated migration: the live `OfflineBrain.java` retains a legacy OpenRouter fallback and the local model remains user-downloaded. This is known technical debt and must be removed in a separate scoped change consistent with the user's offline-only decision.
+
+### Verification status
+- Status: **Conversational prompt changed in source only**.
+- No build, compile, lint, test, install, or device test was run.
