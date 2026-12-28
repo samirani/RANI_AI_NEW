@@ -659,6 +659,7 @@ public class MainActivity extends Activity {
             case "تموم شد": return "Finish turn";
             case "ارسال تاریخچه اخیر مکالمه به هوش آنلاین (اختیاری)": return "Send recent chat history to online AI (optional)";
             case "موتور آفلاین رانی": return "RANI offline engine";
+            case "مدل گفتار فارسی و مغز هوشمند آفلاین همراه برنامه نصب می‌شوند و برای آماده‌سازی اولیه به دانلود جداگانه نیاز ندارند.": return "Persian speech and offline AI models are included in the app; no separate first-run download is needed.";
             case "تشخیص گفتار فارسی و فرمان‌های اصلی روی خود گوشی انجام می‌شوند. برای این قابلیت‌ها اینترنت و کلید API لازم نیست.": return "Persian speech recognition and core commands run on-device. No internet or API key is needed.";
             case "مغز هوشمند آنلاین (اختیاری)": return "Online AI (optional)";
             case "در صورت فعال بودن اینترنت و سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. کلید در حافظه خصوصی و با Android Keystore رمزگذاری می‌شود، اما چون درخواست مستقیم از گوشی می‌رود، این روش امنیت بک‌اند سروری را ندارد؛ برای استفاده شخصی است. کلید را منتشر نکن و سقف هزینه و محدودیت IP را در کنسول هوشی تنظیم کن.": return "When internet and the service are available, general questions are answered online. The key is encrypted with Android Keystore, but direct mobile API access is less secure than a server backend. Keep the key private and set spending and IP limits in Hooshi.";
@@ -674,9 +675,6 @@ public class MainActivity extends Activity {
             case "فعال‌سازی فعالیت پس‌زمینه": return "Enable background operation";
             case "فعال‌سازی کنترل صفحه و دکمه‌ها": return "Enable screen and button control";
             case "مدیریت همه مجوزها و لغو دسترسی‌ها": return "Manage and revoke permissions";
-            case "ثبت دوباره صدای صاحب رانی": return "Re-enroll RANI owner's voice";
-            case "ثبت صدای خودم برای تشخیص گوینده": return "Enroll my voice";
-            case "پاک کردن نمونه صدای ثبت‌شده": return "Delete enrolled voice sample";
             case "پاک کردن کلید آنلاین از گوشی": return "Remove online API key";
             case "فعال‌سازی دسترسی اعلان‌ها": return "Enable notification access";
             default: return value;
