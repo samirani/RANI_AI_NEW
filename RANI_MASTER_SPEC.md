@@ -1636,3 +1636,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 **Files changed:** `app/src/main/java/com/rani/ai/MainActivity.java`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
 
 **Validation:** Source-level patch applied. A new CI run is required to confirm all remaining lint findings, compilation, APK verification, and artifact publication. No install readiness is claimed.
+
+
+## 2026-12-28T22:16:58.229+03:30 — Optional telephony/camera hardware declarations for call and camera permissions
+
+**CI evidence:** GitHub Actions run [#268](https://github.com/samirani/RANI_AI_NEW/actions/runs/52360720044), commit `a33a5ae9d18867bf85a9eb27559f6c8d19ac8872`, completed with failure. Model staging, Java/Kotlin compilation, and `:app:assembleDebug` succeeded. Lint reported 2 errors and 30 warnings; the first actionable error was `PermissionImpliesUnsupportedChromeOsHardware` for `android.permission.CALL_PHONE` because the manifest did not declare telephony hardware as optional. No artifact was uploaded; APK verification and release publication were skipped. The full exposed job log repeats the telephony finding but does not print the second error's detail, so it remains to be identified by the next full lint report.
+
+**Source remediation:** Added `android.hardware.telephony` and `android.hardware.camera` as optional (`required=false`) features alongside the existing CALL_PHONE and CAMERA permissions. This preserves call/camera functionality on capable devices without filtering out devices that lack the corresponding hardware. No permission was removed and no lint rule was suppressed.
+
+**Files changed:** `app/src/main/AndroidManifest.xml`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
+
+**Result / remaining:** source and documentation are committed together; the next CI run must confirm both lint errors are resolved, reveal any remaining lint errors, and complete tests, APK verification, and artifact publication. No installable APK or device-tested behavior is claimed.
