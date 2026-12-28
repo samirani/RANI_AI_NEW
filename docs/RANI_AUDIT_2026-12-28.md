@@ -564,3 +564,6 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Build-time asset staging is network-dependent. Transitive dependency license inventory remains required before public distribution.
 - GitHub Actions remains hard-disabled. No compile, lint, Gradle test, APK build, install or device test was run.
 
+
+### Language acceptance clarification — 2026-12-28 19:04:07 +03:30
+- Updated README and speech migration documentation to state the required criterion as standard/broad Persian plus colloquial Persian; a Shirazi-specific accent is not required. This supersedes older exploratory wording that mentioned Shirazi. README commit: `42bf2f92608e4648acfa5c71abdb800b4e9ce2a5`; migration doc commit: `41f28f38b6b9844447c8541965a774e8f8032bbe`.
