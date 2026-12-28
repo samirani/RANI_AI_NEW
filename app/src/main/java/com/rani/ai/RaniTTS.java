@@ -104,7 +104,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
             if (all == null) return Collections.emptyList();
             List<Voice> result = new ArrayList<>();
             for (Voice voice : all) {
-                if (voice == null || voice.getLocale() == null || voice.isNetworkConnectionRequired()) continue;
+                if (voice == null || voice.getName() == null || voice.getLocale() == null || voice.isNetworkConnectionRequired()) continue;
                 if ("fa".equalsIgnoreCase(voice.getLocale().getLanguage())) result.add(voice);
             }
             result.sort(Comparator.comparing(Voice::getName, String.CASE_INSENSITIVE_ORDER));
