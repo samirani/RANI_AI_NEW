@@ -1987,3 +1987,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** User experience issue and desired behavior recorded; source and root cause remain unverified.
 - **Change restriction:** Read-only inspection only. No code, settings, architecture, UI, or APK changes until the complete audit is reported and the user explicitly approves.
 - **Source:** Direct user report in the current conversation.
+
+
+## 2026-12-29 01:27:03 +03:30 (Asia/Tehran) — User explicitly requests direct calling without a second confirmation
+
+- **Clarification from user:** The user rejects the proposed short «بله/نه» confirmation. Desired flow: after the user says «با فلانی تماس بگیر», RANI should resolve the contact and initiate the call directly, without asking an additional «می‌خواهی تماس بگیرم؟» confirmation or requiring a spoken «می‌خواهم/نمی‌خواهم» response.
+- **Success response:** Only after the Android call action has actually been initiated successfully, RANI should say a concise message such as «فلانی رو پیدا کردم، تماس برقرار شد». Do not announce success before the action result is known.
+- **Ambiguous contacts:** If multiple contacts match the spoken name, ask a brief clarification to identify the intended person; do not guess and call the wrong contact.
+- **Permission/platform boundary:** The initial explicit command «با فلانی تماس بگیر» is the user's authorization for this call. Android permissions and platform-required system flows still apply; if direct calling is unavailable or permission is denied, report the actual failure briefly and do not claim that the call was placed.
+- **Status:** User preference clarified and recorded; current implementation path and Android behavior remain unverified.
+- **Change restriction:** This is a requirement update only. No code, settings, architecture, UI, or APK changes are authorized. Continue read-only audit until complete and obtain explicit approval before implementation.
+- **Source:** Direct clarification from the user in the current conversation.
