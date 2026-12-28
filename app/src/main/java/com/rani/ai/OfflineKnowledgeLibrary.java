@@ -134,19 +134,20 @@ public final class OfflineKnowledgeLibrary extends SQLiteOpenHelper {
         SQLiteDatabase db = null;
         try {
             db = get(context).getReadableDatabase();
-            String sql = "SELECT d.collection_id,d.title,d.body,d.source_name,d.source_license,d.source_version " +
+            String sql = "SELECT d.collection_id,d.title,d.body,d.keywords,d.source_name,d.source_license,d.source_version " +
                     "FROM knowledge_fts JOIN knowledge_docs d ON d.id=knowledge_fts.docid " +
                     "WHERE knowledge_fts MATCH ? LIMIT 40";
             try (Cursor c = db.rawQuery(sql, new String[]{match.toString()})) {
                 while (c.moveToNext()) {
-                    String title=c.getString(1), body=c.getString(2);
-                    String searchable=normalize(title+" "+body);
+                    String title=c.getString(1), body=c.getString(2), keywords=c.getString(3);
+                    String titleText=normalize(title);
+                    String searchable=normalize(title+" "+body+" "+keywords);
                     int score=0;
                     for(String term:terms) {
-                        if(normalize(title).contains(term)) score+=5;
+                        if(titleText.contains(term)) score+=5;
                         if(searchable.contains(term)) score++;
                     }
-                    hits.add(new Hit(c.getString(0),title,body,c.getString(3),c.getString(4),c.getString(5),score));
+                    hits.add(new Hit(c.getString(0),title,body,c.getString(4),c.getString(5),c.getString(6),score));
                 }
             }
         } catch (Exception ignored) {
