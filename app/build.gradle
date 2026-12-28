@@ -168,15 +168,35 @@ tasks.register('stageRaniModelAssets') {
 Nava Nano v1 Q8 — Apache License 2.0
 Source: https://huggingface.co/Nimruz/Nava-Nano-v1
 Pinned revision: 30233584c981e593b36394812b99525d887b08bd
-Retain upstream attribution and modification notices.
+Bundled files: encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.txt
+The model files are redistributed unchanged. Retain upstream attribution and
+modification notices; no changes to model weights are made by this project.
 
 Qwen3-0.6B LiteRT-LM — Apache License 2.0
 Source: https://huggingface.co/litert-community/Qwen3-0.6B
 Pinned revision: 2670e142a0d16a1b685be6604e5b4f2b31a826d7
+Bundled file: Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm
+The model file is redistributed unchanged.
 
-The sherpa-onnx and LiteRT-LM runtime/library licenses are separate and are
-retained through their respective dependency notices.
+The complete Apache License 2.0 text is included as LICENSE-2.0.txt.
+The sherpa-onnx and LiteRT-LM runtime/library licenses are separate and must
+be retained through their respective dependency notices.
 """
+        File apacheLicense = new File(root, 'rani_models/LICENSE-2.0.txt')
+        def licenseConnection = new URL('https://www.apache.org/licenses/LICENSE-2.0.txt').openConnection()
+        licenseConnection.connectTimeout = 30000
+        licenseConnection.readTimeout = 60000
+        try {
+            licenseConnection.inputStream.withCloseable { input ->
+                apacheLicense.withOutputStream { output -> input.transferTo(output) }
+            }
+        } finally {
+            if (licenseConnection instanceof HttpURLConnection) licenseConnection.disconnect()
+        }
+        if (!apacheLicense.isFile() || apacheLicense.length() < 10000L ||
+                !apacheLicense.getText('UTF-8').startsWith('Apache License')) {
+            throw new GradleException('Unable to stage the complete Apache-2.0 license text')
+        }
     }
 }
 
