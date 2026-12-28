@@ -627,3 +627,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Added `LocalLanguageEngine.isReady()` because DiagnosticsActivity queries the actual in-memory engine/conversation state. Previously the call had no matching Kotlin method and would prevent compilation.
 - Removed the last stale online-only translation labels from MainActivity.
 - Source-level only; no build/test performed.
+
+
+### 12.4. Local conversation context fix
+
+- Recent chat context is now recomputed for each Qwen turn instead of being cached once at model initialization. This preserves follow-up references during an ongoing loaded conversation.
+- No build or device test performed.

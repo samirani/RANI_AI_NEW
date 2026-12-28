@@ -1369,3 +1369,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Source-level call/definition audit found `DiagnosticsActivity` called `LocalLanguageEngine.isReady()` but the engine exposed only `isModelReady(context)`. Added the missing `@JvmStatic isReady()` implementation, which reports true only when both the LiteRT engine and conversation are initialized. This resolves the confirmed Java/Kotlin API mismatch at source level.
 - Removed two remaining obsolete online-only translation labels from MainActivity.
 - No compile or runtime validation; the no-build hold remains active.
+
+
+### 14.40 — Refresh local conversation history for every model turn
+
+- Found a context bug: `pendingHistoryContext` was populated only during first model initialization, then cleared after one response. Subsequent turns in the same loaded Qwen conversation therefore received no recent chat context.
+- Changed `LocalLanguageEngine.respond()` to build the bounded, privacy-local recent history for each request immediately before sending the prompt. Removed the one-time pending-history cache.
+- This affects only local conversation context; no history is transmitted off-device. No compile/runtime test; no-build hold remains active.

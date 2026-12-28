@@ -20,7 +20,6 @@ object LocalLanguageEngine {
     @Volatile private var engine: Engine? = null
     @Volatile private var conversation: Conversation? = null
     @Volatile private var lastInitializationError: String? = null
-    @Volatile private var pendingHistoryContext: String = ""
 
     @JvmStatic
     fun getLastInitializationError(): String? = lastInitializationError
@@ -42,10 +41,8 @@ object LocalLanguageEngine {
         return try {
             synchronized(lock) {
                 val activeConversation = conversation ?: return null
-                val history = pendingHistoryContext
-                val response = activeConversation.sendMessage(buildPrompt(userText, history)).toString().trim()
-                pendingHistoryContext = ""
-                response
+                val history = buildHistoryContext(context, userText)
+                activeConversation.sendMessage(buildPrompt(userText, history)).toString().trim()
             }
         } catch (_: Throwable) {
             null
@@ -137,7 +134,6 @@ object LocalLanguageEngine {
                     maxOutputToken = 220
                 )
                 val createdConversation = createdEngine.createConversation(config)
-                pendingHistoryContext = buildHistoryContext(context, currentUserText)
                 engine = createdEngine
                 conversation = createdConversation
                 true
