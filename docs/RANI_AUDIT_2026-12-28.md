@@ -539,3 +539,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **محدودیت تغییرات:** فعلاً هیچ کد، رابط، تنظیم، معماری یا APK تغییر نکند. فقط بازرسی و عیب‌یابی بدون تغییر؛ پیاده‌سازی/اصلاح فقط پس از تکمیل بررسی و تأیید صریح کاربر.
 - **وضعیت:** نیازمندی فرایند ثبت الگوی صدا به‌طور دقیق روشن و ثبت شد؛ پیاده‌سازی واقعی در نسخه فعلی هنوز تأیید نشده است.
 - **منبع:** توضیح مستقیم کاربر در گفت‌وگوی تست.
+
+
+## 2026-12-29 01:19:40 +03:30 (Asia/Tehran) — Requirement reaffirmed: separate downloadable general-knowledge memory
+- User reminder: RANI is expected to have a knowledge-memory package separate from its LLM and speech assets, available as a downloadable package and containing a broad body of general/public knowledge for offline lookup and answering.
+- This is distinct from bundling model weights, ASR assets, or TTS resources; those do not satisfy the knowledge-base requirement by themselves.
+- Verification status: implementation, data format/source, package size, retrieval/indexing mechanism, update process, and runtime integration have not yet been verified. Do not claim this feature is implemented.
+- Current authorization: read-only inspection only. No code, architecture, settings, UI, or APK changes until findings are reported and the user explicitly approves.
+- Recorded at 2026-12-29 01:19:40 +03:30 (Asia/Tehran).
