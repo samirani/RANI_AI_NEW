@@ -308,7 +308,12 @@ public final class CommandExecutor {
     private static String setTorch(Context context, boolean enabled) {
         try {
             if (android.os.Build.VERSION.SDK_INT < 23) return "این گوشی از کنترل چراغ‌قوه پشتیبانی نمی‌کنه.";
+            if (context.checkSelfPermission(android.Manifest.permission.CAMERA)
+                    != PackageManager.PERMISSION_GRANTED) {
+                return "برای چراغ‌قوه اجازه دوربین لازمه؛ مجوز دوربین رو از تنظیمات رانی فعال کن.";
+            }
             CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
+            if (manager == null) return "مدیریت دوربین روی این گوشی در دسترس نیست.";
             for (String id : manager.getCameraIdList()) {
                 CameraCharacteristics c = manager.getCameraCharacteristics(id);
                 Boolean flash = c.get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
