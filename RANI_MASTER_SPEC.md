@@ -1570,3 +1570,12 @@ A post-commit source review caught an over-escaped digit/slash pattern in the Gr
 **Candidate corrected pin:** exact size 343,490,560 bytes and SHA-256 `bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0`, independently listed for the unchanged upstream artifact in a reproducible mirror record (which identifies upstream provenance). The build-time Gradle pin and runtime `BundledModelInstaller` constants have both been updated together. The range downloader continues to verify HTTP range boundaries, exact total size, and SHA-256 before accepting the model.
 
 **Verification status:** the candidate digest has not yet been confirmed against bytes downloaded by this repository's CI. The next automatic build is the required confirmation. If the SHA does not match, the build must fail closed and the observed digest must be investigated; no hash check is to be bypassed. The model revision remains pinned and no runtime model download has been introduced.
+
+
+## 2026-12-28T21:51:22.885+03:30 — Model integrity pin verified; remove fragile build-time license fetch
+
+**Run #264 evidence:** the Qwen model byte-range download completed across all ranges and passed the exact-size and SHA-256 checks; Gradle advanced beyond all model assets and failed only at the subsequent Apache-2.0 license staging step (`Unable to stage the complete Apache-2.0 license text`). This confirms the corrected Qwen pin `343,490,560` bytes / SHA-256 `bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0` matches the bytes served by the pinned URL revision.
+
+**Remediation:** added the full Apache-2.0 license text as `licenses/APACHE-2.0.txt` from the SPDX license-list repository, and changed Gradle staging to copy and verify this checked-in text into the generated APK assets. The build no longer depends on a separate Apache website request for licensing material. It still validates the local source and copied file size/content before continuing.
+
+**Remaining validation:** this change has not yet been built. The next automatic run must complete model staging, dependency resolution, compilation, tests, lint, APK assembly, signature/ABI/alignment/archive verification, and artifact upload. No APK is yet available; POCO F3 runtime testing remains outstanding.

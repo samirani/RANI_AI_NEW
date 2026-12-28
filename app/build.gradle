@@ -341,19 +341,15 @@ license inventory must be reviewed from the resolved dependency graph before
 public distribution.
 """
         File apacheLicense = new File(root, 'rani_models/LICENSE-2.0.txt')
-        def licenseConnection = new URL('https://www.apache.org/licenses/LICENSE-2.0.txt').openConnection()
-        licenseConnection.connectTimeout = 30000
-        licenseConnection.readTimeout = 60000
-        try {
-            licenseConnection.inputStream.withCloseable { input ->
-                apacheLicense.withOutputStream { output -> input.transferTo(output) }
-            }
-        } finally {
-            if (licenseConnection instanceof HttpURLConnection) licenseConnection.disconnect()
+        File sourceLicense = rootProject.file('licenses/APACHE-2.0.txt')
+        if (!sourceLicense.isFile() || sourceLicense.length() < 10000L ||
+                !sourceLicense.getText('UTF-8').startsWith('Apache License')) {
+            throw new GradleException('Checked-in Apache-2.0 license text is missing or incomplete')
         }
-        if (!apacheLicense.isFile() || apacheLicense.length() < 10000L ||
+        apacheLicense.bytes = sourceLicense.bytes
+        if (!apacheLicense.isFile() || apacheLicense.length() != sourceLicense.length() ||
                 !apacheLicense.getText('UTF-8').startsWith('Apache License')) {
-            throw new GradleException('Unable to stage the complete Apache-2.0 license text')
+            throw new GradleException('Unable to stage the checked-in Apache-2.0 license text')
         }
     }
 }
