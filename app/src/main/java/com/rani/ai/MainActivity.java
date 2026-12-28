@@ -657,21 +657,44 @@ public class MainActivity extends Activity {
     private boolean isEnglishUi() { return prefs != null && prefs.getBoolean("ui_english", false); }
 
     private void refreshState() {
-        assistantEnabled = prefs.getBoolean("assistant_enabled", false) && VoiceService.isRunning();
+        String serviceStatus = prefs.getString("voice_service_status", "off");
+        String serviceDetail = prefs.getString("voice_service_detail", "");
+        boolean serviceActive = VoiceService.isRunning();
+        boolean starting = "starting".equals(serviceStatus) || "loading_asr".equals(serviceStatus)
+                || "starting_mic".equals(serviceStatus);
+        boolean speechEngineReady = serviceActive && "ready".equals(serviceStatus)
+                && prefs.getBoolean("speech_engine_loaded", false);
+        assistantEnabled = serviceActive;
         speechEnabled = prefs.getBoolean("speech_enabled", true);
-        boolean speechEngineReady = prefs.getBoolean("speech_engine_loaded", false);
-        statusText.setText(!assistantEnabled
-                ? (isEnglishUi() ? "Assistant is OFF • Ready to enable" : "دستیار خاموش است • آماده فعال‌سازی")
-                : speechEngineReady
-                    ? (isEnglishUi() ? "Assistant is ON • Listening ready" : "دستیار روشن است • آماده شنیدن")
-                    : (isEnglishUi() ? "Assistant is ON • Loading speech model" : "دستیار روشن است • در حال آماده‌سازی موتور گفتار"));
-        voiceButton.setText(assistantEnabled ? (isEnglishUi() ? "●  Assistant ON • Turn off" : "●  دستیار روشن • خاموش کردن") : (isEnglishUi() ? "●  Assistant OFF • Turn on" : "●  دستیار خاموش • روشن کردن"));
-        voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
+
+        if ("error".equals(serviceStatus)) {
+            String detail = serviceDetail == null || serviceDetail.trim().isEmpty()
+                    ? "خطای نامشخص در راه‌اندازی شنیدن" : serviceDetail;
+            statusText.setText(isEnglishUi() ? "Listening failed • " + detail : "شنیدن فعال نشد • " + detail);
+        } else if (speechEngineReady) {
+            statusText.setText(isEnglishUi() ? "Assistant is ON • Microphone ready" : "دستیار روشن است • میکروفون آماده شنیدن");
+        } else if (starting || serviceActive) {
+            statusText.setText(isEnglishUi() ? "Starting assistant • Preparing microphone" : "در حال آماده‌سازی • هنوز آماده شنیدن نیست");
+        } else {
+            statusText.setText(isEnglishUi() ? "Assistant is OFF • Ready to enable" : "دستیار خاموش است • آماده فعال‌سازی");
+        }
+
+        voiceButton.setText(speechEngineReady
+                ? (isEnglishUi() ? "● Assistant ON • Turn off" : "● دستیار روشن • خاموش کردن")
+                : (starting || serviceActive)
+                    ? (isEnglishUi() ? "◌ Starting assistant..." : "◌ در حال روشن شدن...")
+                    : (isEnglishUi() ? "● Assistant OFF • Turn on" : "● دستیار خاموش • روشن کردن"));
+        voiceButton.setBackground(round(speechEngineReady ? Color.rgb(25, 155, 92)
+                : (starting || serviceActive) ? Color.rgb(180, 125, 35) : Color.rgb(190, 45, 55), 14));
         voiceButton.setTextColor(Color.WHITE);
         speechButton.setText(speechEnabled ? (isEnglishUi() ? "🔊 Voice ON • Mute" : "🔊 صدا روشن • قطع") : (isEnglishUi() ? "🔇 Voice OFF • Unmute" : "🔇 صدا خاموش • وصل"));
         speechButton.setBackground(round(speechEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         speechButton.setTextColor(Color.WHITE);
-        micState.setText(!assistantEnabled ? "دستیار غیرفعال • دکمه سبز/قرمز را بزن" : speechEngineReady ? "دستیار آماده • بگو «سلام رانی»" : "در حال آماده‌سازی موتور گفتار...");
+        micState.setText("error".equals(serviceStatus)
+                ? "خطای شنیدن: " + serviceDetail
+                : speechEngineReady ? "میکروفون آماده • بگو «سلام رانی»"
+                : (starting || serviceActive) ? "مدل و میکروفون هنوز در حال آماده‌سازی‌اند..."
+                : "دستیار غیرفعال • برای شروع دکمه را بزن");
     }
 
     private void toggleSpeech() {
@@ -689,18 +712,27 @@ public class MainActivity extends Activity {
         }
         Intent intent = new Intent(this, VoiceService.class);
         if (!assistantEnabled) {
+            prefs.edit()
+                    .putString("voice_service_status", "starting")
+                    .putString("voice_service_detail", "درخواست شروع سرویس صوتی ارسال شد")
+                    .putBoolean("assistant_enabled", false)
+                    .apply();
             try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent); else startService(intent);
-                assistantEnabled = true;
-                prefs.edit().putBoolean("assistant_enabled", true).apply();
-                addMessage("حالت شنیدن روشن شد. بگو «سلام رانی».", false);
+                addMessage("درخواست روشن‌شدن رانی ارسال شد؛ تا آماده‌شدن مدل و میکروفون صبر کن. فقط بعد از آماده‌شدن واقعی می‌توانی «سلام رانی» بگویی.", false);
             } catch (Exception e) {
-                addMessage("سرویس صوتی شروع نشد. مجوز میکروفون و اعلان‌ها رو بررسی کن.", false);
+                String detail = "شروع سرویس ناموفق بود: " + e.getClass().getSimpleName() + ": " + e.getMessage();
+                prefs.edit().putString("voice_service_status", "error")
+                        .putString("voice_service_detail", detail)
+                        .putBoolean("assistant_enabled", false).apply();
+                addMessage("شنیدن رانی فعال نشد: " + detail, false);
             }
         } else {
             stopService(intent);
             assistantEnabled = false;
-            prefs.edit().putBoolean("assistant_enabled", false).apply();
+            prefs.edit().putBoolean("assistant_enabled", false)
+                    .putString("voice_service_status", "off")
+                    .putString("voice_service_detail", "سرویس صوتی خاموش شد").apply();
             addMessage("حالت شنیدن خاموش شد.", false);
         }
         refreshState();
