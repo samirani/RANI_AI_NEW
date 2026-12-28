@@ -1,16 +1,23 @@
 name: Build RANI AI APK
 
+# BUILD HOLD: no APK may be produced while the project audit/remediation is open.
+# Automatic push builds are intentionally disabled. A future explicit, user-approved
+# build requires manually dispatching this workflow with allow_build=true.
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
+    inputs:
+      allow_build:
+        description: "Only enable after the user explicitly approves an APK build."
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 jobs:
   build:
+    if: ${{ inputs.allow_build == true }}
     runs-on: ubuntu-latest
 
     steps:
