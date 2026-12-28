@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 public class VoiceService extends Service {
     private static final String TAG = "RANI_AI";
@@ -27,6 +28,11 @@ public class VoiceService extends Service {
     public static final String EXTRA_ENROLLMENT_COUNT = "enrollment_count";
     public static final String EXTRA_ENROLLMENT_STATUS = "enrollment_status";
     public static final String EXTRA_ENROLLMENT_DONE = "enrollment_done";
+    public static final String ACTION_CHAT_PARTIAL = "com.rani.ai.action.CHAT_PARTIAL";
+    public static final String ACTION_CHAT_HISTORY_UPDATED = "com.rani.ai.action.CHAT_HISTORY_UPDATED";
+    public static final String ACTION_END_TURN = "com.rani.ai.action.END_TURN";
+    public static final String EXTRA_CHAT_TEXT = "chat_text";
+    public static final String EXTRA_CHAT_MESSAGE_ID = "chat_message_id";
     private static final String CHANNEL_ID = "rani_voice_channel";
     private static final int NOTIFICATION_ID = 101;
 
@@ -45,18 +51,18 @@ public class VoiceService extends Service {
     private volatile boolean speakerEnrollmentMode = false;
     private volatile boolean pendingSpeakerEnrollment = false;
     private volatile boolean modelsLoaded = false;
-    private long lastNotificationUpdate = 0;
+    private final StringBuilder pendingTurn = new StringBuilder();
+    private volatile String pendingTurnSnapshot = "";
+    private float[] speakerVectorSum;
+    private int speakerVectorCount;
     private final Runnable unrecognizedSpeechTimeout = () -> {
         if (serviceRunning && wakeWordDetected && listeningForCommand && !commandHandled && speechDetectedDuringCommand) {
             String finalResult = speechManager == null ? "" : speechManager.finishAudio();
             String finalText = extractFinalText(finalResult);
             commandHandled = true;
             speechDetectedDuringCommand = false;
-            if (!finalText.isEmpty()) {
-                handleCommand(finalText, finalResult);
-            } else {
-                handleUnrecognizedSpeech();
-            }
+            if (!finalText.isEmpty()) acceptSpeechSegment(finalText, finalResult);
+            else handleUnrecognizedSpeech();
         }
     };
 
@@ -69,6 +75,11 @@ public class VoiceService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_END_TURN.equals(intent.getAction())) {
+            if (serviceRunning) mainHandler.post(this::finishCurrentTurn);
+            else stopSelf();
+            return START_NOT_STICKY;
+        }
         boolean cancelEnrollmentAction = intent != null
                 && ACTION_CANCEL_SPEAKER_ENROLLMENT.equals(intent.getAction());
         if (cancelEnrollmentAction) {
@@ -156,23 +167,23 @@ public class VoiceService extends Service {
                     wakeWordDetected = true;
                     listeningForCommand = false;
                     commandHandled = false;
+                    ChatMessageStore.append(this, "user", "سلام رانی");
                     mainHandler.post(this::beginCommandListening);
                     return;
                 }
-                long now = System.currentTimeMillis();
-                if (!heard.isEmpty() && now - lastNotificationUpdate > 900) {
-                    lastNotificationUpdate = now;
-                    updateNotification("صدای تشخیص‌داده‌شده: " + heard);
-                }
             } else if (listeningForCommand && !commandHandled) {
+                String partialText = extractPartialText(result);
+                if (!partialText.isEmpty() && !speakerEnrollmentMode) broadcastChatPartial(combineTurnText(partialText));
                 String finalText = extractFinalText(result);
-                boolean enrollmentVectorReady = speakerEnrollmentMode
-                        && SpeakerVerifier.extractVector(result) != null;
+                boolean enrollmentVectorReady = speakerEnrollmentMode && SpeakerVerifier.extractVector(result) != null;
                 if (!finalText.isEmpty() || enrollmentVectorReady) {
                     commandHandled = true;
                     speechDetectedDuringCommand = false;
                     mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-                    mainHandler.post(() -> handleCommand(finalText, result));
+                    mainHandler.post(() -> {
+                        if (speakerEnrollmentMode) handleCommand(finalText, result);
+                        else acceptSpeechSegment(finalText, result);
+                    });
                 }
             }
         });
@@ -233,7 +244,7 @@ public class VoiceService extends Service {
                     listeningForCommand = true;
                     commandHandled = false;
                     speechDetectedDuringCommand = false;
-                    updateNotification("جمله ۱ از ۳: " + ENROLLMENT_SENTENCES[0]);
+                    updateNotification("در حال ثبت نمونه صوتی ۱ از ۳");
                     broadcastEnrollment("در حال ضبط جمله ۱ از ۳", 0, false);
                     if (!startRecorder()) {
                         listeningForCommand = false;
@@ -246,14 +257,19 @@ public class VoiceService extends Service {
 
     private void beginCommandListening() {
         if (!serviceRunning) return;
+        pendingTurn.setLength(0);
+        pendingTurnSnapshot = "";
+        speakerVectorSum = null;
+        speakerVectorCount = 0;
+        clearChatDraft();
         listeningForCommand = false;
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
-        updateNotification("رانی: جانم، بگو ❤️");
+        updateNotification("رانی بیدار شد؛ در انتظار گفتار");
         raniTTS.speak("جانم، بگو", () -> mainHandler.post(() -> {
             if (!serviceRunning) return;
             if (speechManager != null) speechManager.resetRecognizer();
-            updateNotification("رانی منتظر فرمان توست...");
+            updateNotification("در حال شنیدن نوبت گفتار");
             listeningForCommand = true;
             commandHandled = false;
             speechDetectedDuringCommand = false;
@@ -288,6 +304,120 @@ public class VoiceService extends Service {
         } else {
             respondAndResume("متوجه نشدم؛ یک بار دیگر بگو.");
         }
+    }
+
+    private void acceptSpeechSegment(String text, String resultJson) {
+        if (!serviceRunning) return;
+        if (speakerEnrollmentMode) { handleCommand(text, resultJson); return; }
+        boolean endRequested = appendTurnSegment(text, resultJson);
+        if (endRequested) { finalizeCurrentTurn(); return; }
+        commandHandled = false;
+        speechDetectedDuringCommand = false;
+        listeningForCommand = true;
+        broadcastChatPartial(pendingTurnSnapshot);
+        updateNotification("در حال شنیدن؛ برای پایان صحبت «تموم شد» را بگو");
+    }
+
+    private boolean appendTurnSegment(String text, String resultJson) {
+        accumulateSpeakerVector(resultJson);
+        String value = text == null ? "" : text.trim();
+        if (value.isEmpty()) return false;
+        String normalized = IntentNormalizer.normalize(value);
+        String[] endings = {"تموم شد", "تمام شد", "تمومش کن", "پایان صحبت"};
+        boolean end = false;
+        for (String ending : endings) {
+            if (normalized.endsWith(ending)) {
+                normalized = normalized.substring(0, normalized.length() - ending.length()).trim();
+                end = true;
+                break;
+            }
+        }
+        if (!normalized.isEmpty()) {
+            if (pendingTurn.length() > 0) pendingTurn.append(' ');
+            pendingTurn.append(normalized);
+        }
+        pendingTurnSnapshot = pendingTurn.toString().trim();
+        return end;
+    }
+
+    private void accumulateSpeakerVector(String resultJson) {
+        float[] vector = SpeakerVerifier.extractVector(resultJson);
+        if (vector == null) return;
+        if (speakerVectorSum == null || speakerVectorSum.length != vector.length) {
+            speakerVectorSum = vector.clone();
+            speakerVectorCount = 1;
+            return;
+        }
+        for (int i = 0; i < vector.length; i++) speakerVectorSum[i] += vector[i];
+        speakerVectorCount++;
+    }
+
+    private String combinedSpeakerResult() {
+        JSONObject result = new JSONObject();
+        if (speakerVectorSum != null && speakerVectorCount > 0) {
+            JSONArray vector = new JSONArray();
+            for (float value : speakerVectorSum) vector.put((double) (value / speakerVectorCount));
+            try { result.put("spk", vector); } catch (Exception ignored) { }
+        }
+        return result.toString();
+    }
+
+    private String combineTurnText(String partial) {
+        String base = pendingTurnSnapshot;
+        if (base.isEmpty()) return partial;
+        if (partial == null || partial.trim().isEmpty()) return base;
+        return base + " " + partial.trim();
+    }
+
+    private void finishCurrentTurn() {
+        if (!serviceRunning || !wakeWordDetected || !listeningForCommand) return;
+        if (commandHandled) {
+            mainHandler.postDelayed(this::finishCurrentTurn, 150);
+            return;
+        }
+        mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+        String finalResult = speechManager == null ? "" : speechManager.finishAudio();
+        String finalText = extractFinalText(finalResult);
+        if (!finalText.isEmpty()) appendTurnSegment(finalText, finalResult);
+        finalizeCurrentTurn();
+    }
+
+    private void finalizeCurrentTurn() {
+        String command = pendingTurn.toString().trim();
+        if (command.isEmpty()) {
+            commandHandled = false;
+            speechDetectedDuringCommand = false;
+            listeningForCommand = true;
+            clearChatDraft();
+            updateNotification("در انتظار ادامه گفتار یا پایان نوبت");
+            return;
+        }
+        String resultJson = combinedSpeakerResult();
+        pendingTurn.setLength(0);
+        pendingTurnSnapshot = "";
+        speakerVectorSum = null;
+        speakerVectorCount = 0;
+        commandHandled = true;
+        speechDetectedDuringCommand = false;
+        listeningForCommand = false;
+        mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+        stopRecorder();
+        clearChatDraft();
+        ChatMessageStore.append(this, "user", command);
+        handleCommand(command, resultJson);
+    }
+
+    private void broadcastChatPartial(String text) {
+        ChatMessageStore.setDraft(this, text);
+        Intent update = new Intent(ACTION_CHAT_PARTIAL);
+        update.setPackage(getPackageName());
+        update.putExtra(EXTRA_CHAT_TEXT, text == null ? "" : text);
+        sendBroadcast(update);
+    }
+
+    private void clearChatDraft() {
+        ChatMessageStore.clearDraft(this);
+        broadcastChatPartial("");
     }
 
     private void handleCommand(String command, String resultJson) {
@@ -336,7 +466,7 @@ public class VoiceService extends Service {
             endConversation();
             return;
         }
-        updateNotification("در حال فهم منظور و اجرای فرمان...");
+        updateNotification("در حال فهم درخواست و اجرای فرمان");
         new Thread(() -> {
             String answer = OfflineBrain.respond(this, command);
             mainHandler.post(() -> {
@@ -353,13 +483,14 @@ public class VoiceService extends Service {
     private void respondAndResume(String answer) {
         if (!serviceRunning) return;
         listeningForCommand = false;
-        updateNotification(answer);
+        ChatMessageStore.append(this, "assistant", answer);
+        updateNotification("پاسخ رانی آماده شد");
         raniTTS.speak(answer, () -> mainHandler.post(() -> {
             if (!serviceRunning) return;
             if (speechManager != null) speechManager.resetRecognizer();
             listeningForCommand = true;
             commandHandled = false;
-            updateNotification("رانی گوش می‌ده؛ دستور بعدی رو بگو...");
+            updateNotification("در حال شنیدن نوبت بعدی");
             if (!startRecorder()) {
                 listeningForCommand = false;
                 updateNotification("میکروفون برای ادامه گفتگو فعال نشد");
@@ -367,22 +498,33 @@ public class VoiceService extends Service {
         }));
     }
     private void endConversation() {
+        pendingTurn.setLength(0);
+        pendingTurnSnapshot = "";
+        speakerVectorSum = null;
+        speakerVectorCount = 0;
+        clearChatDraft();
         wakeWordDetected = false;
         listeningForCommand = false;
         commandHandled = false;
         if (speechManager != null) speechManager.resetRecognizer();
         wakeWordManager.reset();
-        updateNotification("رانی: چشم، هر وقت گفتی «سلام رانی» برمی‌گردم.");
-        raniTTS.speak("چشم کاکو، فعلاً می‌رم به حالت انتظار. هر وقت گفتی سلام رانی، دوباره بیدار می‌شم.", () ->
+        String farewell = "چشم کاکو، فعلاً می‌رم به حالت انتظار. هر وقت گفتی سلام رانی، دوباره بیدار می‌شم.";
+        ChatMessageStore.append(this, "assistant", farewell);
+        updateNotification("جلسه مکالمه پایان یافت؛ سرویس در حالت انتظار است");
+        raniTTS.speak(farewell, () ->
                 mainHandler.post(() -> {
                     if (!serviceRunning) return;
                     if (speechManager != null) speechManager.resetRecognizer();
-                    updateNotification("رانی در حالت انتظار است؛ بگو «سلام رانی»");
+                    updateNotification("در انتظار عبارت بیدارباش");
                     if (!startRecorder()) updateNotification("میکروفون برای انتظار دوباره فعال نشد");
                 }));
     }
     private String extractFinalText(String json) {
         try { return new JSONObject(json).optString("text", "").trim(); }
+        catch (Exception e) { return ""; }
+    }
+    private String extractPartialText(String json) {
+        try { return new JSONObject(json).optString("partial", "").trim(); }
         catch (Exception e) { return ""; }
     }
     private String extractRecognizedText(String json) {
@@ -412,9 +554,8 @@ public class VoiceService extends Service {
     private Notification createNotification(String message) {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
-        return builder.setContentTitle("RANI AI • آفلاین")
+        return builder.setContentTitle("RANI AI • سرویس صوتی")
                 .setContentText(message)
-                .setStyle(new Notification.BigTextStyle().bigText(message))
                 .setSmallIcon(android.R.drawable.ic_btn_speak_now)
                 .setOngoing(true).build();
     }
