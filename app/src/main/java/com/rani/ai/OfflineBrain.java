@@ -13,8 +13,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * پاسخ‌گوی محلی رانی؛ هیچ درخواست شبکه‌ای ارسال نمی‌کند.
- * فرمان‌های گوشی ابتدا به CommandExecutor سپرده می‌شوند.
+ * Router for deterministic local answers, safe phone actions, optional online AI,
+ * and the on-device LiteRT language model. Network access is isolated in OpenRouterClient.
  */
 public final class OfflineBrain {
     private OfflineBrain() {}
@@ -100,9 +100,20 @@ public final class OfflineBrain {
         }
 
         if (!LocalLanguageEngine.isModelDownloaded(context)) {
-            return "نمی‌توانم.";
+            if (OpenRouterClient.isEnabled(context) && !OpenRouterClient.hasApiKey(context)) {
+                return "مغز آنلاین روشن است، اما کلید API ذخیره نشده. کلید را فقط در تنظیمات امن برنامه وارد کن. موتور گفت‌وگوی آفلاین هم هنوز دانلود نشده است.";
+            }
+            String error = OpenRouterClient.getLastError();
+            if (OpenRouterClient.isEnabled(context) && error != null && error.contains("401")) {
+                return "اتصال هوشی با خطای 401 رد شد؛ اعتبار یا دسترسی کلید API مشکل دارد. کلید را اینجا نفرست. موتور آفلاین Qwen3 هم هنوز دانلود نشده است.";
+            }
+            if (OpenRouterClient.isEnabled(context) && error != null && !error.trim().isEmpty()) {
+                return "هوش آنلاین پاسخ نداد (" + error.substring(0, Math.min(120, error.length())) +
+                        "). موتور آفلاین Qwen3 هم هنوز دانلود نشده است؛ از تنظیمات آن را دانلود کن.";
+            }
+            return "موتور گفت‌وگوی آفلاین Qwen3 هنوز دانلود نشده است. از تنظیمات، «دانلود مغز هوشمند آفلاین» را انتخاب کن. فرمان‌های اصلی گوشی و محاسبات مستقل از این موتور هستند.";
         }
-        return "نمی‌توانم.";
+        return "موتور آفلاین روی گوشی موجود است، اما این بار پاسخ معتبر تولید نکرد. ممکن است بارگذاری مدل یا حافظه کافی نباشد؛ وضعیت مدل و خطاهای موتور باید بررسی شود.";
     }
 
     private static String handleAiDecision(Context context, String output) {
