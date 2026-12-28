@@ -585,3 +585,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Contact calling works in at least one user-reported scenario; implementation details and full acceptance coverage still require audit.
 - **Change restriction:** This feedback does not authorize code or settings changes. Read-only inspection remains in force until the audit is complete and the user explicitly approves changes.
 - **Source:** Direct user report in the current conversation.
+
+
+## 2026-12-29 01:24:09 +03:30 (Asia/Tehran) — App launching regression and false success report
+- **Direct user report:** RANI currently opens only one or two phone apps. The user expects it to open any installed app when the app is named, subject to Android permissions/platform limits.
+- **Regression example:** WhatsApp used to launch; now, when asked to open WhatsApp, RANI says “I opened it” but the app does not actually open.
+- **Required behavior:** RANI may claim an app was opened only after Android/launch Intent success or another reliable confirmation. If the app is absent, its name is unresolved, the Intent fails, or execution cannot be verified, it must not claim success.
+- **Read-only audit scope:** inspect Persian/English app-name-to-package mapping; installed-app discovery and Android 11+ package-visibility restrictions; launch Intent construction/execution; handling of ActivityNotFoundException and SecurityException; CommandExecutor/DeviceActions result propagation; language-model fallback that may generate “opened” independently of actual action result; and any recent change explaining the WhatsApp regression.
+- **Suggested acceptance criteria:** test multiple installed apps using Persian, English, and common short names; record actual launch outcome; test absent apps and ambiguous names; ensure no false success. User wants broad support for installed apps, not a hard-coded list of only one or two.
+- **Status:** user report recorded; root cause and actual supported-app coverage remain unverified pending source inspection.
+- **Change restriction:** read-only audit and diagnostics only; no code, settings, architecture, UI, or APK changes until the audit is complete and the user explicitly approves.
+- **Source:** Direct user report in the current conversation.
