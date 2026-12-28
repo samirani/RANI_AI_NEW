@@ -19,7 +19,7 @@
 
 ## Local language model
 
-- Model: `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`, 328 MiB, Apache-2.0.
+- Model: `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`, 344,686,592 bytes (328.72 MiB), Apache-2.0.
 - Immutable repository revision: `2670e142a0d16a1b685be6604e5b4f2b31a826d7`.
 - SHA-256: `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9`.
 - Runtime: LiteRT-LM Android 0.20.0 (Apache-2.0; https://github.com/google-ai-edge/LiteRT-LM), CPU backend.
