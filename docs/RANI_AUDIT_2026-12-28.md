@@ -694,3 +694,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - RECORD_AUDIO is now the only runtime permission that blocks starting the microphone service. POST_NOTIFICATIONS is optional and has a separate explained request; its denial no longer prevents voice listening.
 - Added a settings path after permanent microphone/notification permission denial and a clear message when microphone access is declined. No device test or build performed.
+
+
+### 12.16. Notification access diagnostics
+
+- Diagnostics now distinguishes notification-drawer permission from the separate notification-listener special access. Added English translation for the optional status-notification request.

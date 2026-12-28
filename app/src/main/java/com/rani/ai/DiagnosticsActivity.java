@@ -91,6 +91,7 @@ public class DiagnosticsActivity extends Activity {
         out.append(line("مجوز تماس", hasPermission(android.Manifest.permission.CALL_PHONE)));
         out.append(line("مجوز دوربین", hasPermission(android.Manifest.permission.CAMERA)));
         out.append(line("سرویس دسترس‌پذیری رانی", isAccessibilityEnabled()));
+        out.append(line("دسترسی خواندن اعلان‌ها", isNotificationListenerEnabled()));
         out.append(line("محدودیت باتری برداشته شده", isIgnoringBatteryOptimizations()));
 
         out.append("\nیادآوری: تأیید فایل‌های بسته‌بندی‌شده با بارگذاری موفق مدل در حافظه یکی نیست. نتیجه نهایی فقط پس از آزمایش واقعی روی POCO F3 تأیید می‌شود.");
@@ -109,6 +110,17 @@ public class DiagnosticsActivity extends Activity {
         try {
             String enabled = Settings.Secure.getString(getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return enabled != null && enabled.toLowerCase(Locale.ROOT).contains(
+                    getPackageName().toLowerCase(Locale.ROOT));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private boolean isNotificationListenerEnabled() {
+        try {
+            String enabled = Settings.Secure.getString(getContentResolver(),
+                    "enabled_notification_listeners");
             return enabled != null && enabled.toLowerCase(Locale.ROOT).contains(
                     getPackageName().toLowerCase(Locale.ROOT));
         } catch (Exception ignored) {

@@ -1444,3 +1444,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Changed service startup gating to require only RECORD_AUDIO. Added an optional in-app request for status notifications with an explanation that it is not required for microphone listening. Added a settings route when the user has permanently denied a permission.
 - Added a clear chat message when microphone permission is denied. Notification-listener access remains a separate special access controlled manually in Android Settings.
 - No Android permission/device test or build performed.
+
+
+### 14.52 — Add notification-listener access to diagnostics
+
+- Diagnostics previously showed POST_NOTIFICATIONS but not the separate special notification-listener access required to read recent notifications. Added an explicit listener-access status line and a secure-settings check.
+- Added the English translation for the optional status-notification permission control.
+- No device permission test or build performed.
