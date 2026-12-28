@@ -328,7 +328,7 @@ The user explicitly requires that **all deleted project files be restored** and 
 - Audit the complete Git history and compare the current repository tree against the last known-good project state(s), especially the earlier approximately 200 MB package/project version referenced by the user.
 - Identify every deleted, omitted, replaced, or unintentionally excluded project file and asset. Produce a path-by-path recovery inventory with its historical source/commit and current status.
 - Restore all deleted or missing project-owned source files, Kotlin/Java classes, Android resources, manifests, Gradle/configuration files, workflows, documentation, model assets, tokenizer/vocabulary files, model metadata, and other runtime assets that belonged to the approved project.
-- Specifically investigate and restore, where present in project history and required by the intended architecture, the complete Persian speech/model assets (including Shenava ONNX files and all companion files such as `tokens.txt`), Vosk model contents, CAM++ speaker model assets, and every archive/member needed to reconstruct them. Verify nested archives and extracted directory structure; do not assume a directory or its contents are complete merely because a placeholder/README exists.
+- Specifically investigate and restore, where present in project history and required by the approved architecture, the complete Persian Sherpa-ONNX ASR assets (including Shenava ONNX files and all companion files such as `tokens.txt`), optional CAM++ speaker-model assets, and every archive/member needed to reconstruct them. **Vosk assets are explicitly excluded and must not be restored**, as clarified in section 14.5. Verify nested archives and extracted directory structure; do not assume a directory or its contents are complete merely because a placeholder/README exists.
 - Do not silently omit files because they increase APK size. Do not replace a required model with a stub, placeholder, empty directory, or undocumented download expectation.
 - Distinguish project-owned runtime/source assets from generated build outputs, caches, temporary files, and secrets. Do not restore caches/build products or expose credentials merely to inflate the package.
 - If a historical file is incompatible, unsafe, licensed in a way that prevents redistribution, or genuinely obsolete, record the exact path and reason and propose a compatible replacement. Do not silently discard it; obtain user approval before treating an approved capability or required asset as permanently removed.
@@ -433,3 +433,50 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Do not claim completion until the updated APK is installed and these tests pass on the user's phone.
 
 **Priority:** This is a core conversation requirement, not a cosmetic enhancement. The main chat screen—not the notification shade—is the authoritative user-facing record of the conversation.
+
+
+### 14.8 Explicit no-build hold until audit and remediation are complete (user instruction, 2026-12-28)
+
+- The user explicitly requires that **no APK, app package, or other installable program be built** until the identified project problems have been corrected and reviewed.
+- While this hold is active, do not run Gradle assemble/package tasks, do not dispatch or rerun GitHub Actions build workflows, do not create or publish APK artifacts/releases, and do not ask the user to install a new build.
+- Disable automatic push-triggered builds. The workflow may remain as a manually dispatched, explicitly gated workflow, but its build job must not run unless the user later gives clear approval to build.
+- Continue repository inspection, source edits, documentation corrections, static reasoning/review, historical tree comparisons, and non-build checks only.
+- Build approval is a separate later decision. It does not imply that device acceptance has passed; POCO F3 / Android 13 testing is still required after the user authorizes a build.
+- **Current hold implementation:** commit `edf6ebbb61d1f624b496d0c2b015deb20049820c` removed the push trigger and added a manual boolean opt-in gate. Do not set that gate to true or dispatch it during this hold.
+
+### 14.9 Initial repository audit findings (2026-12-28; source inspection, no build)
+
+**Repository and historical recovery**
+- Current baseline after the build-hold change is `edf6ebbb61d1f624b496d0c2b015deb20049820c`; the preceding source/spec snapshot was `9b90ab3c11d53902913ba7a5893a927555622d2e`.
+- The current recursive Git tree contains 57 paths (41 file blobs). The comparison against historical commit `0c7f50c5ec0c5137621099ce5e26a394dd66b673` found 26 removed file paths. Every removed path is Vosk-related: VoskManager, Vosk model files/archives, or the Vosk extraction workflow. This removal is intentional and required by section 14.5; do not restore these files.
+- That historical tree comparison did not identify other deleted source/configuration/documentation files. It does not prove that no files were lost before the selected historical baseline; continue inspecting the full available Git history and any user-held earlier archive/package if one is supplied.
+- No Shenava ONNX model weights or Qwen LiteRT-LM weights are tracked in the current tree or in the inspected historical baseline. The current design downloads them at runtime; validate the download source, exact file set, license, checksums, and load path rather than treating missing repository binaries as deleted Vosk assets.
+- Current repository root has no `gradlew` or `gradle/wrapper`. CI installs a Gradle distribution directly. Root `build.gradle` and `build.gradle.kts` coexist and specify different Android Gradle Plugin versions; the effective configuration must be resolved and one canonical root build configuration retained.
+- Current tree contains no unit or instrumentation test source tree. README is only 13 bytes and is not an adequate setup/architecture guide.
+
+**Confirmed source-level defects / requirement gaps**
+1. **Main chat delivery:** `MainActivity` has a chat view but no service-event receiver for live speech, no persisted conversation history, and no explicit end-of-turn control. `VoiceService` puts recognized speech and assistant responses into notification text. This fails sections 2.2, 5, 13, and 14.7.
+2. **Turn-taking:** `VoiceService` uses a 1.1-second silence timeout and handles the first ASR endpoint as a complete command. There is no multi-segment accumulation until «تموم شد» and no UI end-turn action. This fails section 13.
+3. **Speaker model coupling:** `HybridSpeechManager.isModelDownloaded()` requires the CAM++ file; `loadModel()` always constructs the speaker extractor; `processAudio()` returns no ASR result if speaker extractor/stream is absent. Thus optional speaker recognition can prevent ordinary ASR from working. This conflicts with section 14.5/14.6.
+4. **Speaker consent and control:** a dedicated `VoiceEnrollmentActivity` and three fixed phrases exist, but the inspected screen has no separate explicit consent confirmation before enrollment, the delete button clears the profile without a confirmation step, and there is no independent speaker-recognition enable/disable control. `VoiceService` gates commands whenever a profile exists. The hard-coded CAM++ cosine threshold (0.50) is uncalibrated and not strong authentication.
+5. **Speech-model download integrity:** Shenava and CAM++ files are downloaded without published checksum verification; model completeness is determined mainly by file-size thresholds. The progress total is hard-coded to 100 MB. Downloads have no user-visible cancellation or robust resume. CAM++ is incorrectly bundled into the mandatory ASR download set.
+6. **Local language model integrity:** Qwen3-0.6B LiteRT-LM is downloaded to app-private storage and checked by a minimum 300 MB length only; no cryptographic checksum/signature validation is present. No downloaded model weights are in the repository. Real model load/inference and POCO F3 resource use remain unverified.
+7. **Online brain:** `OpenRouterClient` sends only the current user message plus a fixed system prompt; it does not send multi-turn chat history. The previously observed Hooshi HTTP 401 `invalid_api_key` remains unresolved; do not assume the credential or provider configuration is correct.
+8. **Build configuration:** app module currently specifies compileSdk 35, minSdk 24, targetSdk 35, Java/Kotlin target 17, arm64-v8a only, versionCode 230/versionName 2.9.0-bilingual-test. Root plugin declarations conflict (Groovy file vs Kotlin DSL file); wrapper files are absent. No build was run as part of this audit.
+9. **Speech output:** Android TTS is used with Persian locale when available; the code uses fixed speech rate/pitch/volume and does not provide the requested voice/volume selection controls. Persian voice availability is device-dependent.
+10. **Wake phrase:** «سلام رانی» is detected from ASR transcript text, not from a dedicated wake-word model. Reliability, false activations, battery use, and background behavior remain unverified on POCO F3.
+11. **Permissions and action safety:** many actions are routed through `CommandExecutor`, `DeviceActions`, and Accessibility. A full action-by-action permission/confirmation audit and ambiguous-target test remains open. Accessibility text matching currently selects the first partial text match; ambiguous duplicate labels need safer handling.
+12. **Documentation drift:** `docs/RANI_PROJECT_SPEC_FA.md` still describes Vosk as active and contains older behavior that conflicts with the master specification. The master document's original section 14.1 also contained a Vosk restore phrase; it is corrected in this revision.
+
+**Initial remediation order**
+- Keep the build hold active.
+- Correct all documentation contradictions and maintain a single source of truth.
+- Resolve Gradle configuration ambiguity and restore a reproducible phone-friendly build setup without invoking it.
+- Decouple Sherpa ASR from optional speaker recognition and validate each model's metadata/checksums/download lifecycle.
+- Implement the main-chat event/history bridge and full «تموم شد» multi-segment turn-taking, including explicit end-turn control.
+- Add explicit speaker consent, independent speaker toggle, deletion confirmation, and disable speaker gating by default unless the user opts in.
+- Fix online conversation context and diagnose the Hooshi 401 with provider documentation and a safe test that never exposes the API key.
+- Audit every phone action, permission, confirmation gate, error path, and Accessibility ambiguity.
+- Add source-level automated tests and static checks; only after the user later authorizes a build should build/device acceptance proceed.
+
+**Status rule:** These are audit findings, not claims that the fixes are already implemented. Track each issue as open/in progress/fixed with exact commit and evidence. No APK/build artifact is authorized during this hold.
