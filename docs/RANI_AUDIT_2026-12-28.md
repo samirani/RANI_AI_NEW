@@ -94,3 +94,31 @@ The no-build hold remains in effect until the source audit is closed and the use
 **Status: source remediation baseline recorded; not yet cleared for APK build or device testing.**
 
 The online AI removal is present in current source and the stale report has been reconciled. The remaining blockers cannot be truthfully closed by documentation or static inspection alone. After the source review is complete, the user must explicitly authorize the build step; only then can the project be compiled, tested, and prepared as an installable trial APK.
+
+
+## 9. 2026-12-28 2026-12-28T20:51:07.014+03:30 — Full source review checkpoint
+
+**Reviewed HEAD:** `069f80b59871fd335dbec7083c6a31609bded10c`  
+**User intent:** proceed toward a trial APK after a complete review.  
+**Actions in this checkpoint:** source/tree inspection and documentation only; no code or workflow changes, no build dispatch.
+
+### Scope inspected
+
+- Recursive Git tree and current branch HEAD.
+- `AndroidManifest.xml`, app/root Gradle files, settings, Gradle properties and disabled Actions workflow.
+- MainActivity/UI and settings, VoiceService lifecycle and turn flow, AudioRecorder, Sherpa streaming ASR manager, WakeWordManager, bundled asset installer, LocalLanguageEngine, OfflineBrain, OfflineKnowledge, IntentNormalizer, SmartCommandEngine, CommandExecutor, DeviceActions, AccessibilityService, NotificationListener, RaniTTS, DiagnosticsActivity, strings and accessibility XML.
+- Master specification, README and speech-engine migration notes.
+
+### Findings
+
+1. **Online AI:** no active OpenRouter/Hooshi provider/client, API-key controls, online-history transfer, online fallback or online-AI UI remains in the current tree. Manifest merger removal directives exclude `INTERNET` and `ACCESS_NETWORK_STATE`. This is source-level evidence; the merged APK manifest is not yet available.
+2. **Build-time model staging:** Gradle downloads pinned Nava Nano Q8 and Qwen3-0.6B assets plus Apache-2.0 license text at build time, verifies expected minimum sizes and SHA-256, and stages model files as APK assets. The installed app's BundledModelInstaller copies from APK assets and verifies hashes without runtime network code. The task has not been executed, so packaging is not yet proven.
+3. **Runtime architecture:** source paths exist for streaming ASR, «سلام رانی», live chat draft, multi-segment turns closed by spoken «تموم شد», local Qwen routing, system TTS restricted to voices not marked network-required, and a permission-aware phone action layer. No runtime or end-to-end behavior is claimed as tested.
+4. **Build/test coverage:** no dedicated test source set was found in the recursive tree. No Gradle compile, lint, test, model staging, merged-manifest check, APK build, signature verification, install or device test has been run.
+5. **Device risks:** Qwen initialization refuses to load below a 2250 MiB available-memory threshold; actual POCO F3 availability, model RSS/latency/thermal behavior, Nava recognition quality, wake-word false activations, MIUI background microphone behavior, and AvaCore/offline Persian TTS remain unknown until device testing.
+6. **Phone actions:** actions are implemented through deterministic command routing and Android APIs/Accessibility. The current capability surface is not equivalent to unrestricted phone control; individual commands, permission-denied paths, call confirmation, and Android/MIUI restrictions need device validation.
+7. **Signing:** the workflow requires a persistent keystore supplied through GitHub secrets. Secret availability and compatibility with any previously installed APK cannot be inferred from source and must be checked before issuing an installable update.
+
+### Decision and next gate
+
+The source review checkpoint is recorded, but it does **not** close the build-readiness blockers. The workflow remains hard-disabled and no APK was created. The user has expressed intent to proceed toward a trial build; before dispatch, verify the manual workflow gate and persistent signing configuration, then run compile/lint/tests and APK integrity checks. Any source/build issue discovered must be fixed and logged in both this report and the master specification before the next build attempt. POCO F3 functional testing is still required after a successful build.
