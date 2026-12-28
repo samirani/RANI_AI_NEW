@@ -486,6 +486,11 @@ public class MainActivity extends Activity {
             case "ساعت": return "Clock";
             case "تست محاسبه": return "Calculation test";
             case "بستن": return "Close";
+            case "🧠  موتور آفلاین": return "🧠 Offline engine";
+            case "مدل‌های گفتار و هوش محلی همراه برنامه": return "Bundled local speech and intelligence models";
+            case "تشخیص گفتار فارسی و فرمان‌های پشتیبانی‌شده روی خود گوشی انجام می‌شوند و برای کارکرد اصلی رانی به اتصال اینترنت نیاز نیست.": return "Persian speech recognition and supported RANI commands run on-device without an internet connection.";
+            case "🔊  صدای پاسخ رانی": return "🔊 RANI voice replies";
+            case "انتخاب صدای فارسی و تنظیم بلندی پاسخ": return "Choose Persian voice and adjust reply volume";
             case "موتور آفلاین رانی": return "RANI offline engine";
             case "مدل گفتار فارسی و مغز هوشمند آفلاین همراه برنامه نصب می‌شوند و برای آماده‌سازی اولیه به دانلود جداگانه نیاز ندارند.": return "Persian speech and offline AI models are included in the app; no separate first-run download is needed.";
             case "مدیریت دسترسی‌های گوشی": return "Manage phone permissions";

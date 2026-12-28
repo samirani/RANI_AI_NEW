@@ -1406,3 +1406,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Permission-path review found that the standalone contact-number lookup path returned a generic not-found response when READ_CONTACTS was missing, while the call-preparation path correctly requested permission at point of use.
 - Added the same explicit READ_CONTACTS request and purpose explanation to standalone contact/number lookup. The user must approve the Android prompt and repeat the lookup; no contact data is accessed before permission.
 - No device permission test or build performed.
+
+
+### 14.46 — Add English labels for offline-only settings
+
+- Added English UI translations for the restored offline-engine settings category and the corrected TTS voice/volume category, including the offline-only explanation.
+- No build or UI runtime test.

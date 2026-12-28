@@ -662,3 +662,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - Standalone contact-number lookup now requests READ_CONTACTS with an explicit reason when needed, matching the call-preparation permission flow. User approval remains required.
 - Source-level only; no build or device test.
+
+
+### 12.10. Bilingual settings labels
+
+- Added English UI labels for the offline engine and TTS reply settings categories and their descriptions. No build/UI test performed.
