@@ -27,6 +27,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     private volatile boolean initialized = false;
     private volatile String voiceStatus = "در حال آماده‌سازی صدای رانی...";
     private volatile String selectedVoiceName = "";
+    private volatile String lastPlaybackStatus = "";
     private static final int MAX_PENDING_UTTERANCES = 8;
     private static final class PendingUtterance {
         final String text;
@@ -78,10 +79,12 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                             : "صدای فارسی آماده است؛ صدای مردانه آفلاین مشخصی پیدا نشد و زیر و بمی پایین‌تر انتخاب شد. برای آفلاین ماندن، صدای فارسی آفلاین را در موتور TTS گوشی نصب کن.";
                     tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                         @Override public void onStart(String id) { }
-                        @Override public void onDone(String id) { finishUtterance(id); }
-                        @Override public void onError(String id) { finishUtterance(id); }
+                        @Override public void onDone(String id) { finishUtterance(id, "پاسخ صوتی با موفقیت پخش شد."); }
+                        @Override public void onError(String id) {
+                            finishUtterance(id, "پخش صوتی پاسخ با خطا مواجه شد؛ متن پاسخ در گفتگو باقی است.");
+                        }
                         @Override public void onStop(String id, boolean interrupted) {
-                            finishUtterance(id);
+                            finishUtterance(id, "پخش صوتی پاسخ متوقف شد؛ متن پاسخ در گفتگو باقی است.");
                         }
                     });
                 } else {
@@ -215,22 +218,24 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
         String id = "RANI_" + (++utteranceId);
         activeId = id;
         activeCallback = next.callback;
+        lastPlaybackStatus = "";
         float volume = appContext.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getFloat("tts_volume", 1.0f);
         volume = Math.max(0.1f, Math.min(1.0f, volume));
         Bundle params = new Bundle();
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume);
         int result = tts.speak(next.text, TextToSpeech.QUEUE_FLUSH, params, id);
-        if (result == TextToSpeech.ERROR) finishUtterance(id);
+        if (result == TextToSpeech.ERROR) finishUtterance(id, "موتور TTS نتوانست این پاسخ را پخش کند؛ متن پاسخ در گفتگو باقی است.");
     }
 
-    private void finishUtterance(String id) {
+    private void finishUtterance(String id, String playbackStatus) {
         Runnable callback = null;
         synchronized (this) {
             if (id != null && id.equals(activeId)) {
                 callback = activeCallback;
                 activeCallback = null;
                 activeId = null;
+                if (playbackStatus != null) lastPlaybackStatus = playbackStatus;
             }
         }
         if (callback != null) callback.run();
@@ -249,7 +254,10 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     }
 
     public boolean isReady() { return ready; }
-    public String getVoiceStatus() { return voiceStatus; }
+    public String getVoiceStatus() {
+        String playback = lastPlaybackStatus;
+        return playback == null || playback.isEmpty() ? voiceStatus : voiceStatus + "\\n" + playback;
+    }
 
     public void stop() {
         TextToSpeech engine = tts;
@@ -263,7 +271,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
             }
         }
         if (engine != null) engine.stop();
-        if (id != null) finishUtterance(id);
+        if (id != null) finishUtterance(id, "پخش صوتی پاسخ متوقف شد؛ متن پاسخ در گفتگو باقی است.");
         for (Runnable callback : callbacks) callback.run();
     }
 
