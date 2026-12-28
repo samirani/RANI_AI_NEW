@@ -134,9 +134,9 @@ public final class OfflineBrain {
             String value = decision.optString("value", "").trim();
             if (value.isEmpty()) return null;
             if ("command".equals(kind)) {
-                String result = CommandExecutor.execute(context, value);
-                if (result == null) return "این فرمان را نتونستم به عملیات قابل اجرا تبدیل کنم.";
-                return result;
+                // Device actions must come from the user's raw utterance and pass the
+                // deterministic command parser above. Never execute an AI-invented command.
+                return "برای اجرای فرمان گوشی، خود فرمان رو مستقیم و روشن بگو تا رانی بررسیش کنه.";
             }
             if ("unsupported".equals(kind) || "clarify".equals(kind)) return value;
             if ("reply".equals(kind)) return value;
