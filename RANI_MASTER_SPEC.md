@@ -2053,3 +2053,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Clarification recorded; read-only source tracing remains pending.
 - **Restriction:** No code, settings, architecture, UI, dependency, or APK changes without the user's explicit approval after the complete audit report.
 - **Source:** Direct user clarification in conversation, 2026-12-29.
+
+
+## 2026-12-29 01:39:50 +03:30 (Asia/Tehran) — User reports noisy/extra audio being repeated during contact-call requests
+
+- **Direct user report:** Specifically during a request such as «با فلانی تماس بگیر», RANI appears to pick up extra/ambient sounds and repeat them loudly as recognized/spoken content. The user gives an example of an erroneous/repetitive phrase resembling «با فلانی فلانی تماس گرفتم». The precise timing and whether the repetition is shown in chat, spoken by TTS, or both are not yet fully clear from the wording.
+- **Audit significance:** Treat this as a possible speech-input contamination / ASR false recognition / transcript-finalization / assistant-response feedback issue, not as confirmed contact-resolution behavior. Check whether microphone capture continues during TTS playback or call initiation; whether speaker verification is actually applied; whether VAD/noise suppression and endpointing reject ambient sounds; whether partial/final ASR segments are duplicated or appended; whether assistant TTS audio is re-captured by the microphone; and whether command/result text is mistakenly fed back into the recognition stream.
+- **Contact-call regression coverage:** Reproduce with a short contact-call command in quiet and noisy environments, then with unrelated nearby speech and machinery noise. Inspect transcript, ASR partial/final events, command dispatch, call result, and TTS output separately. Do not claim a call succeeded unless Android action result confirms it.
+- **Evidence scope:** User-reported symptom only; no recording, log, screenshot, or source trace supplied. Root cause is unknown.
+- **Status:** Added to read-only audit; no implementation conclusion yet.
+- **Restriction:** No code, settings, architecture, UI, dependency, or APK changes until the full audit is reported and the user explicitly approves.
+- **Source:** Direct user report in conversation, 2026-12-29.
