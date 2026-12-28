@@ -115,7 +115,7 @@ Statuses: **Not verified** means no claim of completion until tested on the targ
 - Acceptance: repeatedly start/stop, navigate away, lock screen, reopen app, and verify state and notification on device.
 
 ### Phase C — Speech recognition and wake phrase
-- [ ] Remove all Vosk dependencies, manager classes, imports, model assets, configuration, and runtime references after tracing and replacing every call site.
+- [x] Current main-branch source audit found no active Vosk dependency, manager class, model asset, ZIP part, or extraction workflow. [ ] Fresh clean build and POCO F3 speech regression test remain required before the Vosk-removal acceptance gate is fully closed.
 - [ ] Integrate the selected Sherpa-ONNX runtime with the selected Persian ASR model (preferred candidate: Shenava Rizeh v1.6); verify model/runtime compatibility and required companion files.
 - [ ] Benchmark the previously discussed Nava Nano v1 Q8 candidate against Shenava Rizeh v1.6 on accuracy, latency, memory, licensing, and POCO F3 compatibility before locking the final model. Do not bundle both by default.
 - [ ] Verify microphone capture and streaming recognition through the replacement engine.
@@ -493,6 +493,8 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 **Status rule:** These are audit findings, not claims that the fixes are already implemented. Track each issue as open/in progress/fixed with exact commit and evidence. No APK/build artifact is authorized during this hold.
 
+
+**Status correction (2026-12-28):** This section records the initial audit snapshot only. Its preliminary tree counts and findings about the legacy Persian spec, duplicate root plugin versions, ambiguous accessibility matching, and placeholder README have since been updated. See section 14.10 and `docs/RANI_AUDIT_2026-12-28.md` for the corrected tree counts, release-size explanation, source changes, and still-open blockers.
 
 ### 14.10 Updated repository audit and source-remediation status (2026-12-28; no build)
 
