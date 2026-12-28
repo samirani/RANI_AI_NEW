@@ -128,6 +128,7 @@ public final class SpeakerVerifier {
     }
 
     public static boolean isEnrolled(Context context) {
+        lastError = null;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (!prefs.getBoolean("enrolled", false)) return false;
         return loadProfile(context) != null;
