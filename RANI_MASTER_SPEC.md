@@ -801,3 +801,18 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - The Gradle staging task has not been executed; no model binaries have been added to the Git repository or any APK yet. APK size, extracted storage use, first-run copy duration, model loading, Persian/Shirazi accuracy, thermal behavior and TTS output remain unverified.
 - The AvaCore dependency remains conditional on it being the system-default TTS engine with an available offline Persian voice.
 - Stage 3 source implementation is substantially complete but remains open for final static cross-reference review and license/build-script review. No-build hold remains active. Next: finish Stage 3 review, then proceed to Stage 4 visible end-turn-button removal; only after that continue with voice-call implementation.
+
+
+## 14.18 Stage 3 closure — static source review complete (2026-12-28)
+
+- Added the generated `rani_models/model-manifest.json` to the build-time staging output, listing both model repositories, immutable revisions, license identifiers, asset paths, source URLs, minimum lengths and SHA-256 values (Gradle commit `3f73f77a00d2d36e8a36f33379ba92711dde0465`).
+- Completed local-storage preflight and clear failure reporting for first-run extraction (installer commit `7b815f864909166c24b0c00aa8e99dcd4895104d`; service/brain error handling commits `f05b68dc76b47d168d28d03bab02f8a422612e50` and `5fc66af3e67660d1cd398847b7636fc028a9dd5a`). Qwen initialization also uses the documented 2250 MiB available-memory reserve.
+- Final tree review confirms `BundledModelInstaller.kt`, both migrated model loaders and the updated build script are present; `VoiceEnrollmentActivity.java` and `SpeakerVerifier.java` are absent; no model binaries are committed under app assets. Model weights will enter the APK only through the pinned build-time staging task.
+- Static review of the six primary runtime files found balanced braces and no remaining ASR/Qwen runtime download APIs, model-download controls, CAM++ references, or speaker-enrollment references. The only model-host network URLs are in the Gradle build-time staging task. The dictionary data downloader remains intentionally separate.
+- Documentation reconciled: README, speech migration notes, archived Persian legacy specification, master spec and audit log. Historical sections in this master/audit still record the former download architecture for audit history; the current Stage 3 closure and migration document supersede those entries.
+
+<badge>Stage 3 source implementation complete</badge>
+
+**Important validation boundary:** Stage 3 is complete at the source/static-review level only. No Gradle task was executed; no compile, lint, test, build, workflow dispatch, APK, installation, or POCO F3 device test has been performed. The 397.5 MiB model payload, extracted footprint, runtime compatibility, Persian/Shirazi recognition quality, RAM/thermal behavior and AvaCore TTS behavior remain unverified. Keep the no-build hold active.
+
+Next stage: Stage 4 — remove the visible end-turn button completely while preserving the spoken phrase «تموم شد» as the turn-ending command. After Stage 4 review/documentation, proceed to voice-initiated phone calls.
