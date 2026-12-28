@@ -3,7 +3,7 @@
 ## Target profile
 
 - Primary target: Xiaomi POCO F3, Android 13, MIUI.
-- The exact RAM configuration and MIUI build are not yet confirmed.
+- User screenshots confirm MIUI/system version `1.0.5.0.TKHMIXM`, model `M2012K11AG`, and displayed RAM `8 GB + 8 GB`; physical RAM is conservatively budgeted as 8 GB because the extra 8 GB may be memory extension.
 - The app config targets API 35, supports API 24+, and filters native output to `arm64-v8a`. The POCO F3 uses a 64-bit ARM platform, so the configured ABI is appropriate.
 - This is a static source review only. It is not a successful build, install, or device compatibility certification.
 
@@ -34,7 +34,7 @@
 - The SHA-256 digest for ASR `tokens.txt` is missing. The file is checked by minimum size and line count (2080) only.
 - No Gradle wrapper is checked in. GitHub Actions installs Gradle 8.14.4.
 - Both root `build.gradle` and `build.gradle.kts` exist. Their selected-build-file behavior remains to be confirmed in a non-packaging Gradle configuration check.
-- No exact POCO F3 RAM variant or MIUI build has been supplied.
+- CPU screenshot reports eight cores up to 3.2 GHz but does not show the chipset name. Storage screenshots conflict on available space; re-check before model downloads.
 
 ## Device acceptance checklist (must happen after the no-build hold is lifted)
 
