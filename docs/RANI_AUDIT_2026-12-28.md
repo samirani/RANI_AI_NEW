@@ -431,3 +431,10 @@ Static comparison against the master spec found that §14.6's approved voice-sig
 - Model card results are aggregate challenge metrics, not Persian-specific EER/FAR/FRR. TidyVoiceX does include Persian in its training-language list, but TidyVoiceX2's Persian evaluation subset is only 6 speakers/159 utterances. TidyVoiceM offers speaker-disjoint per-language trials, but its full release is 641.76 GB; no small Persian-only package or direct partition download has been verified.
 - Decision unchanged: retain this as the leading research candidate only. Do not download/bundle it or restore enrollment until a reproducible Persian-only evaluation and Android export/runtime path are verified. No app source or model binary changed; no build, test, APK, installation or device test. No-build hold remains active.
 - References: https://github.com/wenet-e2e/wespeaker/blob/master/docs/runtime.md ; https://github.com/wenet-e2e/wespeaker/blob/master/docs/pretrained.md ; https://huggingface.co/areffarhadi/Resnet34-tidyvoiceX-ASV ; https://mozilladatacollective.com/datasets/cmkv32i5e02tumg07j79d3c35
+
+
+### Stage 7 item 6 — additional multilingual/Indic model rejection (2026-12-28)
+- Reviewed Paytmlabs Pi-Indic-Speaker-Embed-v1. It is an MIT-licensed 512-dimensional speaker embedding model based on WavLM Large (315M frozen parameters) + LoRA + ECAPA-TDNN, with a 96 MB task checkpoint and a separately required WavLM base model.
+- Its documented training data is Kathbath (12 Indic languages, 960 speakers) plus VoxCeleb1/2. The model card does not list Persian among its training/evaluation languages or report Persian-specific metrics. It is therefore not accepted for RANI's Persian criterion. Its large WavLM dependency also makes it a poor POCO F3 candidate without substantial quantization/runtime work.
+- No model was downloaded or added. This is a research rejection only; no source changes, build, test, APK, installation or device test.
+- Reference: https://huggingface.co/Paytmlabs/Pi-indic-speaker-embed-v1
