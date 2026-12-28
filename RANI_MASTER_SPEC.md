@@ -713,3 +713,40 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 **Status**
 - User-reported, not independently reproduced or diagnosed.
 - Open blocking defect. Not yet corrected, built, or device-tested. Keep the global no-build hold in section 14.8 active.
+
+
+### 14.17 Bundle required models in the app and remove all in-app download UI (2026-12-28)
+
+**User-approved requirement**
+- The user wants all files required for RANI's supported offline capabilities to be included in the install package from the outset, so the app does not require the user to download models or companion assets after installation.
+- Bundle the selected Persian speech-recognition model (currently Shenava Rizeh v1.6) and every required Sherpa-ONNX companion file, tokenizer, native runtime dependency, and configuration asset.
+- Bundle the selected offline language model (currently Qwen3-0.6B LiteRT-LM) and all required tokenizer/configuration/runtime assets if it remains part of the supported offline assistant path.
+- Include optional speaker-recognition assets (currently CAM++) only if the feature is retained and the resource/performance/license review confirms that bundling is appropriate. Optional speaker recognition must never block ordinary speech recognition.
+- Investigate a legally distributable, compatible offline Persian TTS voice/runtime and bundle it only if redistribution terms and Android integration permit. Do not claim offline Persian TTS is available until verified.
+- Select the newest compatible and verified model/runtime revisions at release time, not simply the newest upstream files regardless of compatibility. Record exact versions, source, license/redistribution terms, file sizes, and cryptographic hashes for every bundled asset.
+
+**Required UI and runtime behavior**
+- Remove all user-facing model-download controls and surfaces from the app, including download buttons, menu/settings entries, download-management screens, progress controls, and prompts instructing the user to download models.
+- Do not show messages such as «مدل دانلود نشده» or «برای استفاده دانلود کنید» as a normal setup path. The user must not be expected to initiate model downloads inside RANI.
+- Remove or retire runtime model-download flows and their related UI wiring once all required assets are packaged. Preserve model integrity checks and clear diagnostics; if a bundled asset is missing, corrupt, or incompatible, report an actionable installation/asset error rather than offering an in-app download or silently failing.
+- Keep ordinary feature settings and status information that are not download-management controls.
+- Future model/runtime updates are delivered through a new signed app release containing the updated assets; this requirement does not imply automatic offline updates or eliminate the network requirement for online AI services.
+
+**Engineering constraints and risks**
+- Measure the combined compressed and installed APK size, peak memory, load time, CPU use, and storage impact on the POCO F3 before release. Do not bundle duplicate or unused model variants.
+- Verify redistribution licenses and any attribution/notice requirements before including third-party models, voices, or native libraries in the APK.
+- Confirm Android packaging and asset extraction/loading paths work without network access and without any first-run download step. Integrity validation must use pinned hashes for all bundled files, including tokenizer files.
+- If APK size or Android packaging limits make a single-package design impractical, stop and present the concrete limitation and alternatives for user approval; do not silently restore in-app downloads.
+
+**Acceptance checks on POCO F3**
+1. A fresh install with network disabled can initialize every supported bundled offline model without downloading files.
+2. No download buttons, download-management options, download progress UI, or model-download prompts remain anywhere in the app, including settings.
+3. Search the source/UI resources for obsolete download labels, controls, and runtime downloader entry points; remove or justify any remaining internal-only references.
+4. Verify every bundled asset's version, license, expected size, and SHA-256; a corrupt/missing asset produces a clear diagnostic and never a false READY state.
+5. Verify Persian ASR, offline language-model behavior, and any bundled offline TTS independently on the POCO F3.
+6. Confirm online-only features clearly indicate their network requirement without confusing that with offline model downloads.
+
+**Status**
+- User-approved requirement recorded; requested/designed only.
+- No source implementation, build, APK packaging, or POCO F3 verification is claimed by this documentation update.
+- The standing no-build hold in section 14.8 remains active. Do not run build/package tasks, create or publish an APK, install it, or perform device tests without the user's separate authorization.
