@@ -37,3 +37,14 @@ jobs:
 
       - name: Run Android lint
         run: gradle --no-daemon --no-build-cache :app:lintDebug
+
+      - name: Print Android lint report
+        if: always()
+        shell: bash
+        run: |
+          REPORT="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
+          if [[ -f "$REPORT" ]]; then
+            cat "$REPORT"
+          else
+            echo "Lint text report was not generated."
+          fi
