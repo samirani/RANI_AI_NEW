@@ -139,7 +139,7 @@ public final class OpenRouterClient {
                     JSONObject item = history.optJSONObject(i);
                     if (item == null) continue;
                     String role = item.optString("role", "");
-                    String content = item.optString("text", "").trim();
+                    String content = redactSecrets(item.optString("text", "").trim());
                     if ((! "user".equals(role) && ! "assistant".equals(role)) || content.isEmpty()) continue;
                     if (content.length() > 1200) content = content.substring(0, 1200);
                     messages.put(new JSONObject().put("role", role).put("content", content));
@@ -192,6 +192,13 @@ public final class OpenRouterClient {
         } finally {
             if (connection != null) connection.disconnect();
         }
+    }
+
+    private static String redactSecrets(String value) {
+        if (value == null || value.isEmpty()) return "";
+        return value.replaceAll("(?i)hk-[A-Za-z0-9_-]{8,}", "[API_KEY_REDACTED]")
+                .replaceAll("(?i)sk-[A-Za-z0-9_-]{8,}", "[SECRET_REDACTED]")
+                .replaceAll("(?i)Bearer\\s+\\S+", "Bearer [REDACTED]");
     }
 
     private static String readApiKey(Context context) throws Exception {
