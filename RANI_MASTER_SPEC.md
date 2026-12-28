@@ -607,6 +607,7 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 **Change tracking**
 - Source branch: `device/poco-f3-android13-compat`.
+- Detailed audit: `docs/POCO_F3_ANDROID13_COMPATIBILITY_AUDIT_2026-12-28.md`.
 - This branch is based on the unmerged direct-call source branch and must not be merged into `main` until review.
 - Changes are static source hardening and diagnostics only; no APK build or device test has been performed.
 - Section 14.8's no-build hold remains in force.
