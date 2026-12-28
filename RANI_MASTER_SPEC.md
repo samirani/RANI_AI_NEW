@@ -805,3 +805,39 @@ This addendum makes the remaining owner-voice work explicit as release-blocking 
 - The AudioRecorder and VoiceService source changes recorded in section 14.18 remain source-level changes only; they have not been built or runtime-verified.
 - CAM++ packaging/loading, sample-quality validation, profile consistency protection, threshold evaluation, and POCO F3 acceptance checks remain open until evidence is recorded.
 - No Gradle build, compile, lint, test, APK packaging/release, installation, or device test is authorized under the current hold. Continue repository/source/document inspection and permitted source-only remediation. Obtain the user's separate authorization before any build or device-test activity.
+
+
+### 14.20 Sequential audit — first subsystem: AI brain and request routing (2026-12-28)
+
+**Audit scope**
+- Read-only source inspection of `OfflineBrain.java`, `OpenRouterClient.java`, `LocalLanguageEngine.kt`, `MainActivity.java`, and the relevant `VoiceService.java` request path on branch `device/poco-f3-android13-compat`.
+- This is a source audit only. No code was changed as part of this audit entry, and no build, test, APK, installation, or device validation was performed.
+
+**Observed source behavior**
+1. Both typed chat (`MainActivity.runOfflineMessage()`) and recognized voice commands (`VoiceService.handleCommand()`) call `OfflineBrain.respond()`. A failure or limitation in this router therefore affects both text and voice interactions.
+2. `OfflineBrain.respond()` checks the deterministic phone-command executor and a collection of fixed local replies/knowledge responses before attempting either AI backend. This means some inputs are handled by fixed phrase/rule logic rather than the language model.
+3. The online backend is optional and disabled by default (`online_brain_enabled=false`). It is called only when the user has both saved an API key and explicitly enabled the online brain.
+4. The online client posts to `https://api.hooshi.ai/v1/chat/completions`, with default model ID `gemini/gemini-3.6-flash`. It returns text content only; its system instruction explicitly says not to execute phone commands. The repository code alone does not establish that the endpoint/model/key combination is currently valid. A previous 401 report remains an unresolved historical symptom and must be rechecked through safe diagnostics if the user later authorizes it.
+5. The local language model is Qwen3-0.6B LiteRT-LM. The current source expects a model file in app-private `filesDir`, with a minimum size of 300 MiB and a pinned SHA-256. Its current source path exposes a user-initiated download routine; no packaged-asset loading path was established in this audit.
+6. If online AI is disabled/unconfigured/fails and the Qwen model is absent or fails initialization, `OfflineBrain` returns a setup/error message instead of a general conversational answer. This is a direct source-level explanation for the limited behavior the user experienced; it is not proof of the exact state of the installed APK at runtime.
+7. The local Qwen prompt can produce structured command/reply/clarify/unsupported decisions, and `OfflineBrain.handleAiDecision()` routes a generated command to `CommandExecutor`. Thus natural-language phone command interpretation currently depends on successful local model initialization unless a future explicitly designed and permission-safe online tool/action interface is added.
+8. The main settings UI still contains separate download buttons for the Persian speech model and Qwen3, despite the approved no-in-app-download requirement in section 14.17. It also still contains the visible «تموم شد» control and the settings panel is toggled as a view within the same root screen. These are confirmed source/UI discrepancies, but they are outside the first AI-brain repair scope and must not be changed incidentally during it.
+9. `LocalLanguageEngine.respond()` catches broad inference exceptions and returns null without surfacing a specific diagnostic to the caller. This can hide whether failure is caused by model loading, runtime initialization, inference, or malformed output.
+
+**First-subsystem diagnosis**
+- The primary blocker is not merely a shortage of hard-coded commands. The application has no guaranteed-ready general AI route: online AI is opt-in and requires a working key/service; offline Qwen3 requires a separately downloaded model file and successful LiteRT-LM initialization.
+- The online path is text-only and does not provide a safe structured phone-action interface. The offline model is currently the only LLM path that can emit structured phone-command decisions.
+- The exact runtime reason the installed version behaved as it did remains unverified because the installed APK's settings/model/key state and device logs are not available in this source-only audit.
+
+**Scope control / next actions**
+1. Continue auditing only the AI-brain subsystem: verify complete online request/response contract and error handling; verify Qwen model provenance, tokenizer/config/runtime assets, initialization and structured-output parsing; trace all typed and voice call sites and history handling.
+2. Map each failure mode to an observable diagnostic so a future authorized device test can distinguish: online disabled, missing/invalid key, endpoint/model rejection, network failure, missing/corrupt offline model, LiteRT initialization failure, inference failure, and malformed model output.
+3. Design a safe, validated tool/action contract before allowing any AI-generated phone action. Preserve deterministic safety checks and explicit user confirmations.
+4. Do not edit unrelated microphone, speaker-recognition, TTS, UI-control, or phone-action subsystems during this first pass. Do not bundle or remove model-download UI until the complete packaged-model strategy is verified.
+5. After the AI-brain audit is complete, make a minimal, isolated source change set, inspect the diff and all call-site impacts, then document it. Any build or device test remains prohibited by the standing no-build hold until the user separately authorizes it.
+
+**Status**
+- First-pass source audit: completed for the files and call paths listed above.
+- Root cause of the installed APK's exact runtime behavior: not yet proven.
+- Code remediation: not started.
+- Build/test/APK/device validation: not performed and not authorized.
