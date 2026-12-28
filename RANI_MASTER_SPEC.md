@@ -841,3 +841,26 @@ This addendum makes the remaining owner-voice work explicit as release-blocking 
 - Root cause of the installed APK's exact runtime behavior: not yet proven.
 - Code remediation: not started.
 - Build/test/APK/device validation: not performed and not authorized.
+
+
+### 14.21 Sequential audit — AI-to-phone-command boundary (2026-12-28)
+
+**Read-only source findings**
+- `OfflineBrain.respond()` invokes `CommandExecutor.execute(context, raw)` before fixed conversational responses, offline knowledge, online AI, or the local Qwen model. Therefore recognized deterministic command patterns can be executed without the language model; unrecognized natural-language intent depends on a later AI path.
+- If the local Qwen model returns a structured `kind=command` decision, `OfflineBrain.handleAiDecision()` passes its generated Persian command back through `CommandExecutor.execute()`. This provides a deterministic execution boundary rather than direct arbitrary code execution by the model.
+- `CommandExecutor.execute()` normalizes the phrase and delegates first to `DeviceActions.execute()` and `RaniAccessibilityService.execute()`, then checks a finite set of supported actions and app-launch patterns. Unsupported requests can return null to the caller.
+- The online model system instruction explicitly forbids executing phone commands or claiming device changes. The online response is treated as plain text and is not parsed into the structured command decision format. Consequently, the current online brain cannot expand the phone-action set or execute natural-language phone actions.
+- The local Qwen prompt contains an enumerated set of supported command types and asks the model to emit strict JSON. Its generated output is parsed in `OfflineBrain.handleAiDecision()`; malformed or unexpected output falls through to a generic failure path.
+- The local model call currently catches broad inference exceptions and returns null. A null result does not identify whether the model failed to initialize, inference failed, or its output could not be parsed.
+
+**Implications and safeguards**
+- Preserve `CommandExecutor` as the validated action boundary. Do not let an LLM invoke Android APIs directly or bypass permission checks, confirmation gates, or platform restrictions.
+- Before expanding commands, create an explicit capability registry describing each action, required permission/special access, confirmation requirement, and success/failure result.
+- If online AI is later allowed to propose actions, it must return a typed structured proposal that is independently validated against that registry and confirmed where required; the online model must never execute actions itself.
+- Add separate diagnostics for deterministic command match, AI decision generation, JSON/schema validation, permission/confirmation gate, Android action execution, and confirmed outcome.
+- Do not refactor or expand the action executor while the AI-brain audit is still underway. Keep the first remediation change set isolated to the brain/routing/diagnostic layer and inspect all callers before modifying shared interfaces.
+
+**Status**
+- Source inspection only; no code changed for this addendum.
+- The action executor's full Android runtime behavior and individual permissions remain unverified on POCO F3.
+- This is a dependency/risk record for the first AI-brain workstream, not a claim that the phone-action system is complete.
