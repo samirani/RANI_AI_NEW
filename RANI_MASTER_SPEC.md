@@ -651,3 +651,42 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 **Decision:** source cleanup and a no-APK verification path are prepared, but the project is **not yet declared build-ready**. First inspect the verification workflow result and close all source-level failures. Then tell the user exactly what remains device-only and ask for explicit approval before enabling or dispatching any APK-producing workflow. Section 14.8's no-build hold remains in force.
 
+
+
+### 14.15 Full source audit and remediation update (2026-12-28)
+
+**Source corrections committed on `prebuild/final-audit-2026-12-28`:**
+- Fixed Persian normalization that globally rewrote the substring `را`, corrupting ordinary words such as `چراغ`, `برای`, and `قرار`. Conversion now applies only to a standalone object particle.
+- Fixed wake-word cleanup so `رانی` is removed only as a standalone wake phrase and does not corrupt `ایرانی`; made `اینستا` shorthand token-aware so canonical `اینستاگرام` remains intact.
+- Expanded JVM normalization coverage to nine tests.
+- Fixed active TTS mute propagation to the foreground service.
+- Stopped microphone capture before manual ASR turn finalization.
+- Added explicit microphone permission checks in `AudioRecorder`, cleanup after unexpected AudioRecord read errors, and bounded microphone recovery attempts in `VoiceService`.
+- Changed the partial wake lock to a timed lock renewed while the service remains active.
+- The start button now continues after the user grants microphone permission.
+- Added explicit CAMERA permission checking before flashlight control.
+- Removed unused `AiClient.java`, which stored a legacy API key in plaintext SharedPreferences. The active Hooshi client remains the only online client and uses Android Keystore encryption.
+- Corrected the approximate Shenava ASR download size to about 70 MB.
+- Fixed the six errors from the prior Android Lint report: two numeric LinearLayout orientations, two legacy receiver registration checks, and missing optional telephony/camera feature declarations.
+- Added Android 12+ backup/data-extraction exclusions, a monochrome launcher icon layer, RTL-aware chat gravity, and monotonic CI version codes.
+- Added `docs/THIRD_PARTY_MODEL_LICENSES.md` and refreshed the POCO compatibility and test-readiness documents.
+- Added CI concurrency so newer verification runs supersede older runs on the same ref.
+
+**Verification state:**
+- A prior CI run completed all nine JVM normalization tests successfully.
+- The same run's Android Lint report found six errors and 44 warnings. All six reported errors have source corrections committed; a newer Lint run is required to confirm the fixes.
+- The latest source head must complete both `:app:testDebugUnitTest` and `:app:lintDebug` before source verification can be called successful.
+- The verification workflow does not assemble, upload, publish, or install an APK.
+- The APK-producing workflow remains hard-disabled with `if: ${{ false }}`; no APK has been built.
+
+**Remaining source/release risks:**
+- Shenava `tokens.txt` still has no verified SHA-256 digest; minimum size and 2,080-line count are checked only.
+- Shenava Rizeh v1.6 model repository declares GPL-3.0-or-later; review obligations before redistributing its weights or packaging them with an APK.
+- Qwen3 LiteRT-LM license/redistribution terms still need recording.
+- Activity-owned model download threads are not durable WorkManager/foreground downloads; MIUI may interrupt long downloads in background.
+- Hooshi online provider HTTP 401 remains unresolved and needs valid user-owned credentials. Never expose the API key in source control or chat.
+- No checked-in Gradle Wrapper exists; CI installs Gradle 8.14.4.
+- The optional CAM++ model is described as Chinese/English and has not been validated for Persian-language owner verification; speaker similarity is not liveness detection or strong authentication.
+- No native Sherpa loading, full APK packaging/signature/install/update, battery/thermal, or MIUI background test has been performed on the physical POCO F3.
+
+**Decision:** project remains under the no-APK hold. Do not enable or dispatch the APK workflow until the latest CI tests and Lint pass, source-level blockers are closed or explicitly accepted, and the user separately approves APK production. Device-only acceptance must still follow a controlled APK build.
