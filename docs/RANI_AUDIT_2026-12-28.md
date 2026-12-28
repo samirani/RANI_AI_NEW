@@ -619,3 +619,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Requirement recorded; implementation and root cause not yet inspected.
 - **Restriction:** Continue read-only audit only. No code, settings, architecture, UI, or APK changes until the full audit is reported and the user explicitly approves.
 - **Source:** Direct user report in the current conversation.
+
+
+## 2026-12-29 01:27:03 +03:30 (Asia/Tehran) — Clarification: call directly, without a second confirmation
+
+- **User correction:** The user does not want even a short «بله/نه» confirmation. When the user explicitly says «با فلانی تماس بگیر», RANI should find the contact and initiate the call directly.
+- **Post-action response:** After successful initiation is confirmed by the Android action result, say «فلانی رو پیدا کردم، تماس برقرار شد» (or an equally concise natural variant). Never say this before successful initiation.
+- **Ambiguous match:** Ask only a short clarification if more than one contact matches; never select an uncertain contact and place a call.
+- **Permissions/failure:** Honor Android call permission and any mandatory system restrictions. If the call cannot be initiated, do not claim success; give a concise truthful failure response.
+- **Consent interpretation:** The user's direct command to call the named person is the authorization for that specific call; no redundant spoken confirmation should be added by RANI where Android permits direct initiation.
+- **Status:** Requirement clarified; implementation and root cause of the existing verbose confirmation remain to be audited.
+- **Restriction:** Read-only inspection only; no code, settings, architecture, UI, or APK changes until the audit is complete and the user explicitly approves implementation.
+- **Source:** Direct user clarification in the current conversation.
