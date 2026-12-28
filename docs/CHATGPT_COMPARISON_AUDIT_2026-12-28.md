@@ -41,3 +41,10 @@ Source edits have not been compiled. No lint, tests, APK build, GitHub Actions d
 - CommandExecutor.java: fixed a missing Java semicolon in the flashlight SecurityException handler, a source-level compile blocker found during the comparison audit.
 - Static content checks confirm CAM++ is absent from the Gradle asset list/manifest/notices; local history is no longer appended to systemInstruction; generic call acknowledgements are absent; and the flashlight return now terminates correctly.
 - These checks are text-level inspections only, not compilation. No build, test, APK, Actions dispatch, installation or device test was run. No-build hold remains active.
+
+## Additional acceptance priorities — offline-first intelligence and broad phone control
+
+- **Offline intelligence is a core requirement.** The app must remain genuinely useful without internet; Qwen3-0.6B is not automatically the final model ceiling. Research stronger Persian-capable local models and modular offline retrieval/knowledge packs, and evaluate answer quality, context, license, model/runtime compatibility, memory, storage, latency, thermal load and battery on the target POCO F3 before acceptance.
+- **Knowledge breadth:** distinguish model knowledge from an updateable offline knowledge library. Curated reference packs and local retrieval may improve factual coverage, but must be versioned, searchable, license-compliant and clearly dated. Offline mode must not pretend to know live/current facts.
+- **Maximum practical Android access:** build and maintain a capability/permission matrix; implement the largest useful set of legitimate OS-supported actions, including voice-initiated calls, while respecting Android/MIUI restrictions. Explain and request permissions at point of use in Persian, require explicit consent and action-specific confirmation where appropriate, and report only outcomes actually confirmed by Android.
+- This is a product requirement, not evidence that these capabilities are already implemented or validated. No source/build/test status changes are implied.
