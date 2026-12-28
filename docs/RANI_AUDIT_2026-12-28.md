@@ -576,3 +576,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Status: requirement explicitly reaffirmed; current implementation remains unverified.
 - Restriction: read-only audit only. No code, architecture, settings, UI, or APK changes until audit completion and the user's explicit approval.
 - Source: direct user request.
+
+
+## 2026-12-29 01:23:12 +03:30 (Asia/Tehran) — Positive device feedback: contact calling works
+- **Direct user report:** The user says RANI executes many commands well; the concrete example is that saying “call [person]” causes RANI to place the call.
+- **Significance:** This is positive evidence of at least one working end-to-end phone-action scenario on the installed app, rather than merely code being present in the repository.
+- **Evidence scope:** Only the reported call scenario is confirmed. Coverage for contact-name ambiguity, duplicate names, confirmation before calling, permissions, and success across varied scenarios remains untested.
+- **Status:** Contact calling works in at least one user-reported scenario; implementation details and full acceptance coverage still require audit.
+- **Change restriction:** This feedback does not authorize code or settings changes. Read-only inspection remains in force until the audit is complete and the user explicitly approves changes.
+- **Source:** Direct user report in the current conversation.
