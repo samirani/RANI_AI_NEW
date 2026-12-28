@@ -102,7 +102,7 @@ The following changes are in the current repository. They are **source-level imp
 
 ## 4. Verified external/model facts
 
-- Shenava Rizeh v1.6 is a 60M-parameter Persian/English Zipformer2 RNN-T with streaming Sherpa-ONNX assets and is published as GPL-3.0-or-later. Review its license obligations before redistribution.
+- Shenava Rizeh v1.6 is a 60M-parameter Persian/English Zipformer2 RNN-T with streaming Sherpa-ONNX assets and is published as GPL-3.0 (as declared in the model repository). Review its license obligations before redistribution.
 - The selected Qwen3-0.6B LiteRT-LM artifact is 328 MiB with a 4096-token context. Its model card reports roughly 1.9 GB peak RSS on a Pixel 8a for a specified prompt/KV-cache test. This is a compact fallback, not a high-capability general assistant; POCO F3 performance and memory use are untested.
 - The selected CAM++ checkpoint is the Chinese/English advanced model. Persian/Shirazi speaker-recognition accuracy is not established by the model card and must be measured before relying on it.
 - Hooshi documents `Authorization: Bearer hk-...` and `https://api.hooshi.ai/v1`. Its authentication documentation says HTTP 401 `invalid_api_key` means the key is missing/invalid, disabled/expired, or the account is inactive. It explicitly advises against calling the API directly from a mobile app and recommends a server-side proxy.
@@ -117,7 +117,7 @@ The phone-action layer is still partial. `SmartCommandEngine` is a deterministic
 4. **Offline engine capability:** Qwen3-0.6B is a small fallback model and does not satisfy a claim of a very powerful general-purpose offline brain. The online brain must work, or a larger local model must be selected only after device RAM/latency tests.
 5. **Device resource tests:** ASR, optional speaker model, Qwen3, TTS, background microphone, heat, battery, and memory have not been measured on the POCO F3.
 6. **Speaker model language mismatch:** CAM++ selected checkpoint is trained for Chinese/English; Persian and Shirazi false-accept/false-reject rates are unknown. The 0.50 cosine threshold is provisional and uncalibrated.
-7. **Model distribution:** Shenava's GPL-3.0-or-later license needs review before bundling or redistributing its weights.
+7. **Model distribution:** Shenava's GPL-3.0 (as declared in the model repository) license needs review before bundling or redistributing its weights.
 8. **Download robustness:** model downloads still lack full resume/cancel/retry UX and comprehensive low-storage/network-interruption tests. The ASR `tokens.txt` is pinned by model revision and expected token count, but not yet protected by a direct SHA-256 check.
 9. **Test coverage:** there is no meaningful `app/src/test` or `app/src/androidTest` suite yet. The future workflow includes test/lint tasks, but tests still need to be written.
 10. **Build reproducibility:** the repository has no checked-in Gradle wrapper. The last existing build253 run used a disposable debug signing key because the persistent signing secret was not configured; do not assume a future APK can update an installed package without a stable keystore.
