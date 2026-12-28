@@ -407,6 +407,7 @@ public class MainActivity extends Activity {
             @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 if (!fromUser) return;
                 int safeProgress = Math.max(10, progress);
+                if (progress < 10) bar.setProgress(10);
                 prefs.edit().putFloat("tts_volume", safeProgress / 100f).apply();
                 ttsVolumeLabel.setText("بلندی صدای رانی: " + safeProgress + "%");
             }
