@@ -352,6 +352,12 @@ public class MainActivity extends Activity {
         TextView accessNote = text("هر دسترسی فقط با انتخاب تو درخواست می‌شود. بعضی کنترل‌ها مثل GPS و وای‌فای به محدودیت اندروید وابسته‌اند. برای لغو هر مجوز از تنظیمات برنامه استفاده کن.", 12, Color.rgb(190,205,224), false);
         accessNote.setPadding(0, dp(4), 0, dp(8));
         phoneSection.addView(accessNote);
+        Button diagnosticsButton = actionButton("گزارش عیب‌یابی رانی", Color.rgb(38, 125, 95), Color.WHITE);
+        diagnosticsButton.setOnClickListener(v -> {
+            try { startActivity(new Intent(this, DiagnosticsActivity.class)); }
+            catch (Exception e) { addMessage("باز کردن صفحه عیب‌یابی ممکن نشد.", false); }
+        });
+        phoneSection.addView(diagnosticsButton, params(-1, dp(42), 0, 3, 0, 6));
         addPermissionButton(phoneSection, "مخاطبین • خواندن و ویرایش", new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS});
         addPermissionButton(phoneSection, "تماس • شماره‌گیری و وضعیت تماس", new String[]{Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE});
         addPermissionButton(phoneSection, "پیامک • خواندن و ارسال", new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS});
