@@ -613,7 +613,7 @@ public class MainActivity extends Activity {
         thinking.setPadding(dp(14), dp(11), dp(14), dp(11));
         thinking.setBackground(round(Color.rgb(35, 48, 72), 18));
         LinearLayout.LayoutParams thinkingParams = new LinearLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels * .82f), -2);
-        thinkingParams.gravity = Gravity.LEFT;
+        thinkingParams.gravity = Gravity.START;
         thinkingParams.topMargin = dp(5); thinkingParams.bottomMargin = dp(5);
         messages.addView(thinking, thinkingParams);
         if (keepAtBottom) scrollChatToBottom();
@@ -644,7 +644,7 @@ public class MainActivity extends Activity {
         bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
         bubble.setBackground(round(mine ? Color.rgb(29, 111, 124) : Color.rgb(35, 48, 72), 18));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels * .82f), -2);
-        p.gravity = mine ? Gravity.RIGHT : Gravity.LEFT;
+        p.gravity = mine ? Gravity.END : Gravity.START;
         p.topMargin = dp(5); p.bottomMargin = dp(5);
         messages.addView(bubble, p);
         if (keepAtBottom && !suppressAutoScroll) scrollChatToBottom();
@@ -688,7 +688,7 @@ public class MainActivity extends Activity {
             voiceDraftBubble.setPadding(dp(14), dp(11), dp(14), dp(11));
             voiceDraftBubble.setBackground(round(Color.rgb(76, 91, 112), 18));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels * .82f), -2);
-            p.gravity = Gravity.RIGHT;
+            p.gravity = Gravity.END;
             p.topMargin = dp(5); p.bottomMargin = dp(5);
             messages.addView(voiceDraftBubble, p);
         } else {
