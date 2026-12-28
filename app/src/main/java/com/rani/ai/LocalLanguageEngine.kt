@@ -35,9 +35,9 @@ object LocalLanguageEngine {
         fun onComplete(success: Boolean, message: String)
     }
 
-    @JvmStatic
     @JvmStatic fun isReady(): Boolean = engine != null && conversation != null
 
+    @JvmStatic
     fun isModelDownloaded(context: Context): Boolean {
         val file = File(context.filesDir, MODEL_NAME)
         val marker = File(context.filesDir, VERIFIED_MARKER)
