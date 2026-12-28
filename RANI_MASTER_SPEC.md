@@ -720,3 +720,14 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - A persistent signing keystore and GitHub Actions signing secrets must be configured before repeatable update APKs can be produced.
 
 **Decision:** JVM tests and Android Lint now pass, but APK packaging and device acceptance remain unverified. Keep the APK workflow hard-disabled until remaining release risks are explicitly accepted, signing setup is ready, and the user separately approves APK production.
+
+
+## 2026-12-28 user-approved online/offline behavior update
+
+- The online AI is optional and must not be required for core RANI operation.
+- With no Hooshi API key saved in the app, RANI must stay on local/offline routes; it must not attempt an online request.
+- When the user enters and successfully saves an `hk-` key in the app's settings, the online AI toggle is enabled automatically. Saving model settings without a stored key leaves online AI disabled.
+- Clearing the stored key must disable online AI. The user may still turn online AI off manually while retaining the saved key.
+- The app must never ask the user to paste an API key into ChatGPT, a screenshot, logs, or source control.
+- A locally accepted key format does not prove that Hooshi accepts the key. The connection test remains the way to verify account/key validity; if authentication fails, RANI must clearly report the failure and continue offline.
+- The user has asked to prioritize fixing all remaining non-online issues. Keep APK creation and device testing on hold until source remediation and the user separately approves a build.
