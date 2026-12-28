@@ -122,6 +122,9 @@ The phone-action layer is still partial. `SmartCommandEngine` is a deterministic
 9. **Test coverage:** there is no meaningful `app/src/test` or `app/src/androidTest` suite yet. The future workflow includes test/lint tasks, but tests still need to be written.
 10. **Build reproducibility:** the repository has no checked-in Gradle wrapper. The last existing build253 run used a disposable debug signing key because the persistent signing secret was not configured; do not assume a future APK can update an installed package without a stable keystore.
 11. **Previous CI evidence is weak:** build253 logs show `compileDebugKotlin` and `compileDebugJavaWithJavac` restored `FROM-CACHE`; they do not prove the current remediation source has been freshly compiled. That run did not perform POCO F3 installation/runtime tests.
+12. **Wake-word efficiency:** wake-word detection is currently based on continuous ASR rather than a dedicated low-power keyword-spotting model. False activations, latency, microphone uptime and battery impact have not been measured.
+13. **TTS voice/dialect limits:** male Persian TTS is best-effort based on installed voice metadata. Android system TTS cannot guarantee a male voice or a Shirazi accent; actual voice availability and offline behavior must be checked on the POCO F3. The app volume slider cannot exceed Android's system-volume limit.
+14. **Chat-history privacy/retention:** chat history is stored in app-private SharedPreferences and capped at 300 messages. It is not encrypted at rest; app-private storage and disabled Android backup reduce exposure but are not equivalent to encrypted history.
 
 ## 6. No-build enforcement
 
