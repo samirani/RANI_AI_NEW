@@ -2,8 +2,8 @@
 
 **Audit date:** 2026-12-28  
 **Target device:** Xiaomi POCO F3 / Android 13 / ARM64  
-**Current source HEAD:** `300316ff79e5e3569cafd2b9f41a20f78df54bcb`  
-**Audit mode:** live repository source/tree inspection only. No Gradle build, lint, test, APK build, install, or device test was run.
+**Current source HEAD:** `2cac8e3992533e91d61a89f58a027b68ad3250f0`  
+**Audit mode:** source inspection plus one manually triggered GitHub Actions build attempt. The build reached model staging and failed pinned Qwen model SHA-256 verification; no APK, install, or device test resulted.
 
 ## 1. Executive result
 
@@ -25,7 +25,7 @@ The project is **not yet accepted as ready for a test APK**. Important runtime, 
 | Conversation | App-private chat store and service/activity broadcasts for partial transcript and message history | Source inspected; lifecycle and duplicate-message behavior untested |
 | Phone actions | Local command/action layer with point-of-use permission requests and confirmation for direct calls | Source inspected; permission and device-action flows untested |
 | Online AI | No active online AI provider/client, UI, API-key flow, history upload, or cloud fallback found in current tree | Static source scan |
-| Build automation | GitHub Actions build job is hard-disabled with `if: ${{ false }}` | Workflow source inspected; no run triggered |
+| Build automation | GitHub Actions build job is manual-only and gated by `inputs.allow_build == true` | Run #260 triggered; failed during Qwen model staging; no APK |
 
 ## 3. Offline AI removal — source findings
 
@@ -65,7 +65,7 @@ These are source observations only. They are not claims of successful end-to-end
 
 ## 6. Build and validation hold
 
-The GitHub Actions workflow remains hard-disabled. No build was started during this audit.
+The workflow is not hard-disabled: it is manually dispatchable when `allow_build=true`. Run #260 was triggered by the user and entered the build job; it failed during model staging.
 
 Not performed:
 - Gradle sync or dependency resolution.
@@ -75,7 +75,7 @@ Not performed:
 - APK generation, installation, upgrade-signature validation, or POCO F3 test.
 - Runtime verification of microphone, wake phrase, TTS, local inference, or phone actions.
 
-The no-build hold remains in effect until the source audit is closed and the user explicitly authorizes a test build. A request to prepare the project for a future test build is not, by itself, a request to dispatch the disabled workflow now.
+The current build attempt was explicitly user-triggered. The attempt did not produce an APK; further attempts should wait until the pinned Qwen asset integrity failure is diagnosed and documented.
 
 ## 7. Remaining acceptance blockers
 
@@ -91,7 +91,7 @@ The no-build hold remains in effect until the source audit is closed and the use
 
 ## 8. Readiness decision
 
-**Status: source remediation baseline recorded; not yet cleared for APK build or device testing.**
+**Status: first gated build attempt executed but failed during Qwen model staging; no APK is available. Device testing has not started.**
 
 The online AI removal is present in current source and the stale report has been reconciled. The remaining blockers cannot be truthfully closed by documentation or static inspection alone. After the source review is complete, the user must explicitly authorize the build step; only then can the project be compiled, tested, and prepared as an installable trial APK.
 
@@ -133,3 +133,38 @@ The workflow job condition is now `inputs.allow_build == true`. The workflow rem
 **Files changed:** `.github/workflows/build.yml`, `RANI_MASTER_SPEC.md`, and this audit. **Result:** manual trial-build gate prepared. **Not performed:** build, Gradle tests/lint, model staging, APK signing verification, artifact download, install/update, or POCO F3 functional tests.
 
 **Next step:** manually run the workflow in GitHub Actions with `allow_build=true`, then review the run and artifact. Any failure must be corrected and logged before the APK is offered for installation.
+
+
+## 11. 2026-12-28T21:41:42.611+03:30 — First manually triggered build attempt and failure analysis
+
+**GitHub Actions run:** [#260](https://github.com/samirani/RANI_AI_NEW/actions/runs/52354976434)  
+**Commit built:** `2cac8e3992533e91d61a89f58a027b68ad3250f0`  
+**Trigger:** `workflow_dispatch`  
+**Conclusion:** `failure`
+
+### Run #259 and #260
+
+- Run #259 completed with conclusion `skipped`; its build job did not execute (consistent with the explicit approval gate remaining false).
+- Run #260 entered the `build` job. Checkout, Java 17 setup, Gradle setup, and the persistent signing-key preparation step succeeded. The signing secrets were present to the runner; values remain masked and were not accessed.
+
+### Failure point
+
+- Gradle command requested: `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`.
+- The build failed first at task `:app:stageRaniModelAssets`.
+- Exact Gradle error: `Pinned RANI model verification failed: rani_models/qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`.
+- Because model staging failed, the requested test/lint/assemble tasks did not complete. APK verification, artifact upload, and Release publication were skipped.
+- **No APK artifact was created.** No installation, upgrade-signature validation, or POCO F3 test was performed.
+
+### Required next investigation
+
+1. Inspect the Qwen model asset declaration in `app/build.gradle`: upstream URL, immutable revision, expected SHA-256, expected/minimum size, and download behavior.
+2. Compare the upstream object/revision and actual downloaded bytes with the pinned digest using a trusted source. Determine whether the URL points to a changed/LFS pointer/error page, whether the digest is stale, or whether the download was truncated/corrupted.
+3. Do not remove, skip, or weaken SHA-256 verification. Update the pin only after independently validating the intended model file and its provenance.
+4. Record the verified root cause and any source change here and in the master specification before retrying the build.
+
+### Files changed in this documentation checkpoint
+
+- `RANI_MASTER_SPEC.md`
+- `docs/RANI_AUDIT_2026-12-28.md`
+
+No app source or workflow code was changed during this inspection. The next build must remain gated until the model integrity issue is resolved.

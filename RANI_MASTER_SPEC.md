@@ -77,7 +77,7 @@
 - TTS: Android system TextToSpeech. A Persian voice is considered ready only when the engine exposes a non-network Persian voice and accepts it through `setVoice()`. The voice itself is not bundled by RANI; offline Persian speech still depends on a compatible installed engine/voice.
 - Runtime manifest has no `INTERNET` or `ACCESS_NETWORK_STATE` permission. Gradle may use network during build-time model/license staging; this is not app runtime networking or an online AI feature.
 - Legacy online credentials are removed on app startup migration: old Hooshi ciphertext/IV/model/history preferences and the `RANI_HOOSHI_AES` Android Keystore alias are cleared if present.
-- The GitHub Actions build workflow remains hard-disabled. No build, lint, test, APK, installation, or POCO F3 device test has been performed for the latest source changes. Do not build until the user separately authorizes it.
+- GitHub Actions build workflow is manual-only and gated by `inputs.allow_build == true`. A user-triggered run on 2026-12-28 reached Gradle model staging but failed SHA-256 verification for `rani_models/qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`. No APK artifact was produced; compile/lint/test completion and device testing remain unverified.
 - Earlier Vosk and Shenava references are historical only. Vosk must not be restored; the current source uses Nava Nano Q8.
 
 ## 5. Confirmed UI and interaction decisions
@@ -1514,3 +1514,15 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Remaining sequence: user starts the manual workflow in GitHub Actions; inspect its logs/artifact; resolve any build errors; then conduct POCO F3 install/update and functional tests. Keep signing continuity; do not uninstall a working app to work around a signature mismatch.
 - Files changed: `.github/workflows/build.yml`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
 - Status: **manual build gate prepared; APK not built; device testing not started**.
+
+
+## 12. 2026-12-28T21:41:42.611+03:30 — First manually triggered APK build attempt
+
+- Checked GitHub Actions runs for `main`: run #259 completed as **skipped**; run #260 was manually dispatched and entered the build job. This confirms the build gate was activated successfully; the Boolean input does not appear as a literal text field labelled `true` in every GitHub UI presentation.
+- Run #260: https://github.com/samirani/RANI_AI_NEW/actions/runs/52354976434
+- Job steps: checkout, Java/Gradle setup, and persistent signing-key preparation succeeded. The four signing secrets were available to the job (values remain masked and were not accessed).
+- Gradle started `:app:testDebugUnitTest :app:lintDebug :app:assembleDebug`; the build stopped in `:app:stageRaniModelAssets` before those requested validation/build tasks completed.
+- Exact failure: `Pinned RANI model verification failed: rani_models/qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`. The ASR assets were enumerated for staging; Qwen model integrity verification failed. This must be investigated against the pinned source URL/revision, expected SHA-256 and actual downloaded bytes. Do not bypass or weaken the hash check.
+- APK verification, artifact upload, and GitHub Release steps were skipped. **No APK exists from this run.** No install or POCO F3 test was performed.
+- Files changed in this checkpoint: `RANI_MASTER_SPEC.md` and `docs/RANI_AUDIT_2026-12-28.md` only. No application source or workflow code changed.
+- Next: investigate the Qwen model pin and retrieval integrity, record the root cause and any correction in both documents, then retry the gated build. Preserve signing continuity; never ask the user to paste secrets.
