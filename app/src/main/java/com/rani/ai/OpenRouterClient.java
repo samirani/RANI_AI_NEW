@@ -126,6 +126,7 @@ public final class OpenRouterClient {
             body.put("temperature", 0.6);
             body.put("max_tokens", 600);
             JSONArray messages = new JSONArray();
+            String safeUserText = redactSecrets(userText == null ? "" : userText);
             messages.put(new JSONObject()
                     .put("role", "system")
                     .put("content", "You are RANI, a friendly and accurate bilingual Persian-English assistant. Detect the user message language and answer in that same language. Preserve context across the supplied recent messages. If you do not know, say so honestly. Do not execute phone commands or claim you changed the phone. For live information, clearly state that live web access is unavailable."));
@@ -144,11 +145,11 @@ public final class OpenRouterClient {
                     if (content.length() > 1200) content = content.substring(0, 1200);
                     messages.put(new JSONObject().put("role", role).put("content", content));
                     if (i == history.length() - 1 && "user".equals(role)
-                            && content.equals(userText.trim())) currentMessageIncluded = true;
+                            && content.equals(safeUserText.trim())) currentMessageIncluded = true;
                 }
             }
             if (!currentMessageIncluded) {
-                messages.put(new JSONObject().put("role", "user").put("content", userText));
+                messages.put(new JSONObject().put("role", "user").put("content", safeUserText));
             }
             body.put("messages", messages);
 
