@@ -371,7 +371,6 @@ public class MainActivity extends Activity {
         });
         phoneSection.addView(diagnosticsButton, params(-1, dp(42), 0, 3, 0, 6));
         addPermissionButton(phoneSection, "مخاطبین • فقط خواندن", new String[]{Manifest.permission.READ_CONTACTS});
-        addPermissionButton(phoneSection, "تماس مستقیم • شماره‌گیری", new String[]{Manifest.permission.CALL_PHONE});
         addPermissionButton(phoneSection, "چراغ‌قوه • دسترسی دوربین", new String[]{Manifest.permission.CAMERA});
         if (Build.VERSION.SDK_INT >= 33) {
             addPermissionButton(phoneSection, "اعلان سرویس • اختیاری", new String[]{Manifest.permission.POST_NOTIFICATIONS});
