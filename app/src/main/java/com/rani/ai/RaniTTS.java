@@ -5,12 +5,19 @@ import android.media.AudioAttributes;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Persian speech output for RANI.
- * Uses the Android TTS engine installed on the device; Persian voice data
- * must be installed in that engine for native Persian pronunciation.
+ * Selects an installed Persian male voice when the engine exposes one.
+ * Actual loudness remains bounded by Android's system volume.
  */
 public class RaniTTS implements TextToSpeech.OnInitListener {
     private final Context appContext;
@@ -18,6 +25,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
     private volatile boolean ready = false;
     private volatile boolean initialized = false;
     private volatile String voiceStatus = "در حال آماده‌سازی صدای رانی...";
+    private volatile String selectedVoiceName = "";
     private String pendingText;
     private Runnable pendingCallback;
     private Runnable activeCallback;
@@ -50,9 +58,16 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                         && result >= TextToSpeech.LANG_AVAILABLE;
 
                 if (ready) {
-                    tts.setSpeechRate(0.88f);
-                    tts.setPitch(1.02f);
-                    voiceStatus = "صدای فارسی رانی آماده است";
+                    Voice selected = chooseInitialPersianVoice();
+                    boolean male = selected != null && isMaleVoice(selected);
+                    if (selected != null && tts.setVoice(selected) != TextToSpeech.ERROR) {
+                        selectedVoiceName = selected.getName();
+                    }
+                    tts.setSpeechRate(0.90f);
+                    tts.setPitch(male ? 0.96f : 0.90f);
+                    voiceStatus = male
+                            ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
+                            : "صدای فارسی آماده است؛ صدای مردانه مشخصی در موتور نصب‌شده پیدا نشد و زیر و بمی پایین‌تر انتخاب شد.";
                     tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                         @Override public void onStart(String id) { }
                         @Override public void onDone(String id) { finishUtterance(id); }
@@ -81,6 +96,83 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
             if (ready) speakNow(text, callback);
             else if (callback != null) callback.run();
         }
+    }
+
+    private List<Voice> getPersianVoices() {
+        if (tts == null) return Collections.emptyList();
+        try {
+            Set<Voice> all = tts.getVoices();
+            if (all == null) return Collections.emptyList();
+            List<Voice> result = new ArrayList<>();
+            for (Voice voice : all) {
+                if (voice == null || voice.getLocale() == null) continue;
+                if ("fa".equalsIgnoreCase(voice.getLocale().getLanguage())) result.add(voice);
+            }
+            result.sort(Comparator.comparing(Voice::getName, String.CASE_INSENSITIVE_ORDER));
+            return result;
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
+    }
+
+    private Voice chooseInitialPersianVoice() {
+        List<Voice> voices = getPersianVoices();
+        if (voices.isEmpty()) return null;
+        String saved = appContext.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
+                .getString("tts_voice_name", "");
+        if (saved != null && !saved.isEmpty()) {
+            for (Voice voice : voices) if (saved.equals(voice.getName())) return voice;
+        }
+        for (Voice voice : voices) if (isMaleVoice(voice)) return voice;
+        return voices.get(0);
+    }
+
+    private boolean isMaleVoice(Voice voice) {
+        if (voice == null) return false;
+        String name = voice.getName() == null ? "" : voice.getName().toLowerCase(Locale.ROOT);
+        if (name.contains("female")) return false;
+        if (name.startsWith("male") || name.endsWith("-male") || name.endsWith("_male")
+                || name.contains("-male-") || name.contains("_male_")) return true;
+        try {
+            Set<String> features = voice.getFeatures();
+            if (features != null) {
+                for (String feature : features) {
+                    if (feature != null && ("male".equalsIgnoreCase(feature)
+                            || "gender=male".equalsIgnoreCase(feature))) return true;
+                }
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    public synchronized List<String> getAvailablePersianVoiceNames() {
+        List<String> names = new ArrayList<>();
+        for (Voice voice : getPersianVoices()) names.add(voice.getName());
+        return names;
+    }
+
+    public synchronized String getSelectedVoiceName() { return selectedVoiceName; }
+
+    public synchronized boolean setVoiceByName(String name) {
+        if (!ready || tts == null || name == null) return false;
+        for (Voice voice : getPersianVoices()) {
+            if (name.equals(voice.getName())) {
+                try {
+                    if (tts.setVoice(voice) == TextToSpeech.ERROR) return false;
+                    selectedVoiceName = voice.getName();
+                    appContext.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
+                            .edit().putString("tts_voice_name", selectedVoiceName).apply();
+                    tts.setPitch(isMaleVoice(voice) ? 0.96f : 0.90f);
+                    voiceStatus = isMaleVoice(voice)
+                            ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
+                            : "صدای فارسی انتخاب شد؛ برای صدای مردانه، یک صدای مردانه نصب‌شده را انتخاب کن.";
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }
+        }
+        return false;
     }
 
     public synchronized void speak(String text) { speak(text, null); }
@@ -112,8 +204,11 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
         String id = "RANI_" + (++utteranceId);
         activeId = id;
         activeCallback = onDone;
+        float volume = appContext.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
+                .getFloat("tts_volume", 1.0f);
+        volume = Math.max(0.1f, Math.min(1.0f, volume));
         Bundle params = new Bundle();
-        params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+        params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume);
         int result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, id);
         if (result == TextToSpeech.ERROR) finishUtterance(id);
     }
