@@ -252,19 +252,20 @@ public class VoiceService extends Service {
     private boolean appendTurnSegment(String text, String resultJson) {
         String value = text == null ? "" : text.trim();
         if (value.isEmpty()) return false;
-        String normalized = IntentNormalizer.normalize(value);
-        String[] endings = {"تموم شد", "تمام شد", "تمومش کن", "پایان صحبت"};
-        boolean end = false;
-        for (String ending : endings) {
-            if (normalized.endsWith(ending)) {
-                normalized = normalized.substring(0, normalized.length() - ending.length()).trim();
-                end = true;
-                break;
-            }
+        // Preserve the user's actual spoken words in chat. IntentNormalizer is
+        // command-only and must not rewrite ordinary Persian conversation.
+        // Use a narrow suffix check solely to detect the explicit end-of-turn phrase.
+        String endCheck = PersianLanguage.normalize(value);
+        boolean end = endCheck.matches("(?s).*(?:^|\\\\s)(?:تموم\\\\s+شد|تمام\\\\s+شد|تمومش\\\\s+کن|پایان\\\\s+صحبت)$");
+        String transcript = value;
+        if (end) {
+            transcript = transcript.replaceFirst(
+                    "(?iu)(?:^|\\\\s)(?:تموم\\\\s+شد|تمام\\\\s+شد|تمومش\\\\s+کن|پایان\\\\s+صحبت)\\\\s*$", ""
+            ).trim();
         }
-        if (!normalized.isEmpty()) {
+        if (!transcript.isEmpty()) {
             if (pendingTurn.length() > 0) pendingTurn.append(' ');
-            pendingTurn.append(normalized);
+            pendingTurn.append(transcript);
         }
         pendingTurnSnapshot = pendingTurn.toString().trim();
         return end;
