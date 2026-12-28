@@ -842,3 +842,41 @@ Next stage: Stage 5 — voice-initiated phone calls. Review contact lookup, call
 - `CALL_PHONE` is declared in the manifest and a generic MainActivity permission button currently requests it together with `READ_PHONE_STATE`; the latter is not needed for direct calling and is not otherwise used by the current call path.
 - Planned implementation: centralize number/contact call handling; normalize spoken Persian/Arabic digits; resolve exact/partial contact matches without guessing; ask for explicit spoken confirmation before a call; request `READ_CONTACTS` and `CALL_PHONE` at point of use through MainActivity's permission dialog; use `ACTION_CALL` only after confirmation and permission, otherwise offer the safe dialer fallback. Preserve SMS behavior and do not infer a number.
 - No source change in this inventory step. No build/test/device action. Stage 5 is now in progress.
+
+
+## 14.22 Stage 5 implementation — confirmed voice calling (2026-12-28)
+
+### Implemented source behavior
+- `DeviceActions.java` centralizes spoken call requests before other device actions. It accepts common Persian call phrases, converts Persian/Arabic digits to ASCII, supports spoken digit words (صفر تا نه), accepts one 7–15 digit phone number, and rejects multiple detected numbers or invalid lengths. It does not invent a number.
+- Contact calls require `READ_CONTACTS` only when a contact name must be resolved. The resolver uses ContactsContract, requires a unique usable number, and asks the user to clarify when multiple contacts/numbers match.
+- A resolved number is stored as a short-lived pending request (60 seconds). RANI asks «می‌خواهی تماس بگیرم؟». «بله/آره/تأیید» confirms; «نه/لغو» cancels; an unrelated command clears the pending request. A new call is never placed from the first utterance.
+- Only after spoken confirmation does RANI check/request `CALL_PHONE`. The point-of-use permission request is delivered to MainActivity through a package-scoped broadcast and stored for replay when the app is opened. MainActivity explains the permission, shows its own consent dialog, then the Android runtime prompt. If the permission was permanently denied, it directs the user to app settings.
+- With permission, the call is sent through `TelecomManager.placeCall(Uri, Bundle)`, which is Android's documented system Telecom API and requires `CALL_PHONE`. RANI reports that the request was sent to the phone system; it does not claim that the call connected. If direct calling is unavailable or permission is declined, a manual `ACTION_DIAL` fallback is offered and the user must tap the system call button.
+- The user can also say «شماره‌گیر دستی» while a call is pending. The pending request can be explicitly cancelled. The confirmation expires after 60 seconds.
+- Removed the old number-call `ACTION_DIAL` branch from `CommandExecutor.java`; all call intents now pass through the confirmed-call coordinator in `DeviceActions.java`.
+- `MainActivity.java` handles point-of-use permission requests, including when a request was queued while the activity was not visible. The generic permission section now lists only `READ_CONTACTS` and `CALL_PHONE`; a manual-dialer option is offered when direct-call permission is declined.
+- Removed unused `READ_PHONE_STATE` and `WRITE_CONTACTS` manifest permissions. `CALL_PHONE` and `READ_CONTACTS` remain declared. Diagnostics shows both permission states.
+- Microphone and notification permissions are now requested only when the user turns the voice service on; the app no longer requests them on initial screen entry.
+- Updated `OfflineBrain.capabilities()`, the Qwen system instruction, and README to describe the two-step confirmation, permission behavior and manual fallback.
+
+### Source commits (latest per affected file)
+- `DeviceActions.java`: `0b510f26a156124165ac23b0c4d998748422cd6c` (TelecomManager direct-call API; preceding commits add parsing, contact resolution, confirmation, permission queue and dialer fallback).
+- `CommandExecutor.java`: `5a23cc44b64e7028634f7f9f7c55ff7b466b9a20`.
+- `VoiceService.java`: `29e920769b87163d27edaaa3b5ccdcd3281c0bd3`.
+- `MainActivity.java`: `bea2360cc25ae29476bffa15fa204be09c0ac539`.
+- `AndroidManifest.xml`: `99386c51511c2d327353514afcae86d201b2a9e4`.
+- `OfflineBrain.java`: `4faece9dbd45a419de1d526d435624bd44d4fd59`.
+- `LocalLanguageEngine.kt`: `3a3c3f94cf4deb6a34a6fc435850c432718c182e`.
+- `DiagnosticsActivity.java`: `157beedde73e8f2d694470e83273c0cd4d494bc1`.
+- `README.md`: `eae8742ac3865d139eefc27ef48aac41504977da`.
+
+### Static review and validation boundary
+- Re-fetched the call coordinator, command router, MainActivity, VoiceService, OfflineBrain, LocalLanguageEngine, diagnostics and manifest. Braces are balanced in each inspected file.
+- The only direct-call API is `TelecomManager.placeCall` inside the pending-confirmation branch, after checking `CALL_PHONE`. `ACTION_DIAL` remains only for manual fallback. `CommandExecutor` has no direct call/dial branch.
+- No `READ_PHONE_STATE` or `WRITE_CONTACTS` permission remains. Runtime permission prompts are tied to the contact/call feature, and microphone/notification prompts are tied to enabling the voice service.
+- Android API reference: https://developer.android.com/reference/android/telecom/TelecomManager#placeCall(android.net.Uri,android.os.Bundle)
+- No compile, lint, test, build, workflow dispatch, APK, installation, or device test was run. Actual call placement, background behavior, contact lookup, SIM selection and permission behavior remain unverified on the POCO F3.
+
+<badge>Stage 5 source implementation complete</badge>
+
+No-build hold remains active. Next: Stage 6 final repository-wide static audit of all requirements, permissions, source references and documentation consistency. After the audit, stop at the documented pre-build checkpoint and wait for the user's separate build authorization.
