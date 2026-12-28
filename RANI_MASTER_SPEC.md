@@ -916,3 +916,10 @@ The earlier user-approved requirement in §14.6 still requires a dedicated voice
 - License provenance: the upstream ModelScope 3D-Speaker repository carries Apache License 2.0; the corresponding CAM++ zh+en model card identifies the advanced Chinese-English model and Apache-2.0; sherpa-onnx distributes the ONNX export from its Apache-2.0 project. Bundle the Apache-2.0 license text and attribution to 3D-Speaker / ModelScope and sherpa-onnx with the model.
 - Language limitation: this model is trained/described for Chinese and English, not Persian. Persian/Shirazi speaker-match accuracy is unvalidated; keep the feature experimental and off by default. This license/provenance check does not validate runtime API compatibility or accuracy.
 - No model binary was downloaded or added to the repository. No source change, build, test, APK, installation or device test was performed. Stage 7 remains in progress.
+
+
+### معیار زبان امضای صوتی — اصلاح‌شده به درخواست کاربر (2026-12-28)
+- معیار اصلی ارزیابی و پذیرش امضای صوتی، زبان فارسی معیار و قابل‌فهم برای فارسی‌زبانان است.
+- لهجهٔ شیرازی نه شرط لازم است و نه معیار مستقل قبولی؛ مدل باید برای گفتار فارسی ارزیابی شود.
+- مدل‌های معرفی‌شده برای چینی/انگلیسی، از جمله CAM++ چینی-انگلیسی، تا زمان ارائهٔ شواهد معتبر از عملکرد فارسی، برای امضای صوتی فارسی تأیید نمی‌شوند؛ داشتن مجوز مناسب به‌تنهایی کافی نیست.
+- در ادامهٔ Stage 7 باید مدل یا راهکار دارای داده/ارزیابی فارسی انتخاب شود؛ در غیر این صورت قابلیت امضای صوتی تا یافتن گزینهٔ معتبر غیرفعال می‌ماند و نباید به‌صورت تأییدشده معرفی شود.
