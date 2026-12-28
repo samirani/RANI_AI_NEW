@@ -872,3 +872,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Validation before any future approved change:** First document the current working behavior and define regression checks. Any specifically approved change must be tested independently and against the existing baseline, with a practical rollback path. If the change cannot be safely isolated or verified, do not proceed; explain the risk and seek further approval.
 - **Current authorization status:** This statement does not authorize implementation. The read-only audit restriction remains active; no code, settings, architecture, dependency, permission, manifest, model asset, or APK changes are permitted until the audit is complete and the user explicitly approves a specific change.
 - **Status:** User priority reaffirmed and documented. No implementation or device test was performed as part of this entry.
+
+
+## 2026-12-29 02:10:52 +03:30 (Asia/Tehran) — تأکید کاربر: شناسایی و بازکردن هر برنامهٔ درخواستی
+- درخواست کاربر: «هر برنامه که ازش خواستمو بشناسه و باز کنه»؛ سپس صریحاً خواست این نیاز ثبت شود.
+- نیازمندی: رانی باید نام برنامه‌های نصب‌شده و قابل‌اجرا را به‌صورت پویا شناسایی کند و برنامهٔ مورد درخواست را باز کند؛ محدود به فهرست کوچک و hard-coded نباشد.
+- تشخیص نام باید تا حد امکان نام فارسی، انگلیسی، نام نمایشی برنامه و نام‌های مستعار رایج را پوشش دهد.
+- پیش از اعلام موفقیت، نتیجهٔ واقعی launch/سیستم بررسی شود؛ اگر برنامه نصب نیست، launchable نیست یا اجرا شکست خورد، رانی باید وضعیت واقعی را صادقانه اعلام کند.
+- این مورد یک نیازمندی ثبت‌شده است، نه ادعای پیاده‌سازی یا تست.
+- محدودیت ایمنی پروژه همچنان پابرجاست: تا پایان ممیزی کامل و ارائهٔ گزارش، هیچ تغییری در کد، تنظیمات، معماری، وابستگی‌ها، مجوزها، manifest، مدل‌ها یا APK مجاز نیست؛ فقط بررسی read-only و مستندسازی مجاز است. هر پیاده‌سازی نیازمند تأیید صریح جداگانهٔ کاربر است.
