@@ -59,6 +59,10 @@ public class MainActivity extends Activity {
             }
             else if (VoiceService.ACTION_SERVICE_STATE_CHANGED.equals(action)) {
                 refreshState();
+            } else if (VoiceService.ACTION_PERMISSION_NEEDED.equals(action)) {
+                requestPermissionFromVoice(
+                        intent.getStringExtra(VoiceService.EXTRA_PERMISSION_NAME),
+                        intent.getStringExtra(VoiceService.EXTRA_PERMISSION_REASON));
             }
         }
     };
@@ -352,8 +356,8 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("باز کردن صفحه عیب‌یابی ممکن نشد.", false); }
         });
         phoneSection.addView(diagnosticsButton, params(-1, dp(42), 0, 3, 0, 6));
-        addPermissionButton(phoneSection, "مخاطبین • خواندن و ویرایش", new String[]{Manifest.permission.READ_CONTACTS, Manifest.permission.WRITE_CONTACTS});
-        addPermissionButton(phoneSection, "تماس • شماره‌گیری و وضعیت تماس", new String[]{Manifest.permission.CALL_PHONE, Manifest.permission.READ_PHONE_STATE});
+        addPermissionButton(phoneSection, "مخاطبین • خواندن", new String[]{Manifest.permission.READ_CONTACTS});
+        addPermissionButton(phoneSection, "تماس • شماره‌گیری مستقیم", new String[]{Manifest.permission.CALL_PHONE});
         addPermissionButton(phoneSection, "پیامک • خواندن و ارسال", new String[]{Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS});
         addPermissionButton(phoneSection, "مکان • تقریبی و دقیق", new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
         addPermissionButton(phoneSection, "دوربین", new String[]{Manifest.permission.CAMERA});
@@ -747,6 +751,22 @@ public class MainActivity extends Activity {
         parent.addView(b, params(-1, dp(42), 0, 4, 0, 2));
     }
 
+    private void requestPermissionFromVoice(String permission, String reason) {
+        if (permission == null || permission.trim().isEmpty()) return;
+        if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return;
+        String title = Manifest.permission.READ_CONTACTS.equals(permission)
+                ? "اجازه دسترسی به مخاطبین"
+                : "اجازه تماس تلفنی";
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(reason == null ? "برای اجرای فرمان صوتی این دسترسی لازم است." : reason)
+                .setPositiveButton("ادامه و درخواست اجازه", (dialog, which) ->
+                        requestPermissions(new String[]{permission}, REQUEST_PERMISSIONS))
+                .setNegativeButton("فعلاً نه", (dialog, which) ->
+                        addMessage("درخواست این دسترسی لغو شد؛ بدون اجازه، رانی این فرمان را اجرا نمی‌کند.", false))
+                .show();
+    }
+
     private void requestPermissionsIfNeeded() {
         java.util.ArrayList<String> missing = new java.util.ArrayList<>();
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) missing.add(Manifest.permission.RECORD_AUDIO);
@@ -793,6 +813,7 @@ public class MainActivity extends Activity {
         filter.addAction(VoiceService.ACTION_CHAT_PARTIAL);
         filter.addAction(VoiceService.ACTION_CHAT_HISTORY_UPDATED);
         filter.addAction(VoiceService.ACTION_SERVICE_STATE_CHANGED);
+        filter.addAction(VoiceService.ACTION_PERMISSION_NEEDED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(chatReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(chatReceiver, filter);
         chatReceiverRegistered = true;
