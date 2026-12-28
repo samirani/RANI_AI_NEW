@@ -97,8 +97,12 @@ public class VoiceService extends Service {
         boolean cancelEnrollmentAction = intent != null
                 && ACTION_CANCEL_SPEAKER_ENROLLMENT.equals(intent.getAction());
         if (cancelEnrollmentAction) {
-            cancelSpeakerEnrollment();
-            return START_STICKY;
+            if (serviceRunning) cancelSpeakerEnrollment();
+            else {
+                SpeakerVerifier.cancelEnrollment(this);
+                stopSelf();
+            }
+            return START_NOT_STICKY;
         }
         boolean enrollmentAction = intent != null
                 && ACTION_START_SPEAKER_ENROLLMENT.equals(intent.getAction());
