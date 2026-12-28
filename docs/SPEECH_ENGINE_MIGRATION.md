@@ -11,7 +11,7 @@ RANI AI no longer uses Vosk.
 
 Model card: https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6-sherpa-onnx
 
-**Model license:** GPL-3.0-or-later. Review the model license and distribution obligations before distributing a build that downloads or bundles these weights.
+**Model license:** GPL-3.0 (as declared in the model repository). Review the model license and distribution obligations before distributing a build that downloads or bundles these weights.
 
 ## On-device speaker identity
 
