@@ -282,3 +282,12 @@ The user has instructed that project work be completed one item at a time. Do no
 - **Stage 2 design/feasibility portion: complete.** Model runtime validation and device performance remain pending a later separately authorized build/test. No application source code changed, no binaries were added, and no build/Actions/APK/install/device test was run.
 - Next: Stage 3 source implementation of the asset pipeline, model path mapping, runtime-download removal, and download-UI removal, still without building.
 - Sources: https://huggingface.co/litert-community/Qwen3-0.6B ; https://huggingface.co/litert-community/Qwen3-0.6B/commit/2670e142a0d16a1b685be6604e5b4f2b31a826d7 ; https://huggingface.co/Nimruz/Nava-Nano-v1/commit/30233584c981e593b36394812b99525d887b08bd
+
+
+## 11. Stage 3 — bundled-model source inventory (2026-12-28; implementation not yet changed)
+- Located the current model download UI in `MainActivity.java`: two buttons for Shenava ASR and Qwen3, progress/retry callbacks, and separate model download methods.
+- Located runtime network downloads in `HybridSpeechManager.kt` (Shenava and optional CAM++) and `LocalLanguageEngine.kt` (Qwen3).
+- Located CAM++ download and enrollment UI in `VoiceEnrollmentActivity.java`, CAM++ service enrollment/reload/verification logic in `VoiceService.java`, downloaded-state diagnostics in `DiagnosticsActivity.java`, and stale download instructions in `OfflineBrain.java` and `README.md`.
+- Identified build integration points: `app/build.gradle` for a pinned, SHA-verified build-time model staging task and APK assets; `.github/workflows/build.yml` for a future build-time task. The workflow remains hard-disabled and must not be dispatched.
+- The optional dictionary data-download workflow is separate from ASR/LLM/TTS model downloads; preserve it unless subsequent inspection proves it is a model artifact.
+- No application source changes or model binaries in this inventory action. No build, Actions dispatch, APK, install or device test. Stage 3 remains in progress.
