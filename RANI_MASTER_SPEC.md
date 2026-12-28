@@ -1362,3 +1362,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Added a one-time startup cleanup in `MainActivity` that removes legacy online API ciphertext/IV, model, enablement and history preferences, and deletes the old `RANI_HOOSHI_AES` Android Keystore alias when present. Cleanup failure does not block startup. This prevents a previously entered API key from remaining stored after the online feature was removed.
 - The English↔Persian translation download activity and manager are now unreferenced, unregistered legacy source. They are removed from the repository so the project no longer contains a dormant in-app dictionary download implementation that could be mistaken for the Persian ASR lexicon.
 - No build or runtime test; the no-build hold remains active.
+
+
+### 14.39 — Repair local-engine diagnostic readiness API
+
+- Source-level call/definition audit found `DiagnosticsActivity` called `LocalLanguageEngine.isReady()` but the engine exposed only `isModelReady(context)`. Added the missing `@JvmStatic isReady()` implementation, which reports true only when both the LiteRT engine and conversation are initialized. This resolves the confirmed Java/Kotlin API mismatch at source level.
+- Removed two remaining obsolete online-only translation labels from MainActivity.
+- No compile or runtime validation; the no-build hold remains active.

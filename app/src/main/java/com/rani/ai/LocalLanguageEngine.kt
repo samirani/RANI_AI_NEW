@@ -28,6 +28,10 @@ object LocalLanguageEngine {
     @JvmStatic
     fun isModelReady(context: Context): Boolean = BundledModelInstaller.isQwenReady(context)
 
+    /** True only after the LiteRT engine and its conversation are initialized in memory. */
+    @JvmStatic
+    fun isReady(): Boolean = engine != null && conversation != null
+
     /**
      * Returns a compact JSON decision: command, reply, clarify, or unsupported.
      */

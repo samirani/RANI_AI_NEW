@@ -620,3 +620,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Added startup migration cleanup to remove old Hooshi encrypted-key preferences and the `RANI_HOOSHI_AES` Android Keystore alias if present, plus old model/enable/history preferences.
 - Deleted unreferenced `DictionaryActivity.java` and `DictionaryManager.kt`. The translation database downloader was not a Persian ASR lexicon and is no longer retained as dormant code.
 - No compile/runtime test; no-build hold unchanged.
+
+
+### 12.3. Local-engine diagnostics API mismatch
+
+- Added `LocalLanguageEngine.isReady()` because DiagnosticsActivity queries the actual in-memory engine/conversation state. Previously the call had no matching Kotlin method and would prevent compilation.
+- Removed the last stale online-only translation labels from MainActivity.
+- Source-level only; no build/test performed.
