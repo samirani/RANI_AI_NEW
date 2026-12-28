@@ -521,6 +521,7 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 **Open blockers — do not build yet**
 - No compile, lint, unit test, APK build, install, or POCO F3 Android 13 test has been run for these source changes. Static review cannot prove the current branch compiles.
+- The phone-action layer is still partial: `SmartCommandEngine` is a deterministic normalizer, while actions remain fixed branches in `CommandExecutor`/`DeviceActions`. Several Android 13 settings commands open Settings for the user rather than reliably toggling the setting. The planned structured action registry, per-action validation, and comprehensive permission/confirmation gates are not yet complete.
 - The previously observed Hooshi HTTP 401 remains unresolved. Provider documentation confirms Bearer `hk-` authentication and explains 401 as missing/invalid/disabled/expired key or inactive account. The API endpoint and header are not currently the leading suspected code defect.
 - Hooshi advises against direct mobile-app API calls; a server-side proxy is required before public distribution. Android Keystore encryption at rest does not make a client-side key a server secret.
 - Qwen3-0.6B is a compact fallback, not a powerful general reasoning model. Its artifact is 328 MiB and the model card reports roughly 1.9 GB peak RSS in a specified Pixel 8a test; POCO F3 memory/speed/heat/battery behavior is untested.
