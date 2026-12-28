@@ -557,3 +557,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Additional evidence if needed: exact message text or screenshot; whether it is displayed or spoken aloud; whether Android Settings also reports low device storage at the same time.
 - User's standing restriction remains: read-only inspection and diagnostics only. No code, settings, architecture, project-file, or APK changes until the audit is complete, root cause is reported, and the user explicitly approves.
 - Status: user report recorded; exact source and root cause remain unverified.
+
+
+## 2026-12-29 01:21:25 +03:30 (Asia/Tehran) — User requirement: concise fallback for unknown/unavailable requests
+- User explicitly requests that when RANI does not know an answer or cannot perform a request, it should say only: «نمی‌تونم».
+- Expected behavior: replace verbose, repetitive, speculative, or irrelevant fallback responses with that short phrase for unknown/unsupported cases.
+- Boundary: do not use this fallback to misreport successful actions, conceal a real system error, or bypass confirmation for sensitive actions. Technical errors still need to be identified during audit; the phrase must not mask their source.
+- Implementation status: requirement recorded; source and call paths producing current verbose responses remain to be inspected read-only.
+- Standing restriction: no code, settings, architecture, UI, or APK changes until the audit is complete and the user explicitly approves.
+- Source: direct user request.
