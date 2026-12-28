@@ -29,6 +29,8 @@ public final class CommandExecutor {
         String command = applyConversationContext(SmartCommandEngine.normalize(raw));
         rememberCommandTarget(command);
         try {
+            String contactCall = ContactCallResolver.handle(context, command);
+            if (contactCall != null) return contactCall;
             String deviceAction = DeviceActions.execute(context, command);
             if (deviceAction != null) return deviceAction;
             Boolean screenAction = RaniAccessibilityService.execute(command);
