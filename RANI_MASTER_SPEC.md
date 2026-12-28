@@ -665,3 +665,24 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Requested / designed at the requirements level.
 - Not yet implemented, built, device-tested, or accepted. Do not claim completion until the source is changed and the POCO F3 acceptance checks pass.
 - The standing no-build hold in section 14.8 remains active. Do not build or publish an APK as part of recording this requirement.
+
+### 14.15 Persian TTS voice availability and volume-slider mismatch (2026-12-28)
+
+**User-provided screenshot observations**
+- The Persian voice selection dialog reports that a male Persian online voice is available.
+- The dialog reports that an offline Persian voice was not found and that the lowest available voice was selected.
+- The UI advises installing an offline Persian voice in the phone's TTS engine to use Persian speech offline.
+- The voice/volume settings screen displays «بلندی صدای رانی: 100%», while the slider thumb appears at or very near the minimum/left end. This is a visible label-versus-control mismatch in the screenshot and must be investigated; do not assume the actual stored volume is 100%.
+- The screenshot also shows the settings content overlaying the conversation screen, consistent with the separate-settings-screen defect already recorded in section 14.14.
+
+**Required behavior / investigation**
+- Detect and report installed Persian TTS voices accurately, distinguishing online/network-dependent voices from offline-capable voices.
+- If no offline Persian voice is installed, explain that clearly and provide a safe route to the Android TTS voice installation/settings screen; do not claim offline Persian speech is available.
+- Keep the selected voice and speech volume configurable, and preserve the independent speech mute/unmute control defined in section 14.14.
+- Make the volume label, slider position, and persisted volume value agree at initial load and after every change. Confirm the slider's min/max, initial value, saved preference, and displayed percentage use the same scale.
+- Do not silently force a low volume or report 100% when the slider is at minimum.
+- Verify online voice playback with network available and offline behavior with network unavailable, where supported by the installed engine.
+
+**Status**
+- Screenshot-based observation and requirements only; underlying TTS engine state and actual persisted volume are not independently verified.
+- Not yet corrected, built, or device-tested. Keep the no-build hold in section 14.8 active.
