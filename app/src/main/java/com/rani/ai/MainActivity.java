@@ -414,7 +414,7 @@ public class MainActivity extends Activity {
             @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
         voiceSection.addView(ttsVolumeBar, params(-1, dp(42), 0, 0, 0, 2));
-        TextView volumeNote = text("برای صدای بلندتر، ولوم رسانه گوشی را هم بالا ببر؛ رانی از حداکثر مجاز موتور TTS فراتر نمی‌رود.", 12, Color.rgb(170, 190, 210), false);
+        TextView volumeNote = text("برای صدای بلندتر، ولوم سیستم گوشی را هم بالا ببر؛ رانی از حداکثر مجاز موتور TTS فراتر نمی‌رود.", 12, Color.rgb(170, 190, 210), false);
         voiceSection.addView(volumeNote, params(-1, -2, 0, 0, 0, 6));
         Button chooseTtsVoiceButton = actionButton("وضعیت و انتخاب صدای فارسی (ترجیح: مردانه)", Color.rgb(38, 125, 95), Color.WHITE);
         chooseTtsVoiceButton.setOnClickListener(v -> {
