@@ -143,3 +143,27 @@ The user explicitly instructed that no program be built until the problems are r
 4. Write tests for chat event ordering, draft recovery, turn accumulation, speaker enrollment, permission gates, contact/app ambiguity, and model integrity.
 5. Confirm persistent release signing key setup without exposing it in source/chat.
 6. Only after explicit user approval: run fresh no-cache compile, unit tests, lint, package verification, then install and exercise on POCO F3 Android 13.
+
+
+## 8. Follow-up review and user requirements reconciliation — 2026-12-28
+
+This section records the follow-up status explanation and the user's latest requirements. It does not claim that additional application code was changed or tested during this review.
+
+### Confirmed repository/document locations
+- `RANI_MASTER_SPEC.md` is the authoritative master specification.
+- `docs/RANI_AUDIT_2026-12-28.md` is the source audit and remediation log.
+- `README.md` summarizes architecture and current blockers.
+- Current repository tree includes `RaniTTS.java`, `CommandExecutor.java`, `DeviceActions.java`, `SmartCommandEngine.java`, `VoiceService.java`, and the speech/chat components listed above. Their presence is not proof of successful compilation or runtime behavior.
+
+### Requirements that must be reconciled before further implementation
+1. **Bundle models in the APK:** the user's current requirement is that all required speech and local-AI models/assets ship inside the APK from the first install, with no first-run model download. Remove all model-download buttons, progress/download sections, and download-related UI from the product interface. This conflicts with the current README/audit architecture, which describes Shenava, CAM++ and Qwen3 as separate runtime downloads. Do not silently choose one architecture: assess APK size, device storage/RAM, model licensing and packaging feasibility, then update the master specification and implementation plan before changing code.
+2. **End-turn UI:** the user requires the visible «تموم شد» button/control to be removed completely from the interface. The spoken phrase may remain as a voice command if supported. The audit's earlier mention of a visible end-turn control is therefore a UI requirement mismatch to resolve.
+3. **Phone calls:** the user requires initiating a phone call by voice command. Existing contact lookup/dialer paths are not proof that the call flow is complete. Define and implement the Android-compliant call flow with explicit runtime permission and any required confirmation; never claim it works until verified.
+4. **Permissions:** request each permission only when its feature is first used, explain its purpose, and require the user's explicit approval. Special Android permissions must be enabled by the user in system settings.
+5. **No build/test yet:** keep GitHub Actions build hard-disabled. No APK build, install, device test, or user installation request is permitted until source/configuration review and the known blockers are addressed, followed by the user's separate explicit authorization.
+
+### Status of this follow-up
+- Action performed: reviewed the current main-branch tree and the audit/README/migration documents; identified the authoritative documentation paths and the requirement mismatches above.
+- Source code changed in this follow-up: none.
+- APK built or device-tested in this follow-up: no.
+- Next work: reconcile these requirements in `RANI_MASTER_SPEC.md`, then review the affected implementation files and document each code change, validation result, and remaining issue as it happens.
