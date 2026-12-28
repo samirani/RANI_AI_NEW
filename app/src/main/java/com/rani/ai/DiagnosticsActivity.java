@@ -92,7 +92,7 @@ public class DiagnosticsActivity extends Activity {
                 .getBoolean("online_history_enabled", false);
         out.append("ارسال تاریخچه مکالمه به هوشی: ")
                 .append(onlineHistory ? "روشن با رضایت جداگانه کاربر" : "خاموش (حالت پیش‌فرض امن)")
-                .append("\\n");
+                .append("\n");
         out.append(line("اتصال اینترنت تأییدشده", hasValidatedInternet()));
         String apiError = OpenRouterClient.getLastError();
         out.append("آخرین خطای هوش آنلاین: ")
