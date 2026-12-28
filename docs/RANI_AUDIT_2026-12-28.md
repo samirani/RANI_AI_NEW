@@ -348,3 +348,16 @@ The user has instructed that project work be completed one item at a time. Do no
 - Manifest declares CALL_PHONE and READ_PHONE_STATE; the existing UI requests both together. READ_PHONE_STATE is not required for the planned call flow.
 - Planned: centralize call parsing, Persian digit normalization, contact resolution, explicit spoken confirmation, point-of-use READ_CONTACTS/CALL_PHONE prompts, ACTION_CALL only after consent and permission, and safe dialer fallback. Preserve SMS behavior.
 - No source change in this inventory step; no build/test/device action. Stage 5 in progress.
+
+
+## 17. Stage 5 — confirmed voice calling source implementation (2026-12-28)
+- Implemented centralized Persian voice-call parsing in `DeviceActions.java`: explicit phone numbers and Persian spoken digit words; rejects multiple/invalid numbers; resolves contacts only with READ_CONTACTS; asks for clarification on ambiguous matches.
+- Adds a 60-second pending-call state. The first call command only resolves the number and asks for spoken confirmation. Yes/confirm proceeds; no/cancel cancels; unrelated commands clear the pending request.
+- CALL_PHONE is checked/requested only after confirmation. The request is routed to MainActivity by package-scoped broadcast and queued in preferences if the activity is not visible. MainActivity explains the permission and then invokes the Android runtime prompt; permanently denied permissions route to app settings. Manual ACTION_DIAL fallback is offered in the permission dialog and by voice.
+- Direct calls use Android `TelecomManager.placeCall(Uri, Bundle)` after explicit confirmation and CALL_PHONE grant. RANI reports request handoff, never claims call connection. The old CommandExecutor ACTION_DIAL branch was removed.
+- Removed unused READ_PHONE_STATE and WRITE_CONTACTS permissions. Only READ_CONTACTS and CALL_PHONE remain for this feature. Diagnostics reports both. Microphone/notification permissions are requested when the user enables the voice service, not on initial app entry.
+- Updated Qwen system prompt, OfflineBrain capabilities and README. Latest commits: DeviceActions `0b510f26a156124165ac23b0c4d998748422cd6c`; CommandExecutor `5a23cc44b64e7028634f7f9f7c55ff7b466b9a20`; VoiceService `29e920769b87163d27edaaa3b5ccdcd3281c0bd3`; MainActivity `bea2360cc25ae29476bffa15fa204be09c0ac539`; manifest `99386c51511c2d327353514afcae86d201b2a9e4`; OfflineBrain `4faece9dbd45a419de1d526d435624bd44d4fd59`; LocalLanguageEngine `3a3c3f94cf4deb6a34a6fc435850c432718c182e`; Diagnostics `157beedde73e8f2d694470e83273c0cd4d494bc1`; README `eae8742ac3865d139eefc27ef48aac41504977da`.
+- Static review re-fetched all affected source files; brace counts balanced. Only TelecomManager.placeCall is a direct-call path, behind pending confirmation and CALL_PHONE. ACTION_DIAL is manual fallback only. No READ_PHONE_STATE/WRITE_CONTACTS remain.
+- Android API reference: https://developer.android.com/reference/android/telecom/TelecomManager#placeCall(android.net.Uri,android.os.Bundle)
+- Stage 5 source implementation complete, but no compile, lint, test, build, Actions dispatch, APK, install or device test. Actual POCO F3 call/permission/SIM behavior remains unverified. No-build hold remains active.
+- Next: Stage 6 final repository-wide static audit; stop at pre-build checkpoint pending separate user authorization.
