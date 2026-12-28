@@ -1160,3 +1160,26 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - Notification/chat routing implementation: not yet performed.
 - Runtime behavior: unverified.
 - No build, compile, lint, test, install, APK generation, or device testing is authorized. The user's explicit no-APK-until-approval restriction remains in force.
+### 14.28 Conversation-vs-notification routing audit (2026-12-28)
+
+**Read-only source findings**
+- `VoiceService` builds the foreground-service notification from a `message` argument through `createNotification(message)`. Current notification title is a fixed `RANI AI • سرویس صوتی`; content is a service status string supplied by `updateNotification()`.
+- Inspected notification update call sites in `VoiceService`: messages describe startup/model state, microphone errors, wake/listening state, enrollment progress, and generic completion status. The inspected call sites do not pass the recognized user utterance or generated assistant answer into `updateNotification()`.
+- `respondAndResume(answer)` writes the assistant answer to `ChatMessageStore.append(this, "assistant", answer)` and separately updates the foreground notification with the generic status `پاسخ رانی آماده شد`; the answer text itself is not passed to the notification builder.
+- Recognized user text is persisted via `ChatMessageStore.append(...)`; partial transcript is persisted as a draft and broadcast with `ACTION_CHAT_PARTIAL` / `EXTRA_CHAT_TEXT`. MainActivity listens for partial/history/service-state broadcasts and renders draft/history in the chat view.
+- `RaniNotificationListener` stores notifications from other apps only; it explicitly skips ongoing notifications and notifications originating from the RANI app. It does not forward RANI chat messages to the notification shade.
+- Therefore, in the inspected source paths, conversation text is already routed to the in-app chat store/broadcasts rather than the RANI foreground notification. Foreground notification content is status-only, although it is currently more verbose than the minimal status-only UX requested.
+- This audit is source-level only. It does not prove runtime rendering on the target POCO F3, Android/MIUI notification behavior, or that every uninspected notification path is clear.
+
+**Follow-up hardening**
+- Simplify foreground notification text to a small fixed set of non-conversational states (for example: `RANI service active`, `Listening`, `Microphone unavailable`) and never include transcript, user prompt, assistant response, or conversation history.
+- Preserve the mandatory foreground-service notification while the microphone service is active; do not remove it or use it as a chat interface.
+- Keep notification-listener access for other apps separate from RANI's own chat history. Ensure app-origin filtering remains in place.
+- Audit all notification construction/update call sites and add source-level checks/tests where possible, but do not run tests/builds until the user separately authorizes them.
+
+**Status**
+- Source audit of `VoiceService`, `RaniNotificationListener`, `ChatMessageStore`, and MainActivity chat broadcast receiver: completed for the paths inspected.
+- No source code was changed in this audit.
+- Dedicated SettingsActivity migration remains pending. Existing settings panel is still embedded in MainActivity; legacy model-download and online controls remain in the current settings source pending isolated migration.
+- Legacy end-turn UI is still present in MainActivity source and remains a separately approved removal requirement.
+- No build, compile, lint, test, install, APK generation, or device testing performed.
