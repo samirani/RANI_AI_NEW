@@ -1,0 +1,37 @@
+# RANI AI — ChatGPT comparison audit (2026-12-28)
+
+## Reference standard
+Use ChatGPT as a quality reference for natural conversation, context continuity, transparent limitations, safe action execution and clear error handling. This is not a claim that a compact offline Android model can match a cloud-scale general model.
+
+## Capability comparison
+
+| Area | ChatGPT reference behavior | RANI current design | Gap / acceptance condition |
+|---|---|---|---|
+| Persian conversation | Strong general language and reasoning model | Hybrid deterministic router + optional online Hooshi + bundled Qwen3-0.6B | Offline reasoning is materially smaller; must be honest when unsupported and never claim ChatGPT parity |
+| Context | Conversation context plus optional product memory | LiteRT in-session conversation plus a short persisted-history window | History is not durable semantic memory; old history is app-private and unencrypted at rest |
+| Speech input | Separate live voice stack | Nava Nano Q8 streaming ASR with continuous ASR wake detection | Persian accuracy, noise robustness, endpointing, battery and heat not measured on POCO F3 |
+| Speech output | Managed voice stack | Android system TTS via RaniTTS | Persian/male/offline voice depends on installed system engine; not guaranteed by APK |
+| Actions/tools | Tool routing with explicit permissions and result handling | Fixed Android command/action implementation | No general web/tools ecosystem; only documented actions are supported; OS/MIUI limits apply |
+| Safety | Tool constraints, confirmation and refusal behavior | Deterministic command path plus LLM JSON decision and permission checks | Must continue auditing command allowlist, confirmation and false-positive execution |
+| Fresh information | Web and connected data sources where available | No general live web search in current offline baseline | Must state when fresh data/internet is needed; do not invent current facts |
+| Privacy | Managed cloud/service controls | Local chat history; optional online requests; API key stored on device | History not encrypted at rest; direct client API key is personal-use architecture, not server-grade secret protection |
+| Reliability | Production monitoring and broad validation | Source remediation only | No compile/test/device validation for current branch; no release readiness claim |
+
+## Source changes in this pass
+
+1. Removed CAM++ zh-en from app/build.gradle model staging, generated manifest and third-party notices. The model was not suitable for Persian and the previous staged checksum was stale. The optional voice-signature feature remains a product request but is disabled/unavailable until a Persian-suitable model passes validation.
+2. Moved persisted chat history in LocalLanguageEngine.kt out of the trusted systemInstruction. Up to six previous messages are now encoded as bounded JSON and passed in the first user turn as explicitly untrusted context. The context is cleared only after successful inference.
+
+## Remaining priority work
+
+1. Audit CommandExecutor and DeviceActions against safe tool behavior: explicit intent, contact disambiguation, point-of-use permission, confirmation, and truthful result reporting.
+2. Audit VoiceService lifecycle, continuous microphone operation, wake false positives, partial/final transcript handling and turn finalization.
+3. Audit MainActivity typed/voice chat parity, history rendering, error presentation and accessibility/UI state.
+4. Review TTS readiness/voice picker and verify offline Persian voice availability on the target device only after the no-build hold is lifted.
+5. Add unit tests for Persian normalization, command routing, prompt serialization and permission/confirmation state machines before any authorized build.
+6. Address encrypted-at-rest chat history and an explicit clear-history flow.
+7. Complete model/runtime/size/memory and device performance verification.
+
+## Validation status
+
+Source edits have not been compiled. No lint, tests, APK build, GitHub Actions dispatch, install or POCO F3 device test has been performed. The no-build hold remains active pending source/config remediation and separate user authorization.
