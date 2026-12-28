@@ -37,7 +37,11 @@ class HybridSpeechManager {
     @Synchronized
     fun loadModel(context: Context): Boolean {
         close()
-        if (!isModelDownloaded(context) || !verifyAsrAssets(context)) return false
+        if (!isModelDownloaded(context)) return false
+        if (!verifyAsrAssets(context)) {
+            File(modelDir(context), ASR_MARKER).delete()
+            return false
+        }
         return try {
             val dir = modelDir(context)
             val modelConfig = OnlineModelConfig(
@@ -78,7 +82,10 @@ class HybridSpeechManager {
         if (!isSpeakerModelDownloaded(context)) return false
         return try {
             val file = File(modelDir(context), SPEAKER_MODEL_FILE)
-            if (sha256(file) != SPEAKER_MODEL_SHA256) return false
+            if (sha256(file) != SPEAKER_MODEL_SHA256) {
+                File(modelDir(context), SPEAKER_MARKER).delete()
+                return false
+            }
             val config = SpeakerEmbeddingExtractorConfig(
                 model = file.absolutePath,
                 numThreads = 2,
@@ -299,22 +306,25 @@ class HybridSpeechManager {
 
         @JvmStatic
         fun isModelDownloaded(context: Context): Boolean {
-            val dir = modelDir(context)
-            if (File(dir, ASR_MARKER).takeIf { it.isFile }?.readText()?.trim() != MODEL_REVISION) return false
-            if (ASR_ASSETS.any { asset ->
-                    val file = File(dir, asset.name)
-                    !file.isFile || file.length() < asset.minBytes
-                }) return false
-            return try { File(dir, "tokens.txt").useLines { it.count() == 2080 } }
-            catch (_: Exception) { false }
+            return try {
+                val dir = modelDir(context)
+                if (File(dir, ASR_MARKER).takeIf { it.isFile }?.readText()?.trim() != MODEL_REVISION) return false
+                if (ASR_ASSETS.any { asset ->
+                        val file = File(dir, asset.name)
+                        !file.isFile || file.length() < asset.minBytes
+                    }) return false
+                File(dir, "tokens.txt").useLines { it.count() == 2080 }
+            } catch (_: Exception) { false }
         }
 
         @JvmStatic
         fun isSpeakerModelDownloaded(context: Context): Boolean {
-            val dir = modelDir(context)
-            val file = File(dir, SPEAKER_MODEL_FILE)
-            return file.isFile && file.length() > 10L * 1024 * 1024 &&
-                File(dir, SPEAKER_MARKER).takeIf { it.isFile }?.readText()?.trim() == SPEAKER_MODEL_SHA256
+            return try {
+                val dir = modelDir(context)
+                val file = File(dir, SPEAKER_MODEL_FILE)
+                file.isFile && file.length() > 10L * 1024 * 1024 &&
+                    File(dir, SPEAKER_MARKER).takeIf { it.isFile }?.readText()?.trim() == SPEAKER_MODEL_SHA256
+            } catch (_: Exception) { false }
         }
 
         @JvmStatic
