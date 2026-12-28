@@ -2,7 +2,7 @@
 
 RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 / Android 13**. The project is developed through GitHub and mobile-friendly workflows; a laptop or Android Studio is not assumed.
 
-> **Current state: source remediation only. APK builds are hard-disabled. Do not install or publish a new package until the audit is closed and the user separately authorizes a build.**
+> **Current state: source remediation only. Automatic APK builds are disabled. The manual GitHub Actions workflow can run unit tests and lint only; it does not assemble, sign, upload, or publish an APK. Do not build an APK until internal tests are complete and the user authorizes the release step.**
 
 ## Product requirements
 
@@ -40,7 +40,7 @@ Qwen3-0.6B is a compact local fallback, not a substitute for a large general rea
 - Speech engine migration notes: [docs/SPEECH_ENGINE_MIGRATION.md](docs/SPEECH_ENGINE_MIGRATION.md)
 - Legacy Persian specification: [docs/RANI_PROJECT_SPEC_FA.md](docs/RANI_PROJECT_SPEC_FA.md) (historical only; the master spec takes precedence)
 
-The GitHub Actions workflow is intentionally hard-disabled during remediation. It must not be re-enabled or dispatched until source review is complete and the user separately approves a build. Future builds must use a persistent signing key; disposable GitHub debug signing is not acceptable for update installs.
+The GitHub Actions workflow is manual-only during remediation and runs tests/lint only; it has no APK assembly, signing, upload, or release steps. Automatic push builds are disabled. Do not add an APK task until internal tests are complete and the user separately authorizes the release step. Future release builds must use a persistent signing key; disposable GitHub debug signing is not acceptable for update installs.
 
 ## Current blockers
 
