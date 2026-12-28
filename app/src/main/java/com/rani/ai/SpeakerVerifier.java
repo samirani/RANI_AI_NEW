@@ -26,7 +26,6 @@ import javax.crypto.spec.GCMParameterSpec;
 public final class SpeakerVerifier {
     private static final String PREFS = "rani_speaker_profile";
     private static final String KEY_VECTOR = "owner_xvector";
-    private static final String KEY_ENROLL_COUNT = "enroll_count";
     private static final String KEY_ALIAS = "rani_speaker_profile_aes";
     private static final String ENCRYPTED_PREFIX = "enc:";
     private static final int REQUIRED_SAMPLES = 3;
@@ -71,11 +70,7 @@ public final class SpeakerVerifier {
         for (int i = 0; i < vector.length; i++) pendingSum[i] += vector[i];
         pendingCount++;
 
-        if (pendingCount < REQUIRED_SAMPLES) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .putInt(KEY_ENROLL_COUNT, pendingCount).apply();
-            return pendingCount;
-        }
+        if (pendingCount < REQUIRED_SAMPLES) return pendingCount;
 
         float[] average = pendingSum.clone();
         for (int i = 0; i < average.length; i++) average[i] /= pendingCount;
@@ -93,7 +88,6 @@ public final class SpeakerVerifier {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString(KEY_VECTOR, ENCRYPTED_PREFIX + encrypted)
                     .putBoolean("enrolled", true)
-                    .remove(KEY_ENROLL_COUNT)
                     .apply();
             pendingSum = null;
             pendingCount = 0;
@@ -103,8 +97,6 @@ public final class SpeakerVerifier {
             pendingSum = null;
             pendingCount = 0;
             lastError = "ذخیره امن امضای صوتی در Android Keystore ناموفق بود.";
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .remove(KEY_ENROLL_COUNT).apply();
             return -2;
         }
     }
@@ -114,7 +106,6 @@ public final class SpeakerVerifier {
         pendingCount = 0;
         lastError = null;
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .remove(KEY_ENROLL_COUNT)
                 .putBoolean("enroll_requested", false).apply();
     }
 
@@ -163,6 +154,7 @@ public final class SpeakerVerifier {
     }
 
     private static float[] loadProfile(Context context) {
+        lastError = null;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String stored = prefs.getString(KEY_VECTOR, "");
         if (stored == null || stored.isEmpty()) return null;
@@ -182,6 +174,9 @@ public final class SpeakerVerifier {
             return parse(plain);
         } catch (Exception e) {
             lastError = "امضای صوتی ذخیره‌شده قابل رمزگشایی نیست؛ ممکن است کلید امن گوشی تغییر کرده باشد.";
+            if (!stored.startsWith(ENCRYPTED_PREFIX)) {
+                prefs.edit().remove(KEY_VECTOR).putBoolean("enrolled", false).apply();
+            }
             return null;
         }
     }
