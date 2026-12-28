@@ -746,7 +746,7 @@ public class MainActivity extends Activity {
     private boolean isEnglishUi() { return prefs != null && prefs.getBoolean("ui_english", false); }
 
     private void refreshState() {
-        assistantEnabled = prefs.getBoolean("assistant_enabled", false);
+        assistantEnabled = prefs.getBoolean("assistant_enabled", false) && VoiceService.isRunning();
         speechEnabled = prefs.getBoolean("speech_enabled", true);
         boolean speechEngineReady = prefs.getBoolean("speech_engine_loaded", false);
         statusText.setText(!assistantEnabled
