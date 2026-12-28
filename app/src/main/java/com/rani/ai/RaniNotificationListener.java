@@ -22,6 +22,7 @@ public class RaniNotificationListener extends NotificationListenerService {
         CharSequence text=n.extras==null?null:n.extras.getCharSequence(Notification.EXTRA_TEXT);
         String line=(title==null?"":title.toString())+(TextUtils.isEmpty(text)?"":" — "+text);
         if(line.trim().isEmpty()) return;
+        if (line.length() > 500) line = line.substring(0, 500);
         // Avoid storing ongoing service notifications or this app's own notifications.
         if(sbn.isOngoing() || getPackageName().equals(sbn.getPackageName())) return;
         android.content.SharedPreferences p=getSharedPreferences(PREFS,MODE_PRIVATE);
