@@ -39,10 +39,12 @@ object LocalLanguageEngine {
 
     @JvmStatic
     fun isModelDownloaded(context: Context): Boolean {
-        val file = File(context.filesDir, MODEL_NAME)
-        val marker = File(context.filesDir, VERIFIED_MARKER)
-        return file.isFile && file.length() >= MIN_MODEL_BYTES &&
-            marker.isFile && marker.readText().trim() == MODEL_SHA256
+        return try {
+            val file = File(context.filesDir, MODEL_NAME)
+            val marker = File(context.filesDir, VERIFIED_MARKER)
+            file.isFile && file.length() >= MIN_MODEL_BYTES &&
+                marker.isFile && marker.readText().trim() == MODEL_SHA256
+        } catch (_: Exception) { false }
     }
 
     @JvmStatic
@@ -149,7 +151,12 @@ object LocalLanguageEngine {
         return synchronized(lock) {
             if (engine != null && conversation != null) return@synchronized true
             val model = File(context.filesDir, MODEL_NAME)
-            if (!model.isFile || model.length() < MIN_MODEL_BYTES || sha256File(model) != MODEL_SHA256) return false
+            val marker = File(context.filesDir, VERIFIED_MARKER)
+            if (!model.isFile || model.length() < MIN_MODEL_BYTES) return false
+            if (sha256File(model) != MODEL_SHA256) {
+                marker.delete()
+                return false
+            }
             var createdEngine: Engine? = null
             try {
                 createdEngine = Engine(
