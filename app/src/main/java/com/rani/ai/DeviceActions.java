@@ -185,6 +185,19 @@ public final class DeviceActions {
         return null;
     }
 
+    public static String openPendingCallInDialer(Context context) {
+        PendingCall pending = pendingCall;
+        if (pending == null) return "درخواست تماس فعالی برای باز کردن شماره‌گیر وجود ندارد.";
+        try {
+            open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
+            pendingCall = null;
+            return "شماره‌گیر با شماره " + pending.label + " باز شد؛ تماس را خودت آغاز کن.";
+        } catch (Exception e) {
+            pendingCall = null;
+            return "باز کردن شماره‌گیر ممکن نشد؛ شماره را دوباره بررسی کن.";
+        }
+    }
+
     private static void requestPermission(Context context, String permission, String reason) {
         context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).edit()
                 .putString("pending_voice_permission", permission)
