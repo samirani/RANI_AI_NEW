@@ -596,3 +596,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** user report recorded; root cause and actual supported-app coverage remain unverified pending source inspection.
 - **Change restriction:** read-only audit and diagnostics only; no code, settings, architecture, UI, or APK changes until the audit is complete and the user explicitly approves.
 - **Source:** Direct user report in the current conversation.
+
+
+## 2026-12-29 01:24:57 +03:30 (Asia/Tehran) — Reaffirmation: concise response when an action cannot be performed
+- **User feedback:** When RANI cannot perform an action, it gives a long sentence with wording to the effect of “My memory is full; please clear your memory.” The user finds this very poor and excessively verbose.
+- **Expected behavior:** For an ordinary unsupported or unperformable request, RANI should say only and exactly «نمی‌تونم», without a long explanation or irrelevant memory-full message.
+- **Error distinction:** If a genuine technical/storage error occurs, it must be correctly diagnosed and logged through the error path; it must not be used as a generic inability response or claim memory is full without evidence.
+- **Relation to app-launch issue:** Audit this together with the WhatsApp launch failure and false success report. A failed action should lead to a short, truthful response—not a false success claim and not a lengthy memory warning.
+- **Status:** Concise fallback requirement reaffirmed; exact source and generation path for the message remain unverified in source.
+- **Change restriction:** Read-only audit only. No code, settings, architecture, UI, or APK changes without completion of the audit and the user's explicit approval.
+- **Source:** Direct user report in the current conversation.
