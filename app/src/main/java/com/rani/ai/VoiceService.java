@@ -189,6 +189,11 @@ public class VoiceService extends Service {
                     (error == null ? "" : ": " + error.getClass().getSimpleName() + ": " + error.getMessage());
             mainHandler.post(() -> failVoiceService("microphone_" + stage, detail, error));
         });
+        if (!started) {
+            String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
+            if (detail == null || detail.trim().isEmpty()) detail = "AudioRecord.start returned false";
+            failVoiceService("microphone_start", detail, null);
+        }
         return started;
     }
 
