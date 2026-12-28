@@ -91,16 +91,21 @@ public final class OfflineBrain {
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
 
-        // Prefer the optional online brain for open-ended questions. If it is disabled,
-        // unavailable, or fails, continue to the existing on-device Qwen engine.
-        String onlineAnswer = OpenRouterClient.respond(context, raw);
-        if (onlineAnswer != null && !onlineAnswer.trim().isEmpty()) return onlineAnswer.trim();
+        // Retrieve a small, source-aware evidence set on demand. The full offline
+        // corpus remains in SQLite and is never loaded wholesale into RAM.
+        String retrievedKnowledge = OfflineKnowledgeLibrary.retrieveContext(context, raw, 4);
 
-        String aiDecision = LocalLanguageEngine.respond(context, raw);
+        // Ground the local language model with the retrieved evidence.
+        String aiDecision = LocalLanguageEngine.respond(context, raw, retrievedKnowledge);
         if (aiDecision != null && !aiDecision.isEmpty()) {
             String parsed = handleAiDecision(context, aiDecision);
             if (parsed != null) return parsed;
         }
+
+        // Temporary legacy fallback: remove only after online settings/UI references
+        // have been mapped in the dedicated offline-only migration.
+        String onlineAnswer = OpenRouterClient.respond(context, raw);
+        if (onlineAnswer != null && !onlineAnswer.trim().isEmpty()) return onlineAnswer.trim();
 
         if (!LocalLanguageEngine.isModelDownloaded(context)) {
             if (OpenRouterClient.isEnabled(context) && !OpenRouterClient.hasApiKey(context)) {
