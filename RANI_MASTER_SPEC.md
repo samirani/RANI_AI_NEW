@@ -1382,3 +1382,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - Follow-up source inspection caught a stale `note.setPadding()` / `offlineSection.addView(note)` pair after online settings removal, with the original `TextView note` declaration having been removed. Restored a truthful offline-only description declaration before use.
 - This fixes a confirmed unresolved Java symbol in `MainActivity.java`. No compile or runtime test; no-build hold remains active.
+
+
+### 14.42 — Restore visible offline settings category and correct voice label
+
+- Source inspection found that the offline settings content was created but not attached to the settings panel after removal of the online category. Added the offline category back so its model-delivery and offline-runtime notes are actually visible.
+- Replaced the stale speaker-identity category title and subtitle with the real controls that remain: Persian TTS voice selection and reply volume. This avoids claiming speaker enrollment/verification exists.
+- No compile or runtime test; no-build hold remains active.

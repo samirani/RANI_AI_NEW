@@ -638,3 +638,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.5. MainActivity offline settings source fix
 
 - Restored the missing `TextView note` declaration in the offline settings block after the online UI was removed. Source-level fix only; no compile test.
+
+
+### 12.6. Settings UI reconciliation
+
+- Added the missing visible offline-engine category; its section had been constructed but was not attached to the settings panel.
+- Renamed the old voice-identity category to the actual TTS reply voice/volume settings. No speaker-verification feature is claimed.
+- No build/test performed.

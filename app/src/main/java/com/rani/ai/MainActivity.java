@@ -317,9 +317,10 @@ public class MainActivity extends Activity {
         Button languageToggle = actionButton(isEnglishUi() ? "Switch to فارسی" : "Switch to English", Color.rgb(38, 125, 95), Color.WHITE);
         languageToggle.setOnClickListener(v -> { prefs.edit().putBoolean("ui_english", !isEnglishUi()).apply(); recreate(); });
         languageSection.addView(languageToggle, params(-1, dp(42), 0, 5, 0, 6));
+        addSettingsCategory(settings, "🧠  موتور آفلاین", "مدل‌های گفتار و هوش محلی همراه برنامه", offlineSection, false);
         addSettingsCategory(settings, "🌐  زبان برنامه / App language", "انتخاب زبان رابط کاربری", languageSection, false);
 
-        addSettingsCategory(settings, "🎙  امضای صدا", "ثبت، بررسی و پاک‌کردن صدای صاحب رانی", voiceSection, false);
+        addSettingsCategory(settings, "🔊  صدای پاسخ رانی", "انتخاب صدای فارسی و تنظیم بلندی پاسخ", voiceSection, false);
         addSettingsCategory(settings, "📱  دسترسی‌ها و کنترل گوشی", "مجوزها و قابلیت‌های اتصال به امکانات اندروید", phoneSection, false);
         addOfflineButton(settings, "راهنمای قابلیت‌ها", "راهنما");
         addOfflineButton(settings, "درصد باتری", "باتری گوشی چند درصد شارژ دارد؟");
@@ -477,8 +478,7 @@ public class MainActivity extends Activity {
         if (!isEnglishUi() || value == null) return value;
         switch (value) {
             case "🧠  تنظیمات آفلاین": return "🧠 Offline settings";
-            case "🎙  امضای صدا": return "🎙 Voice identity";
-            case "ثبت، بررسی و پاک‌کردن صدای صاحب رانی": return "Enroll, verify and clear the owner's voice";
+            case "🔊  صدای پاسخ رانی": return "🔊 RANI voice replies";
             case "📱  دسترسی‌ها و کنترل گوشی": return "📱 Phone access and controls";
             case "مجوزها و قابلیت‌های اتصال به امکانات اندروید": return "Permissions and Android integrations";
             case "راهنمای قابلیت‌ها": return "Feature guide";
