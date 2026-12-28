@@ -12,6 +12,8 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
 import org.json.JSONObject;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 public class VoiceService extends Service {
     private static final String TAG = "RANI_AI";
@@ -43,6 +45,7 @@ public class VoiceService extends Service {
     private volatile boolean commandHandled = false;
     private volatile boolean speechDetectedDuringCommand = false;
     private volatile boolean startupFailed = false;
+    private volatile CountDownLatch firstAudioFrameLatch;
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
@@ -113,7 +116,13 @@ public class VoiceService extends Service {
                         failVoiceService("microphone_start", detail, null);
                         return;
                     }
-                    setServiceStatus("ready", "میکروفون و مدل گفتار آماده‌اند؛ در انتظار «سلام رانی»");
+                    setServiceStatus("starting_mic", "ضبط شروع شد؛ در انتظار اولین دادهٔ واقعی میکروفون");
+                    if (!awaitFirstAudioFrame(5000L)) {
+                        failVoiceService("microphone_no_audio",
+                                "AudioRecord شروع شد اما طی ۵ ثانیه هیچ قطعهٔ صوتی به برنامه نرسید", null);
+                        return;
+                    }
+                    setServiceStatus("ready", "مدل گفتار آماده است و دادهٔ واقعی میکروفون دریافت می‌شود؛ در انتظار «سلام رانی»");
                     updateNotification("رانی آماده است؛ مدل گفتار و میکروفون فعال‌اند");
                 } catch (Throwable e) {
                     failVoiceService("startup_exception",
@@ -141,7 +150,10 @@ public class VoiceService extends Service {
     private boolean startRecorder() {
         if (!serviceRunning || speechManager == null) return false;
         if (audioRecorder == null) audioRecorder = new AudioRecorder();
+        CountDownLatch firstFrame = new CountDownLatch(1);
+        firstAudioFrameLatch = firstFrame;
         boolean started = audioRecorder.start((data, length) -> {
+            firstFrame.countDown();
             if (!serviceRunning || speechManager == null) return;
             if (wakeWordDetected && listeningForCommand && !commandHandled) {
                 if (hasSpeechEnergy(data, length)) {
@@ -195,6 +207,17 @@ public class VoiceService extends Service {
             failVoiceService("microphone_start", detail, null);
         }
         return started;
+    }
+
+    private boolean awaitFirstAudioFrame(long timeoutMs) {
+        CountDownLatch latch = firstAudioFrameLatch;
+        if (latch == null) return false;
+        try {
+            return latch.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
     }
 
     private void setServiceStatus(String status, String detail) {
