@@ -117,6 +117,7 @@ Statuses: **Not verified** means no claim of completion until tested on the targ
 - [x] Live partial transcript is broadcast to the main chat screen; final segments accumulate until explicit «تموم شد» / equivalent end phrase.
 - [x] End-of-turn matching now spans multiple ASR endpoint segments, so a pause between «تموم» and «شد» is handled by the accumulated transcript logic.
 - [ ] Verify microphone capture, ASR accuracy, endpoint behavior, and wake phrase on the actual POCO F3.
+- [ ] Research a license-compatible offline Persian lexicon/context resource; verify Nava tokenization and Sherpa compatibility before integration. Do not invent a BPE vocabulary or silently rewrite names, numbers, or ordinary transcript text. No in-app dictionary downloader remains.
 - [ ] Verify continuous multi-turn conversation, background/screen-off behavior, battery use, false activations, and Android/OEM restrictions.
 - Acceptance: target-device speech test with reliable wake phrase, legible live transcript, correct final user message, and no duplicate turns.
 
@@ -1424,3 +1425,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 14.48 — Mark older ChatGPT comparison as historical
 
 - Added a clear supersession note to the comparison audit so its older hybrid/Hooshi/API-key descriptions cannot be mistaken for current product requirements. The report remains a historical comparison snapshot.
+
+
+### 14.49 — Remove online speech-recognition fallback from active lexicon plan
+
+- The historical Persian lexicon research notes mentioned Google's online Android speech-recognition/voice-typing route as a possible fallback. This is not part of the current offline-only app architecture and must not be implemented inside RANI; the app has no INTERNET permission.
+- The remaining Persian ASR lexicon task is strictly local: evaluate licensed vocabulary/morphology data and exact Nava tokenizer compatibility, and preserve raw transcripts unless conservative corrections are validated. The removed English↔Persian translation downloader was not an ASR lexicon and is not retained.

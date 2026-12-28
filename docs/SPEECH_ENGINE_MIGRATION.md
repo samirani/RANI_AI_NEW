@@ -33,7 +33,7 @@
 - The build task includes attribution notices for both models and the two direct runtime libraries, plus the complete Apache-2.0 license text. Transitive dependency licenses still require review from the resolved dependency graph before public distribution.
 - `BundledModelInstaller.kt` copies the bundled ASR/Qwen assets into app-private storage using temporary files, verifies hashes, syncs and atomically renames each file, then writes a group verification marker.
 - `HybridSpeechManager.kt` and `LocalLanguageEngine.kt` load only the verified app-private paths. They contain no runtime HTTP model downloader.
-- Main settings no longer expose ASR/Qwen model download buttons. Diagnostics report bundled asset state. The separate optional dictionary data-download feature is not a model download and remains independent.
+- Main settings no longer expose ASR/Qwen model download buttons. Diagnostics report bundled asset state. The legacy English↔Persian translation dictionary downloader was removed; it was not an ASR lexicon and must not be reintroduced as one.
 - Build-time staging and first-run extraction are implemented in source but have not been executed. No APK has been built.
 
 ## Speaker identity
@@ -49,3 +49,11 @@ The former optional CAM++ speaker-enrollment and speaker-verification feature ha
 ## Build and verification policy
 
 Do not dispatch GitHub Actions, build an APK, install or request device testing until the user separately authorizes a build. Source changes remain uncompiled and unverified. The next verification pass must check Gradle configuration, model staging, extraction, checksums, sherpa runtime loading, LiteRT memory behavior, Persian accuracy and TTS output on the POCO F3.
+
+
+## Offline Persian lexicon status
+
+- No separate Persian ASR lexicon or hotword list is currently bundled. Nava's `tokens.txt` is the model's output token inventory, not automatically a general-purpose dictionary or a compatible BPE vocabulary file.
+- Historical research identified morphology-aware Lilak (Apache-2.0) and supplemental CC0 Persian word/name/place lists as candidates, but they are not integrated. Before integration, verify upstream revision, license, data quality, colloquial coverage, model tokenizer/modeling unit, and Sherpa hotword format.
+- Do not use the removed translation dictionary downloader as a speech lexicon. Do not apply command-only fuzzy normalization to ordinary transcript text. Raw ASR output must remain available, and any correction must be conservative and measured for false corrections.
+- Online Google/Android speech recognition is excluded from the app runtime by the offline-only decision and absence of INTERNET permission.

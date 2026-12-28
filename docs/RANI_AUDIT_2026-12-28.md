@@ -677,3 +677,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.12. Historical comparison note
 
 - The older ChatGPT comparison document is explicitly labeled as a pre-offline-only snapshot; its former online-brain descriptions are superseded.
+
+
+### 12.13. Offline-only speech fallback and lexicon scope
+
+- Updated speech migration notes: the old dictionary downloader is removed, not an independent feature. The app has no online speech-recognition fallback; any Persian lexicon work must be local and tokenizer-compatible.
+- Added a current roadmap item to verify Nava tokenization and evaluate licensed local vocabulary data before integrating hotwords or correction. No dataset is bundled or treated as accepted yet.
