@@ -799,3 +799,16 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Next steps:** Include this direction in the comparative feasibility/design report; define the local device-capability registry, consent-based personal memory, curated general knowledge base, optional sourced web retrieval, and truthful offline fallback as separate components with POCO F3/Android 13 acceptance tests.
 - **Source:** Direct user confirmation in conversation, 2026-12-29.
 
+
+
+## 2026-12-29 01:51:32 +03:30 (Asia/Tehran) — Explicit request to preserve the agreed RANI intelligence direction in both project records
+
+- The user explicitly instructed that all immediately preceding agreements about RANI be saved in the project documents and retained as continuing project context.
+- **Agreed product direction:** RANI should know and operate its own Android phone capabilities and the user's consent-approved preferences/context; use its bundled local intelligence for understanding, reasoning and offline operation; and optionally retrieve information from the internet when it genuinely lacks knowledge or needs current/specialized facts.
+- **Phone awareness:** Dynamic discovery of installed/launchable apps, device capabilities, granted permissions, Android restrictions and supported actions. RANI must distinguish available, permission-gated, user-mediated and unsupported actions, and report success only after Android confirms it.
+- **Personal memory:** Separate, local and consent-based; relevant preferences/instructions/context only, with transparent review, correction, retention and deletion controls. No silent retention of sensitive or unnecessary information.
+- **Knowledge architecture:** Keep separate (1) bundled local model and essential offline capability, (2) personal memory, (3) curated general knowledge with provenance and lifecycle controls, and (4) ephemeral search results. Online retrieval should provide bounded, source-attributed evidence to the local model; do not automatically persist every result and do not describe RAG as model training or self-modification.
+- **Offline fallback:** Continue useful local operation without internet; disclose when current information cannot be verified.
+- **Privacy/platform safeguards:** No default upload of personal memory, contacts, voiceprints, raw audio or complete chat history. Respect Android APIs, package visibility, permissions and explicit consent. Online capability must be optional, visible and controllable.
+- **Status:** Requirement and documentation-retention instruction confirmed. This does not authorize implementation or revise the approved offline-only runtime baseline. The read-only audit restriction remains active; no code, manifest, permission, dependency, setting, architecture, data store or APK change was made or authorized.
+- **Source:** Direct explicit user instruction, 2026-12-29.
