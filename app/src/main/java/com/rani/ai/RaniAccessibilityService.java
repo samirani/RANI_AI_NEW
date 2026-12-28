@@ -110,8 +110,8 @@ public class RaniAccessibilityService extends AccessibilityService {
                         IntentNormalizer.normalize(node.getContentDescription().toString());
                 boolean exactMatch = !wanted.isEmpty() && (wanted.equals(text) || wanted.equals(description));
                 boolean partialMatch = !exactMatch && wanted.length() >= 2 &&
-                        ((text.length() >= 2 && (text.contains(wanted) || wanted.contains(text))) ||
-                         (description.length() >= 2 && (description.contains(wanted) || wanted.contains(description))));
+                        ((text.length() >= 2 && text.contains(wanted)) ||
+                         (description.length() >= 2 && description.contains(wanted)));
                 if (exactMatch || partialMatch) {
                     AccessibilityNodeInfo clickable = clickableAncestor(node);
                     if (clickable != null) addUnique(exactMatch ? exact : partial, clickable);
