@@ -880,3 +880,11 @@ Next stage: Stage 5 — voice-initiated phone calls. Review contact lookup, call
 <badge>Stage 5 source implementation complete</badge>
 
 No-build hold remains active. Next: Stage 6 final repository-wide static audit of all requirements, permissions, source references and documentation consistency. After the audit, stop at the documented pre-build checkpoint and wait for the user's separate build authorization.
+
+
+## 14.23 Stage 6 — final repository-wide static audit (2026-12-28)
+- Audit all active Android source, resources, manifest, Gradle build configuration, workflow controls, README, migration notes and master/audit records.
+- Check for stale Vosk/Shenava/CAM++ model dependencies, runtime model downloads, model-download UI, visible end-turn button, old speaker enrollment, obsolete permissions, and direct-call bypasses.
+- Confirm the only model downloads are immutable build-time staging; the only direct-call path is the confirmation-gated TelecomManager path; point-of-use permission behavior remains; spoken «تموم شد» remains.
+- Confirm all requested changes are recorded in both this master spec and the dated audit log. Verify no APK/model binaries/build artifacts have been created and GitHub Actions remains hard-disabled.
+- No source change in this audit-start entry. No build/test/device action. Stage 6 in progress.
