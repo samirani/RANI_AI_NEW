@@ -78,6 +78,6 @@ public final class ChatMessageStore {
     }
 
     public static void clearDraft(Context context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).remove(KEY_DRAFT).apply();
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_DRAFT).apply();
     }
 }

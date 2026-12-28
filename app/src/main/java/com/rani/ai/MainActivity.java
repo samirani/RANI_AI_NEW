@@ -1,5 +1,7 @@
 package com.rani.ai;
 
+import android.annotation.SuppressLint;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -69,6 +71,7 @@ public class MainActivity extends Activity {
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
+    private boolean startAfterMicPermission = false;
     private boolean settingsVisible = false;
 
     @Override public void onCreate(Bundle state) {
@@ -281,13 +284,17 @@ public class MainActivity extends Activity {
             boolean keySaved = newKey.isEmpty() || OpenRouterClient.saveApiKey(this, newKey);
             OpenRouterClient.setModel(this, onlineModelInput.getText().toString());
             if (!keySaved) {
-                addMessage("ذخیره امن کلید ناموفق بود؛ کلید ذخیره نشد. دوباره تلاش کن.", false);
+                addMessage("ذخیره امن کلید ناموفق بود؛ کلید ذخیره نشد و مغز آنلاین روشن نشد. دوباره تلاش کن.", false);
             } else if (!OpenRouterClient.hasApiKey(this)) {
-                addMessage("شناسه مدل ذخیره شد؛ برای فعال‌کردن مغز آنلاین ابتدا کلید API را وارد کن.", false);
+                OpenRouterClient.setEnabled(this, false);
+                addMessage("تنظیمات مدل ذخیره شد؛ تا وقتی کلید معتبر هوشی را وارد و ذخیره نکنی، رانی فقط آفلاین کار می‌کند.", false);
             } else {
                 onlineApiKeyInput.setText("");
                 onlineApiKeyInput.setHint("کلید ذخیره شده؛ برای جایگزینی، کلید جدید وارد کن");
-                addMessage("تنظیمات مغز آنلاین ذخیره شد. کلید به‌صورت رمزگذاری‌شده روی گوشی نگهداری می‌شود.", false);
+                OpenRouterClient.setEnabled(this, true);
+                addMessage(newKey.isEmpty()
+                        ? "تنظیمات ذخیره شد و کلید قبلی موجود است؛ مغز آنلاین روشن شد."
+                        : "کلید در حافظه امن گوشی ذخیره شد و مغز آنلاین روشن شد. اگر کلید از طرف هوشی پذیرفته نشود، رانی به حالت آفلاین برمی‌گردد.", false);
             }
             updateOnlineToggleLabel();
         });
@@ -364,7 +371,6 @@ public class MainActivity extends Activity {
         });
         phoneSection.addView(diagnosticsButton, params(-1, dp(42), 0, 3, 0, 6));
         addPermissionButton(phoneSection, "مخاطبین • فقط خواندن", new String[]{Manifest.permission.READ_CONTACTS});
-        addPermissionButton(phoneSection, "تماس مستقیم • شماره‌گیری", new String[]{Manifest.permission.CALL_PHONE});
         addPermissionButton(phoneSection, "چراغ‌قوه • دسترسی دوربین", new String[]{Manifest.permission.CAMERA});
         if (Build.VERSION.SDK_INT >= 33) {
             addPermissionButton(phoneSection, "اعلان سرویس • اختیاری", new String[]{Manifest.permission.POST_NOTIFICATIONS});
@@ -384,14 +390,6 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("تنظیمات دسترسی اعلان‌ها باز نشد.", false); }
         });
         phoneSection.addView(notificationAccessButton, params(-1, dp(42), 0, 4, 0, 7));
-        Button overlayButton = actionButton("اجازه نمایش روی برنامه‌های دیگر", Color.rgb(38, 125, 95), Color.WHITE);
-        overlayButton.setOnClickListener(v -> {
-            if (Build.VERSION.SDK_INT >= 23) {
-                try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
-                catch (Exception e) { addMessage("تنظیمات نمایش روی برنامه‌ها باز نشد.", false); }
-            }
-        });
-        phoneSection.addView(overlayButton, params(-1, dp(42), 0, 4, 0, 7));
         voiceSection.addView(text("صدای پاسخ رانی", 16, Color.WHITE, true), params(-1, -2, 0, 5, 0, 4));
         TextView ttsVolumeLabel = text("", 13, Color.rgb(190, 205, 224), false);
         int initialTtsVolume = Math.max(10, Math.min(100, Math.round(prefs.getFloat("tts_volume", 1.0f) * 100f)));
@@ -611,7 +609,7 @@ public class MainActivity extends Activity {
         thinking.setPadding(dp(14), dp(11), dp(14), dp(11));
         thinking.setBackground(round(Color.rgb(35, 48, 72), 18));
         LinearLayout.LayoutParams thinkingParams = new LinearLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels * .82f), -2);
-        thinkingParams.gravity = Gravity.LEFT;
+        thinkingParams.gravity = Gravity.START;
         thinkingParams.topMargin = dp(5); thinkingParams.bottomMargin = dp(5);
         messages.addView(thinking, thinkingParams);
         if (keepAtBottom) scrollChatToBottom();
@@ -642,7 +640,7 @@ public class MainActivity extends Activity {
         bubble.setPadding(dp(14), dp(11), dp(14), dp(11));
         bubble.setBackground(round(mine ? Color.rgb(29, 111, 124) : Color.rgb(35, 48, 72), 18));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels * .82f), -2);
-        p.gravity = mine ? Gravity.RIGHT : Gravity.LEFT;
+        p.gravity = mine ? Gravity.END : Gravity.START;
         p.topMargin = dp(5); p.bottomMargin = dp(5);
         messages.addView(bubble, p);
         if (keepAtBottom && !suppressAutoScroll) scrollChatToBottom();
@@ -686,7 +684,7 @@ public class MainActivity extends Activity {
             voiceDraftBubble.setPadding(dp(14), dp(11), dp(14), dp(11));
             voiceDraftBubble.setBackground(round(Color.rgb(76, 91, 112), 18));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams((int)(getResources().getDisplayMetrics().widthPixels * .82f), -2);
-            p.gravity = Gravity.RIGHT;
+            p.gravity = Gravity.END;
             p.topMargin = dp(5); p.bottomMargin = dp(5);
             messages.addView(voiceDraftBubble, p);
         } else {
@@ -777,12 +775,18 @@ public class MainActivity extends Activity {
         speechEnabled = !speechEnabled;
         prefs.edit().putBoolean("speech_enabled", speechEnabled).apply();
         if (!speechEnabled && speaker != null) speaker.stop();
+        if (VoiceService.isRunning()) {
+            Intent updateSpeech = new Intent(this, VoiceService.class)
+                    .setAction(VoiceService.ACTION_RELOAD_TTS_SETTINGS);
+            try { startService(updateSpeech); } catch (Exception ignored) { }
+        }
         refreshState();
         addMessage(speechEnabled ? "صدای پاسخ‌های رانی روشن شد." : "صدای پاسخ‌های رانی خاموش شد؛ دستیار همچنان می‌شنود و فرمان‌ها را اجرا می‌کند.", false);
     }
 
     private void toggleAssistant() {
         if (!assistantEnabled && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            startAfterMicPermission = true;
             requestPermissionsIfNeeded();
             addMessage("برای شنیدن صدای تو باید اجازه میکروفون رو تأیید کنی.", false);
             return;
@@ -807,10 +811,6 @@ public class MainActivity extends Activity {
     }
 
     private void requestBackgroundPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-            addMessage("این نسخه اندروید به این اجازه جداگانه نیاز نداره.", false);
-            return;
-        }
         PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
         if (power != null && power.isIgnoringBatteryOptimizations(getPackageName())) {
             addMessage("اجازه فعالیت بدون محدودیت باتری از قبل فعاله.", false);
@@ -829,7 +829,7 @@ public class MainActivity extends Activity {
         b.setOnClickListener(v -> {
             java.util.ArrayList<String> missing = new java.util.ArrayList<>();
             for (String permission : permissions) {
-                if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
+                if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) missing.add(permission);
             }
             if (missing.isEmpty()) {
                 addMessage("دسترسی «" + title + "» از قبل فعال است. برای لغو آن وارد مدیریت مجوزهای برنامه شو.", false);
@@ -879,6 +879,7 @@ public class MainActivity extends Activity {
     }
     private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density + .5f); }
 
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override protected void onResume() {
         super.onResume();
         IntentFilter filter = new IntentFilter();
@@ -903,7 +904,16 @@ public class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == REQUEST_PERMISSIONS && statusText != null) refreshState();
+        if (requestCode != REQUEST_PERMISSIONS) return;
+        if (statusText != null) refreshState();
+        if (startAfterMicPermission) {
+            startAfterMicPermission = false;
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                toggleAssistant();
+            } else {
+                addMessage("اجازه میکروفون داده نشد؛ دستیار صوتی روشن نشد.", false);
+            }
+        }
     }
     @Override protected void onDestroy() { if (speaker != null) { speaker.shutdown(); speaker = null; } super.onDestroy(); }
 }

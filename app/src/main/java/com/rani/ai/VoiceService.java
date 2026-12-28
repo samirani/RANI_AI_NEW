@@ -46,6 +46,18 @@ public class VoiceService extends Service {
     private PowerManager.WakeLock wakeLock;
     private RaniTTS raniTTS;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable wakeLockRenewal = new Runnable() {
+        @Override public void run() {
+            if (!serviceRunning || wakeLock == null) return;
+            try {
+                if (wakeLock.isHeld()) wakeLock.release();
+                wakeLock.acquire(10 * 60 * 1000L);
+            } catch (Exception e) {
+                Log.w(TAG, "Could not renew wake lock", e);
+            }
+            if (serviceRunning) mainHandler.postDelayed(this, 5 * 60 * 1000L);
+        }
+    };
     private static volatile boolean serviceRunning = false;
     public static boolean isRunning() { return serviceRunning; }
     private volatile boolean wakeWordDetected = false;
@@ -55,6 +67,8 @@ public class VoiceService extends Service {
     private volatile boolean speakerEnrollmentMode = false;
     private volatile boolean pendingSpeakerEnrollment = false;
     private volatile boolean modelsLoaded = false;
+    private volatile int audioRecoveryAttempts = 0;
+    private volatile long lastAudioRecoveryAt = 0L;
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
@@ -88,8 +102,15 @@ public class VoiceService extends Service {
         }
         if (intent != null && ACTION_RELOAD_TTS_SETTINGS.equals(intent.getAction())) {
             if (serviceRunning && raniTTS != null) {
-                raniTTS.reloadVoiceSettings();
-                updateNotification("تنظیمات صدای پاسخ به‌روز شد");
+                boolean enabled = getSharedPreferences("rani_settings", MODE_PRIVATE)
+                        .getBoolean("speech_enabled", true);
+                if (enabled) {
+                    raniTTS.reloadVoiceSettings();
+                    updateNotification("تنظیمات صدای پاسخ به‌روز شد");
+                } else {
+                    raniTTS.stop();
+                    updateNotification("صدای پاسخ رانی خاموش است؛ شنیدن و فرمان‌ها فعال می‌مانند");
+                }
             } else {
                 stopSelf();
             }
@@ -156,7 +177,7 @@ public class VoiceService extends Service {
                             .putBoolean("speaker_engine_loaded", speechManager.isSpeakerReady())
                             .apply();
                     broadcastServiceState();
-                    audioRecorder = new AudioRecorder();
+                    audioRecorder = new AudioRecorder(this);
                     if (!startRecorder()) {
                         updateNotification("میکروفون فعال نشد؛ مجوز را بررسی کن");
                         stopSelf();
@@ -178,66 +199,113 @@ public class VoiceService extends Service {
     private void acquireWakeLock() {
         try {
             PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
-            if (power != null && (wakeLock == null || !wakeLock.isHeld())) {
-                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RANI_AI:VoiceService");
-                wakeLock.setReferenceCounted(false);
-                wakeLock.acquire();
+            if (power != null) {
+                if (wakeLock == null) {
+                    wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RANI_AI:VoiceService");
+                    wakeLock.setReferenceCounted(false);
+                }
+                if (!wakeLock.isHeld()) wakeLock.acquire(10 * 60 * 1000L);
+                mainHandler.removeCallbacks(wakeLockRenewal);
+                mainHandler.postDelayed(wakeLockRenewal, 5 * 60 * 1000L);
             }
         } catch (Exception e) { Log.w(TAG, "Could not acquire wake lock", e); }
     }
 
     private void releaseWakeLock() {
+        mainHandler.removeCallbacks(wakeLockRenewal);
         try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) { }
         wakeLock = null;
     }
     private boolean startRecorder() {
         if (!serviceRunning || speechManager == null) return false;
-        if (audioRecorder == null) audioRecorder = new AudioRecorder();
-        boolean started = audioRecorder.start((data, length) -> {
-            if (!serviceRunning || speechManager == null) return;
-            if (wakeWordDetected && listeningForCommand && !commandHandled) {
-                if (hasSpeechEnergy(data, length)) {
-                    speechDetectedDuringCommand = true;
-                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-                } else if (speechDetectedDuringCommand) {
-                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-                    mainHandler.postDelayed(unrecognizedSpeechTimeout, 1100);
-                }
+        if (audioRecorder == null) audioRecorder = new AudioRecorder(this);
+        boolean started = audioRecorder.start(new AudioRecorder.AudioCallback() {
+            @Override public void onAudioData(byte[] data, int length) {
+                processAudioChunk(data, length);
             }
-            String result = speechManager.processAudio(data, length);
-            if (result == null || result.isEmpty()) return;
 
-            if (!wakeWordDetected) {
-                if (wakeWordManager.processResult(result)) {
-                    String wakeRemainder = extractAfterWakeWord(result);
-                    wakeWordDetected = true;
-                    listeningForCommand = false;
-                    commandHandled = false;
-                    ChatMessageStore.append(this, "user", "سلام رانی");
-                    mainHandler.post(() -> beginCommandListening(wakeRemainder));
-                    return;
-                }
-            } else if (listeningForCommand && !commandHandled) {
-                String partialText = extractPartialText(result);
-                if (!partialText.isEmpty() && !speakerEnrollmentMode) {
-                    currentPartialText = partialText;
-                    broadcastChatPartial(combineTurnText(partialText));
-                }
-                String finalText = extractFinalText(result);
-                boolean enrollmentVectorReady = speakerEnrollmentMode && SpeakerVerifier.extractVector(result) != null;
-                if (!finalText.isEmpty() || enrollmentVectorReady) {
-                    commandHandled = true;
-                    speechDetectedDuringCommand = false;
-                    mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
-                    mainHandler.post(() -> {
-                        if (speakerEnrollmentMode) handleCommand(finalText, result);
-                        else acceptSpeechSegment(finalText, result);
-                    });
-                }
+            @Override public void onError(int errorCode) {
+                handleAudioRecorderError(errorCode);
             }
         });
         if (started && pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
         return started;
+    }
+
+    private void processAudioChunk(byte[] data, int length) {
+        if (!serviceRunning || speechManager == null || data == null || length <= 0) return;
+        long audioNow = System.currentTimeMillis();
+        if (audioRecoveryAttempts > 0 && lastAudioRecoveryAt > 0L
+                && audioNow - lastAudioRecoveryAt > 60000L) audioRecoveryAttempts = 0;
+        if (wakeWordDetected && listeningForCommand && !commandHandled) {
+            if (hasSpeechEnergy(data, length)) {
+                speechDetectedDuringCommand = true;
+                mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+            } else if (speechDetectedDuringCommand) {
+                mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+                mainHandler.postDelayed(unrecognizedSpeechTimeout, 1100);
+            }
+        }
+        String result = speechManager.processAudio(data, length);
+        if (result == null || result.isEmpty()) return;
+
+        if (!wakeWordDetected) {
+            if (wakeWordManager.processResult(result)) {
+                String wakeRemainder = extractAfterWakeWord(result);
+                wakeWordDetected = true;
+                listeningForCommand = false;
+                commandHandled = false;
+                ChatMessageStore.append(this, "user", "سلام رانی");
+                mainHandler.post(() -> beginCommandListening(wakeRemainder));
+                return;
+            }
+        } else if (listeningForCommand && !commandHandled) {
+            String partialText = extractPartialText(result);
+            if (!partialText.isEmpty() && !speakerEnrollmentMode) {
+                currentPartialText = partialText;
+                broadcastChatPartial(combineTurnText(partialText));
+            }
+            String finalText = extractFinalText(result);
+            boolean enrollmentVectorReady = speakerEnrollmentMode
+                    && SpeakerVerifier.extractVector(result) != null;
+            if (!finalText.isEmpty() || enrollmentVectorReady) {
+                commandHandled = true;
+                speechDetectedDuringCommand = false;
+                mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+                mainHandler.post(() -> {
+                    if (speakerEnrollmentMode) handleCommand(finalText, result);
+                    else acceptSpeechSegment(finalText, result);
+                });
+            }
+        }
+    }
+
+    private void handleAudioRecorderError(int errorCode) {
+        boolean resumeCommandListening = listeningForCommand;
+        mainHandler.post(() -> {
+            if (!serviceRunning) return;
+            listeningForCommand = false;
+            if (audioRecoveryAttempts >= 2) {
+                updateNotification("میکروفون چند بار قطع شد؛ اجازه میکروفون و تنظیمات باتری گوشی را بررسی کن.");
+                return;
+            }
+            audioRecoveryAttempts++;
+            lastAudioRecoveryAt = System.currentTimeMillis();
+            updateNotification("اتصال میکروفون قطع شد؛ رانی در حال تلاش برای بازیابی است...");
+            mainHandler.postDelayed(() -> {
+                if (!serviceRunning) return;
+                if (speechManager != null) speechManager.resetRecognizer();
+                if (startRecorder()) {
+                    listeningForCommand = resumeCommandListening;
+                    updateNotification(wakeWordDetected
+                            ? (resumeCommandListening ? "شنیدن گفتار دوباره فعال شد" : "در انتظار گفتار")
+                            : "در انتظار عبارت بیدارباش");
+                } else {
+                    listeningForCommand = false;
+                    updateNotification("میکروفون فعال نشد؛ اجازه میکروفون و تنظیمات MIUI را بررسی کن.");
+                }
+            }, 800);
+        });
     }
 
     private void broadcastServiceState() {
@@ -422,8 +490,12 @@ public class VoiceService extends Service {
         JSONObject result = new JSONObject();
         if (speakerVectorSum != null && speakerVectorCount > 0) {
             JSONArray vector = new JSONArray();
-            for (float value : speakerVectorSum) vector.put((double) (value / speakerVectorCount));
-            try { result.put("spk", vector); } catch (Exception ignored) { }
+            try {
+                for (float value : speakerVectorSum) {
+                    vector.put((double) (value / speakerVectorCount));
+                }
+                result.put("spk", vector);
+            } catch (Exception ignored) { }
         }
         return result.toString();
     }
@@ -441,6 +513,9 @@ public class VoiceService extends Service {
             mainHandler.postDelayed(this::finishCurrentTurn, 150);
             return;
         }
+        // Stop new microphone chunks before finalizing the active Sherpa stream.
+        listeningForCommand = false;
+        stopRecorder();
         mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
         String finalResult = speechManager == null ? "" : speechManager.finishAudio();
         String finalText = extractFinalText(finalResult);
@@ -458,6 +533,7 @@ public class VoiceService extends Service {
             listeningForCommand = true;
             clearChatDraft();
             updateNotification("در انتظار ادامه گفتار یا پایان نوبت");
+            if (!startRecorder()) updateNotification("میکروفون برای ادامه گفتار فعال نشد");
             return;
         }
         String resultJson = combinedSpeakerResult();

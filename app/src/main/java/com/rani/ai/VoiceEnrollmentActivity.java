@@ -1,5 +1,7 @@
 package com.rani.ai;
 
+import android.annotation.SuppressLint;
+
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -62,6 +64,7 @@ public class VoiceEnrollmentActivity extends Activity {
         }
     };
 
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         buildScreen();

@@ -634,3 +634,149 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - This profile is documentation-only. No build, test, install, APK generation, or device-side validation was performed as part of recording it.
 - The global no-build hold in section 14.8 remains active.
 
+### 14.14 Pre-build source audit update (2026-12-28)
+
+**Completed in branch `prebuild/final-audit-2026-12-28`:**
+- Removed the duplicate root `build.gradle.kts`. The project consistently uses Groovy `settings.gradle`, root `build.gradle`, and `app/build.gradle`; the duplicate Kotlin DSL root file was unnecessary and could confuse maintenance.
+- Added `.github/workflows/verify.yml`, a source-verification workflow that runs `:app:testDebugUnitTest` and `:app:lintDebug` only. It deliberately does not run `assemble`, `bundle`, `package`, upload, or publish tasks.
+- Kept the APK workflow `.github/workflows/build.yml` hard-disabled with `if: ${{ false }}`. No APK build was started by these changes.
+
+**Still open — release/build blockers:**
+- The new verification workflow has not yet returned a completed run result in this audit. Do not describe compilation, tests, or lint as passing until a successful run is inspected.
+- The pinned Shenava model's `tokens.txt` still has no verified SHA-256 digest. Do not invent or infer a checksum; obtain it from the exact pinned model revision before checksum enforcement.
+- The Android project still has no checked-in Gradle Wrapper. CI can install the pinned Gradle distribution, but a reproducible phone-only/local workflow remains less convenient until a verified wrapper is added.
+- The online provider's HTTP 401 authentication issue remains unresolved; never place the API key in source control or ask the user to paste it into chat.
+- Continuous streaming ASR / partial wake lock, speaker-model optional loading, model memory, battery, thermal behavior, long-duration microphone stability, and MIUI background survival have not been measured on the actual device.
+- No end-to-end app behavior, native Sherpa library loading, APK signature/install/update, or Poco F3 device test has been verified.
+
+**Decision:** source cleanup and a no-APK verification path are prepared, but the project is **not yet declared build-ready**. First inspect the verification workflow result and close all source-level failures. Then tell the user exactly what remains device-only and ask for explicit approval before enabling or dispatching any APK-producing workflow. Section 14.8's no-build hold remains in force.
+
+
+
+### 14.15 Full source audit and remediation update (2026-12-28)
+
+**Source corrections committed on `prebuild/final-audit-2026-12-28`:**
+- Fixed Persian normalization that globally rewrote the substring `را`, corrupting ordinary words such as `چراغ`, `برای`, and `قرار`. Conversion now applies only to a standalone object particle.
+- Fixed wake-word cleanup so `رانی` is removed only as a standalone wake phrase and does not corrupt `ایرانی`; made `اینستا` shorthand token-aware so canonical `اینستاگرام` remains intact.
+- Expanded JVM normalization coverage to nine tests.
+- Fixed active TTS mute propagation to the foreground service.
+- Stopped microphone capture before manual ASR turn finalization.
+- Added explicit microphone permission checks in `AudioRecorder`, cleanup after unexpected AudioRecord read errors, and bounded microphone recovery attempts in `VoiceService`.
+- Changed the partial wake lock to a timed lock renewed while the service remains active.
+- The start button now continues after the user grants microphone permission.
+- Added explicit CAMERA permission checking before flashlight control.
+- Removed unused `AiClient.java`, which stored a legacy API key in plaintext SharedPreferences. The active Hooshi client remains the only online client and uses Android Keystore encryption.
+- Corrected the approximate Shenava ASR download size to about 70 MB.
+- Fixed the six errors from the prior Android Lint report: two numeric LinearLayout orientations, two legacy receiver registration checks, and missing optional telephony/camera feature declarations.
+- Added Android 12+ backup/data-extraction exclusions, a monochrome launcher icon layer, RTL-aware chat gravity, and monotonic CI version codes.
+- Added `docs/THIRD_PARTY_MODEL_LICENSES.md` and refreshed the POCO compatibility and test-readiness documents.
+- Added CI concurrency so newer verification runs supersede older runs on the same ref.
+
+**Verification state:**
+- A prior CI run completed all nine JVM normalization tests successfully.
+- The same run's Android Lint report found six errors and 44 warnings. All six reported errors have source corrections committed; a newer Lint run is required to confirm the fixes.
+- The latest source head must complete both `:app:testDebugUnitTest` and `:app:lintDebug` before source verification can be called successful.
+- The verification workflow does not assemble, upload, publish, or install an APK.
+- The APK-producing workflow remains hard-disabled with `if: ${{ false }}`; no APK has been built.
+
+**Remaining source/release risks:**
+- Shenava `tokens.txt` still has no verified SHA-256 digest; minimum size and 2,080-line count are checked only.
+- Shenava Rizeh v1.6 model repository declares GPL-3.0-or-later; review obligations before redistributing its weights or packaging them with an APK.
+- Qwen3 LiteRT-LM license/redistribution terms still need recording.
+- Activity-owned model download threads are not durable WorkManager/foreground downloads; MIUI may interrupt long downloads in background.
+- Hooshi online provider HTTP 401 remains unresolved and needs valid user-owned credentials. Never expose the API key in source control or chat.
+- No checked-in Gradle Wrapper exists; CI installs Gradle 8.14.4.
+- The optional CAM++ model is described as Chinese/English and has not been validated for Persian-language owner verification; speaker similarity is not liveness detection or strong authentication.
+- No native Sherpa loading, full APK packaging/signature/install/update, battery/thermal, or MIUI background test has been performed on the physical POCO F3.
+
+**Decision:** project remains under the no-APK hold. Do not enable or dispatch the APK workflow until the latest CI tests and Lint pass, source-level blockers are closed or explicitly accepted, and the user separately approves APK production. Device-only acceptance must still follow a controlled APK build.
+
+
+### 14.16 Latest full-audit verification result (2026-12-28)
+
+**Latest source verification passed:**
+- GitHub Actions run `52248903526` on commit `a4b7992a62ac8703f1a9e4620ab3fdbc82324125` completed successfully.
+- `:app:testDebugUnitTest`: all 12 JVM tests passed.
+- `:app:lintDebug`: passed. Twelve non-blocking warnings remain: one Play Store policy warning for `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`; the other warnings concern hardcoded Persian UI text/translation resources.
+- The verification workflow still runs tests and Lint only. It does not package, upload, publish, or install an APK.
+
+**Additional final-audit corrections:**
+- Added explicit `MODIFY_AUDIO_SETTINGS` permission for volume commands.
+- Removed the unused overlay-permission button because no overlay feature exists.
+- Removed obsolete SDK guards now that `minSdk` is 24, removed unused resources, allowed system orientation, and explicitly disabled legacy full backup in addition to Android 12+ data-extraction exclusions.
+- Added safe tests for AI decision handling; AI-generated `command` output is never executed. Only deterministic parsing of the user's raw utterance may initiate device actions.
+- Added more natural Persian contact-call and message command phrasing.
+- Added microphone-start cleanup for partially initialized `AudioRecord` instances and improved bounded recovery after read errors.
+
+**Still not verified / not yet release-ready:**
+- No APK assembly/package/signature/ABI validation has been run.
+- No physical POCO F3 install, native Sherpa load, long-running microphone, MIUI Autostart, battery/thermal, TTS, accessibility, contact-call, or notification test has been performed.
+- Shenava `tokens.txt` still has no verified SHA-256; it is checked by minimum size and 2,080-line count only.
+- Shenava ASR model repository declares GPL-3.0-or-later; public redistribution obligations need review. Qwen3 model license still needs recording.
+- Model downloads use activity-owned background threads rather than durable WorkManager/foreground downloads; MIUI may interrupt background downloads.
+- Hooshi online provider HTTP 401 remains unresolved and needs valid user-owned credentials.
+- No Gradle Wrapper is checked in; CI installs Gradle 8.14.4.
+- The optional CAM++ model is described as Chinese/English and has not been validated for Persian-language owner verification; it is not liveness detection or strong authentication.
+- A persistent signing keystore and GitHub Actions signing secrets must be configured before repeatable update APKs can be produced.
+
+**Decision:** JVM tests and Android Lint now pass, but APK packaging and device acceptance remain unverified. Keep the APK workflow hard-disabled until remaining release risks are explicitly accepted, signing setup is ready, and the user separately approves APK production.
+
+
+## 2026-12-28 user-approved online/offline behavior update
+
+- The online AI is optional and must not be required for core RANI operation.
+- With no Hooshi API key saved in the app, RANI must stay on local/offline routes; it must not attempt an online request.
+- When the user enters and successfully saves an `hk-` key in the app's settings, the online AI toggle is enabled automatically. Saving model settings without a stored key leaves online AI disabled.
+- Clearing the stored key must disable online AI. The user may still turn online AI off manually while retaining the saved key.
+- The app must never ask the user to paste an API key into ChatGPT, a screenshot, logs, or source control.
+- A locally accepted key format does not prove that Hooshi accepts the key. The connection test remains the way to verify account/key validity; if authentication fails, RANI must clearly report the failure and continue offline.
+- The user has asked to prioritize fixing all remaining non-online issues. Keep APK creation and device testing on hold until source remediation and the user separately approves a build.
+
+
+### 14.17 Consolidated source audit and remediation checkpoint (2026-12-28)
+
+**Audited source head before this document update:** `ffd888055e21682b0069ecea95f047d5572503cd` on `prebuild/final-audit-2026-12-28`. This is a repository/source review, not a device acceptance report.
+
+#### Changes made in this work session
+- Confirmed the optional online-AI behavior from the user's latest decision: no saved Hooshi key means no online request; saving a key successfully enables the online route; clearing the key disables it; the user can manually disable it while retaining the key. The current `MainActivity` save path and `OpenRouterClient.respond()` guard were inspected. A saved `hk-` prefix is only local format validation, not proof of provider authentication.
+- Confirmed that the source-only verification workflow runs JVM tests and Android Lint, while the APK-producing workflow remains hard-disabled. No APK build/package/upload/release/install was initiated.
+- Re-reviewed the chat bridge, voice-service lifecycle, audio recorder cleanup, Sherpa-ONNX/Qwen model loading, online-client guard, command normalization, action handling, Accessibility service, manifest declarations, Gradle configuration, and CI workflows.
+- **Safety correction:** contact calls now always open Android's system dialer with the selected contact's number. RANI does not use `ACTION_CALL` even when CALL_PHONE permission exists; the user must review the recipient and press the system Call button. Removed the unnecessary direct-call permission control from the app settings. This correction is source-implemented but awaits the current CI verification run.
+- Relevant source commits: `16c8b7e8d93b924dc096a76ce64c0b53f1e3a7d1` (contact calls require dialer confirmation) and `ffd888055e21682b0069ecea95f047d5572503cd` (remove direct-call permission UI).
+
+#### Current implementation status — do not overstate
+| Area | Source status | Build / device status |
+|---|---|---|
+| Main chat, saved user/assistant messages, live partial transcript, end-turn flow, status-only notification | Implemented in source per audit | Not built or device-tested |
+| Foreground service master toggle and separate TTS mute | Implemented in source; lifecycle edge cases remain | Not built or device-tested |
+| Sherpa-ONNX + Shenava Rizeh ASR and optional CAM++ speaker model | Integrated in source; model/license/language risks remain | Native loading and POCO F3 behavior unverified |
+| «سلام رانی» wake phrase | Source path exists through continuous ASR; no dedicated low-power KWS | Reliability, false activation, battery and screen-off behavior unverified |
+| Persian voice output | Android TTS integration and voice/volume controls in source | Installed Persian male voice and actual sound unverified |
+| Local Qwen3-0.6B brain | Source integration and model integrity check exist | Model download/inference, memory and useful Persian quality unverified |
+| Optional Hooshi online brain | Key-gated source path; user can toggle; key is Keystore-encrypted at rest | Provider HTTP 401/account validity unresolved; mobile-key design is not suitable for public distribution |
+| Natural Persian phone commands | Normalization plus a finite set of deterministic actions | Not a general-purpose agent; broad action registry is not complete |
+| Contact lookup, call and SMS | Contact lookup and composer/dialer handoff in source; calls now require manual dialer confirmation | Permission flows and contact ambiguity require device testing |
+| Settings, flashlight, volume, timer/alarm, app launch, calendar/file chooser, notification access, Accessibility navigation | Partial source implementations | Individual actions and OEM behavior unverified; several connectivity controls only open Android Settings |
+| Privacy, data and model handling | API-key encryption, optional history opt-in, secret redaction and app-private chat store in source | Chat history is not encrypted at rest; retention/clear-history UX and full threat review remain open |
+| CI verification | No-APK test/lint workflow configured | Latest run for this checkpoint must finish successfully before source verification is called green |
+| APK, signing, update install and release | Intentionally held | No APK built; persistent signing secrets and upgrade path not verified |
+
+#### Remaining work that is still required
+1. **Compile/test gate:** wait for the newest no-APK CI run after the two call-safety commits and this document update. Inspect test and lint jobs/steps. A prior successful run on an earlier commit does not verify the current head.
+2. **Automated tests:** expand tests for chat partial/final ordering and duplicate suppression, multi-segment turns, speaker-enrollment fail-closed behavior, permission-denied paths, contact ambiguity, dialer-only calls, model hash rejection, online-key enable/clear/manual-disable behavior, and safe AI decision parsing.
+3. **Phone action architecture:** replace the growing collection of phrase branches with a structured, typed action registry. Each action must define argument validation, required runtime/special access, confirmation level, execution result, and a truthful user-facing response. Do not let model-generated output execute arbitrary actions.
+4. **Phone-action coverage:** continue implementing feasible alarms/timers, contacts, call/SMS handoff, notification reading, app navigation, calendar and file workflows. Do not claim that Wi-Fi/Bluetooth/mobile data/airplane mode/DND can be toggled directly where Android 13/OEM policy only permits opening Settings.
+5. **Online AI:** the current provider authentication failure remains unresolved. Never ask the user to paste a key into ChatGPT or commit it. Before public distribution, move provider credentials behind a server-side proxy or explicitly keep this as a private, user-managed experimental integration.
+6. **Offline intelligence:** Qwen3-0.6B is a compact fallback, not evidence of powerful general-purpose offline intelligence. Assess alternatives only with licensing, RAM, latency, Persian quality and POCO F3 compatibility evidence.
+7. **Speech/model readiness:** verify Shenava `tokens.txt` with a checksum from the exact pinned model revision; review GPL-3.0-or-later redistribution obligations; record Qwen model license; assess CAM++ Persian/Shirazi suitability or keep speaker verification optional and fail-closed.
+8. **Reliability/privacy:** add durable/cancellable/resumable model downloads; assess encrypted chat-history storage and retention controls; test microphone contention, process death, battery/thermal use, MIUI autostart/background restrictions and permission revocation.
+9. **Release readiness:** verify a persistent signing keystore and GitHub secrets without exposing them. No Gradle wrapper is checked in. Package/signature/ABI/update-install checks remain undone.
+10. **Device acceptance:** after source checks and user approval of an APK build, test every accepted workflow on the actual POCO F3 Android 13. This is a later, separate gate; source inspection and CI cannot substitute for it.
+
+#### Latest CI state at the time of this update
+- The prior run `52255915768` was still reported as in progress during inspection; it was not a completed success.
+- A subsequent run for the contact-call safety correction was created, then superseded by the next push under the workflow's concurrency rule.
+- The newest run observed before this document update was `52256192397`, status **pending**, on source commit `ffd888055e21682b0069ecea95f047d5572503cd`. It is not a pass. The master-document commit will trigger another run; inspect that newest run after this update.
+- Earlier run `52249308551` succeeded on an earlier commit, but it does not validate the current source head.
+
+**Decision and hold:** this checkpoint is not a declaration that all features are complete. The source has meaningful implemented portions, but important work remains in structured command execution, tests, online authentication/security, model licensing/integrity, reliability, and all device-only acceptance. Keep the APK workflow hard-disabled. Do not build, publish, install, or ask the user to test an APK until the source-level gates are closed or explicitly accepted and the user separately authorizes APK production.

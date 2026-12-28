@@ -26,7 +26,9 @@ android {
         minSdk 24
         targetSdk 35
         def ciRunNumber = System.getenv('GITHUB_RUN_NUMBER')
-        versionCode ciRunNumber ? ciRunNumber.toInteger() : 231
+        // Keep CI APKs above the previous local versionCode (231), so Android
+        // accepts them as updates instead of rejecting a lower versionCode.
+        versionCode ciRunNumber ? (1000 + ciRunNumber.toInteger()) : 1000
         versionName ciRunNumber ? "2.9.0-build${ciRunNumber}" : '2.9.0-local'
 
         ndk {

@@ -11,6 +11,11 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+
+    <!-- Optional hardware: tablets/Chromebooks may install, while unsupported actions stay unavailable. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <intent>
@@ -29,6 +34,8 @@
 
     <application
         android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="@string/app_name"
         android:icon="@mipmap/rani_launcher"
         android:roundIcon="@mipmap/rani_launcher"
@@ -39,14 +46,14 @@
         <uses-native-library android:name="libvndksupport.so" android:required="false"/>
         <uses-native-library android:name="libOpenCL.so" android:required="false"/>
 
-        <activity android:name=".DictionaryActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".VoiceEnrollmentActivity" android:exported="false" android:screenOrientation="portrait" />
-        <activity android:name=".DiagnosticsActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity android:name=".DictionaryActivity" android:exported="false" />
+        <activity android:name=".VoiceEnrollmentActivity" android:exported="false" />
+        <activity android:name=".DiagnosticsActivity" android:exported="false" />
 
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="portrait"
+           
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

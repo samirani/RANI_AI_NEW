@@ -13,6 +13,7 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /**
  * Local Persian language model. Model download is user-initiated; inference is fully offline.
@@ -241,5 +242,21 @@ object LocalLanguageEngine {
 
     private fun buildPrompt(userText: String): String {
         return "پیام کاربر: ${userText}\nتصمیم را طبق دستور سیستم فقط در قالب JSON بده."
+    }
+
+    /**
+     * Computes SHA-256 without loading the complete model into memory.
+     */
+    private fun sha256File(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered(64 * 1024).use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                if (count > 0) digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
     }
 }
