@@ -39,14 +39,15 @@ public class AudioRecorder {
                 notifyError(errorCallback, "initialize", -1, null);
                 return false;
             }
+            audioRecord = recorder;
             recorder.startRecording();
             if (recorder.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                audioRecord = null;
                 recorder.release();
                 lastError = "AudioRecord did not enter RECORDSTATE_RECORDING";
                 notifyError(errorCallback, "start_recording", -2, null);
                 return false;
             }
-            audioRecord = recorder;
             recording = true;
             recordingThread = new Thread(() -> {
                 byte[] buffer = new byte[READ_BUFFER_BYTES];
