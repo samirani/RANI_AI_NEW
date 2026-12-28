@@ -71,13 +71,13 @@ public class DiagnosticsActivity extends Activity {
         if (report == null) return;
         StringBuilder out = new StringBuilder();
         out.append("وضعیت سرویس و موتور گفتار\n");
-        out.append(line("سرویس شنیدن", getSharedPreferences("rani_settings", MODE_PRIVATE)
-                .getBoolean("assistant_enabled", false)));
+        boolean serviceRunning = VoiceService.isRunning();
+        out.append(line("سرویس شنیدن واقعاً در حال اجراست", serviceRunning));
         out.append(line("فایل‌های مدل ASR شنوا", HybridSpeechManager.isModelDownloaded(this)));
-        out.append(line("موتور ASR در حافظه", getSharedPreferences("rani_settings", MODE_PRIVATE)
+        out.append(line("موتور ASR در حافظه", serviceRunning && getSharedPreferences("rani_settings", MODE_PRIVATE)
                 .getBoolean("speech_engine_loaded", false)));
         out.append(line("فایل مدل اختیاری CAM++", HybridSpeechManager.isSpeakerModelDownloaded(this)));
-        out.append(line("مدل گوینده در حافظه", getSharedPreferences("rani_settings", MODE_PRIVATE)
+        out.append(line("مدل گوینده در حافظه", serviceRunning && getSharedPreferences("rani_settings", MODE_PRIVATE)
                 .getBoolean("speaker_engine_loaded", false)));
         out.append(line("امضای صوتی ثبت شده", SpeakerVerifier.isEnrolled(this)));
         out.append(line("شناسایی گوینده فعال", getSharedPreferences("rani_settings", MODE_PRIVATE)
