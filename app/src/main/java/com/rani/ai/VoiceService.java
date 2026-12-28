@@ -88,8 +88,15 @@ public class VoiceService extends Service {
         }
         if (intent != null && ACTION_RELOAD_TTS_SETTINGS.equals(intent.getAction())) {
             if (serviceRunning && raniTTS != null) {
-                raniTTS.reloadVoiceSettings();
-                updateNotification("تنظیمات صدای پاسخ به‌روز شد");
+                boolean enabled = getSharedPreferences("rani_settings", MODE_PRIVATE)
+                        .getBoolean("speech_enabled", true);
+                if (enabled) {
+                    raniTTS.reloadVoiceSettings();
+                    updateNotification("تنظیمات صدای پاسخ به‌روز شد");
+                } else {
+                    raniTTS.stop();
+                    updateNotification("صدای پاسخ رانی خاموش است؛ شنیدن و فرمان‌ها فعال می‌مانند");
+                }
             } else {
                 stopSelf();
             }
