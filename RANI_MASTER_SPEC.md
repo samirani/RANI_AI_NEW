@@ -498,7 +498,7 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 ### 14.10 Updated repository audit and source-remediation status (2026-12-28; no build)
 
-**Audit baseline:** source snapshot `624fa95c3fde36d72c8d678a81e859865b04b629`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
+**Audit baseline:** source snapshot `4f88e20a7dda734cfc6ec3def88d70a0f4a9a414`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
 
 **Historical recovery and release-size accounting**
 - Compared with historical commit `0c7f50c5ec0c5137621099ce5e26a394dd66b673`, the current tree has 60 total paths and 44 file blobs; the historical tree had 93 total paths and 67 file blobs. The comparison finds 31 removed file blobs and 8 added file blobs. Every removed file blob is Vosk-specific. No other deleted source/configuration/documentation file was identified in this selected baseline comparison.
@@ -508,7 +508,7 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 
 **Source changes now present (not yet compiled or device-verified)**
 1. Main chat uses app-private `ChatMessageStore`, service-to-activity package-scoped broadcasts, live partial transcript updates (including fallback to the latest partial when no final result arrives), persistent user/assistant messages, multi-segment turn accumulation, «تموم شد» control, wake-phrase remainder preservation, notification status only, and scroll-position preservation.
-2. A dedicated diagnostics screen reports speech/speaker/local model state, online key presence without revealing the key, internet validation, Android permissions, Accessibility, and battery-exemption state.
+2. A dedicated diagnostics screen reports speech/speaker/local model state, online key presence without revealing the key, online-history opt-in, selected TTS voice and volume, internet validation, Android permissions, Accessibility, and battery-exemption state.
 3. Sherpa-ONNX/Shenava remains the ASR path. CAM++ is optional and independently downloaded; its absence must not disable ordinary ASR. ASR and speaker assets have SHA-256 checks; failed checks invalidate their completion markers.
 4. Voice enrollment uses the three fixed phrases, explicit consent, an independent speaker-recognition toggle, confirmed deletion, encrypted AES-GCM speaker profile storage through Android Keystore, and in-memory-only partial enrollment vectors. An enabled speaker gate fails closed when the profile/model is unavailable.
 5. Qwen3 local model download and initialization verify a pinned SHA-256; local language context can use a bounded recent-chat history.
