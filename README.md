@@ -36,7 +36,7 @@ Qwen3-0.6B is a compact local fallback, not a substitute for a large general rea
 
 - The API key is stored encrypted with Android Keystore, but the current design sends requests directly from the phone. This is less secure than a server-side proxy and is intended only for personal testing.
 - Never commit or share an API key in chat, source code, logs, screenshots or GitHub.
-- Recent chat history is **not** sent online by default. The user must enable the separate opt-in control. Common API-key and bearer-token patterns are redacted before history is sent.
+- Recent chat history is **not** sent online by default. The user must enable the separate opt-in control. Common API-key and bearer-token patterns are redacted from both the current prompt and opt-in history before transmission.
 - A previous Hooshi request returned HTTP 401 `invalid_api_key`. The endpoint, Bearer authorization format and default model match the provider's documented API; the key/account state remains unresolved.
 
 ## Repository workflow
