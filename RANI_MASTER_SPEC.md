@@ -834,3 +834,11 @@ Next stage: Stage 4 — remove the visible end-turn button completely while pres
 <badge>Stage 4 source change complete</badge>
 
 Next stage: Stage 5 — voice-initiated phone calls. Review contact lookup, call permissions, confirmation behavior and Android's direct-call restrictions before implementation. No-build hold remains active.
+
+
+## 14.21 Stage 5 — voice-initiated calling inventory (2026-12-28)
+- Current behavior is not a direct call: `CommandExecutor.java` opens `ACTION_DIAL` for spoken phone numbers, while `DeviceActions.java` opens the dialer for a uniquely resolved contact. The user must manually tap the system call button.
+- Contact lookup already queries `ContactsContract.CommonDataKinds.Phone`, checks `READ_CONTACTS`, and detects multiple matches, but a missing permission is currently conflated with a missing contact.
+- `CALL_PHONE` is declared in the manifest and a generic MainActivity permission button currently requests it together with `READ_PHONE_STATE`; the latter is not needed for direct calling and is not otherwise used by the current call path.
+- Planned implementation: centralize number/contact call handling; normalize spoken Persian/Arabic digits; resolve exact/partial contact matches without guessing; ask for explicit spoken confirmation before a call; request `READ_CONTACTS` and `CALL_PHONE` at point of use through MainActivity's permission dialog; use `ACTION_CALL` only after confirmation and permission, otherwise offer the safe dialer fallback. Preserve SMS behavior and do not infer a number.
+- No source change in this inventory step. No build/test/device action. Stage 5 is now in progress.
