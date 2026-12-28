@@ -400,3 +400,36 @@ The user explicitly requires that **all deleted project files be restored** and 
 - Keep the speaker-profile feature independently switchable from speech recognition. If no voice signature is enrolled, ordinary speech recognition and assistant use must continue normally; do not block RANI because speaker enrollment is incomplete.
 - Acceptance tests: the screen is reachable; all three exact sentences appear in order; progress/retry/cancel/restart work; consent is required; the saved profile survives app restart; deletion works; no raw audio is retained by default; and ordinary ASR works when speaker recognition is disabled or not enrolled.
 - Existing enrollment code and UI must be audited against this specification. Do not claim this requirement is fully implemented until the screen, consent flow, storage, deletion, and on-device tests are verified.
+
+
+### 14.7 Main chat screen is the authoritative conversation display — mandatory correction (user reiteration, 2026-12-28)
+
+The user reiterates that **everything they say to RANI must be visible in the app's main chat screen**, not merely in the Android notification shade. This has been requested repeatedly and is a high-priority functional requirement. Treat any implementation that only updates notifications as a failure.
+
+**Confirmed source-audit gap at the time this requirement was added:**
+- `MainActivity.java` builds a chat UI and has an `addMessage(...)` path, but the inspected activity has no visible broadcast receiver or other event bridge receiving live speech updates from `VoiceService`.
+- `VoiceService.java` currently writes recognized pre-wake speech, listening state, and other speech/status text into the foreground notification via `updateNotification(...)`.
+- The service processes a final command and sends the assistant's spoken answer to the notification, but the inspected flow does not deliver the user's recognized speech and assistant response as chat messages to the main activity.
+- Therefore, the current repository behavior does not satisfy the user's requested main-screen conversation experience. A chat screen existing in the app is not sufficient.
+
+**Required behavior:**
+1. While the app is in the foreground, show a live, updating partial-transcript bubble/row on the main chat screen as the user speaks. Update the same in-progress item rather than creating a new message for every partial ASR result.
+2. When speech pauses and resumes within one user turn, retain and append recognized segments in their original order. Do not lose earlier words or replace the whole turn with only the latest partial result.
+3. When the user says «تموم شد» or taps the explicit end-of-turn control, finalize the accumulated transcript as one user chat message. If the turn-taking implementation determines that a pause is not the end of the turn, keep the draft visible and continue collecting.
+4. Display RANI's final textual answer as a separate assistant chat message in the same main conversation, whether TTS is enabled or disabled. Text delivery must not depend on audio playback succeeding.
+5. Keep the chat scrolled to the newest relevant item without disrupting the user's ability to scroll back. Clearly distinguish partial/draft speech from finalized user messages and assistant replies.
+6. Use a reliable, package-scoped service-to-activity event/state bridge. The UI must receive updates when the activity is already open and recover the latest pending/final conversation state when the activity returns from background or is recreated. Do not rely on notification text as the data transport or chat history.
+7. The foreground notification is status-only: service on/off, listening/processing state, model/error state, and a concise status. It must not be the only place where recognized user speech or RANI's answer appears. Do not put full private conversation content into notifications by default.
+8. Preserve conversation ordering and avoid duplicate messages when service callbacks, activity recreation, or repeated broadcasts occur. Persist finalized chat messages locally using an appropriate app-private store; partial draft text may be transient unless needed to recover an in-progress turn.
+9. Keep typed messages and voice messages in the same main chat history with clear speaker attribution. Do not silently discard a transcript because the screen was not open at the instant it was recognized.
+10. Add diagnostics/logging that distinguish ASR partial, ASR final, user-message delivery, assistant-message delivery, and notification status updates.
+
+**Implementation and acceptance gate:**
+- Trace every speech event from `HybridSpeechManager.processAudio()` through `VoiceService` to the main chat UI.
+- Implement and test live partial updates, multi-segment accumulation, final user-message creation, assistant-message delivery, app background/foreground recovery, activity recreation, notification privacy, and duplicate prevention.
+- Test with the app visibly open on the target POCO F3 / Android 13: speak several phrases with pauses, confirm every recognized phrase appears on the main screen in order, say «تموم شد», and confirm one complete user bubble plus a separate assistant reply appear.
+- Repeat with TTS muted, with the app backgrounded then reopened, and after activity recreation.
+- A notification-only transcript, a transcript visible only in logs, or a chat UI that does not receive service events is an explicit test failure.
+- Do not claim completion until the updated APK is installed and these tests pass on the user's phone.
+
+**Priority:** This is a core conversation requirement, not a cosmetic enhancement. The main chat screen—not the notification shade—is the authoritative user-facing record of the conversation.
