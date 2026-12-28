@@ -18,10 +18,8 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
-import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -44,7 +42,7 @@ public class MainActivity extends Activity {
     private LinearLayout messages;
     private ScrollView chatScroll;
     private EditText messageInput;
-    private TextView statusText, micState, settingsPanel, voiceDraftBubble;
+    private TextView statusText, micState, voiceDraftBubble;
     private boolean chatReceiverRegistered = false;
     private boolean suppressAutoScroll = false;
     private final BroadcastReceiver chatReceiver = new BroadcastReceiver() {

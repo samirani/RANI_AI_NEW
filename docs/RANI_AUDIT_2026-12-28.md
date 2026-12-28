@@ -683,3 +683,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - Updated speech migration notes: the old dictionary downloader is removed, not an independent feature. The app has no online speech-recognition fallback; any Persian lexicon work must be local and tokenizer-compatible.
 - Added a current roadmap item to verify Nava tokenization and evaluate licensed local vocabulary data before integrating hotwords or correction. No dataset is bundled or treated as accepted yet.
+
+
+### 12.14. MainActivity cleanup
+
+- Removed obsolete online-settings imports and unused settingsPanel field.

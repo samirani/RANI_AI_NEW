@@ -1431,3 +1431,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - The historical Persian lexicon research notes mentioned Google's online Android speech-recognition/voice-typing route as a possible fallback. This is not part of the current offline-only app architecture and must not be implemented inside RANI; the app has no INTERNET permission.
 - The remaining Persian ASR lexicon task is strictly local: evaluate licensed vocabulary/morphology data and exact Nava tokenizer compatibility, and preserve raw transcripts unless conservative corrections are validated. The removed English↔Persian translation downloader was not an ASR lexicon and is not retained.
+
+
+### 14.50 — Remove obsolete UI imports and unused field
+
+- Cleaned up stale `InputType`/`CheckBox` imports and the unused `settingsPanel` field left behind by online settings removal. No behavior change.
