@@ -354,13 +354,17 @@ public class VoiceService extends Service {
     private void acceptSpeechSegment(String text, String resultJson) {
         if (!serviceRunning) return;
         currentPartialText = "";
+        if ("شب خوش رانی".equals(PersianLanguage.normalize(text == null ? "" : text))) {
+            endConversation();
+            return;
+        }
         boolean endRequested = appendTurnSegment(text, resultJson);
         if (endRequested) { finalizeCurrentTurn(); return; }
         commandHandled = false;
         speechDetectedDuringCommand = false;
         listeningForCommand = true;
         broadcastChatPartial(pendingTurnSnapshot);
-        updateNotification("در حال شنیدن؛ برای پایان صحبت «تموم شد» را بگو");
+        updateNotification("در حال شنیدن؛ برای پایان صحبت «اوکی» را بگو");
     }
 
     private boolean appendTurnSegment(String text, String resultJson) {
@@ -371,15 +375,21 @@ public class VoiceService extends Service {
         // Use a narrow suffix check solely to detect the explicit end-of-turn phrase.
         String combined = pendingTurn.length() == 0 ? value : pendingTurn.toString() + " " + value;
         String endCheck = PersianLanguage.normalize(combined);
-        boolean end = endCheck.equals("تموم شد") || endCheck.endsWith(" تموم شد")
+        boolean okEnd = endCheck.equals("اوکی") || endCheck.endsWith(" اوکی");
+        boolean end = okEnd || endCheck.equals("تموم شد") || endCheck.endsWith(" تموم شد")
                 || endCheck.equals("تمام شد") || endCheck.endsWith(" تمام شد")
                 || endCheck.equals("تمومش کن") || endCheck.endsWith(" تمومش کن")
                 || endCheck.equals("پایان صحبت") || endCheck.endsWith(" پایان صحبت");
         if (end) {
-            java.util.regex.Matcher ending = END_TURN_SUFFIX.matcher(combined);
-            if (ending.find()) {
-                combined = combined.substring(0, ending.start())
+            if (okEnd) {
+                combined = combined.replaceFirst("(?iu)[\\\\s\\\\u200c]+اوکی[\\\\s\\\\p{Punct}،؛؟!,.]*$", "")
                         .replaceFirst("[\\\\s،؛؟!,.]+$", "").trim();
+            } else {
+                java.util.regex.Matcher ending = END_TURN_SUFFIX.matcher(combined);
+                if (ending.find()) {
+                    combined = combined.substring(0, ending.start())
+                            .replaceFirst("[\\\\s،؛؟!,.]+$", "").trim();
+                }
             }
             pendingTurn.setLength(0);
             if (!combined.isEmpty()) pendingTurn.append(combined);
