@@ -862,3 +862,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Next read-only checks:** Inspect the resolved sherpa v2.0.4 Java/Kotlin speaker APIs and available model metadata/licenses; inspect MainActivity/settings navigation, audio-service lifecycle, current storage/encryption conventions, and ASR frame format/normalization; establish model size and license; define enrollment and verification test protocol. No build or device test has been run for speaker verification.
 - **Status:** Engine selected for evaluation; existing runtime dependency confirmed in Gradle; speaker model and enrollment/verification feature are not integrated, bundled, built, or device-tested. No source, Gradle, manifest, settings, architecture, permissions, model assets, or APK changed.
 - **Restriction:** Continue read-only audit only. Do not add the speaker model, modify Gradle/source/UI/storage, or build an APK until the complete audit and root-cause report are delivered and the user explicitly approves the specific implementation.
+
+
+## 2026-12-29 02:09:15 +03:30 (Asia/Tehran) — User reaffirmation: preserve the currently working RANI app above feature expansion
+
+- **User statement:** The user reports that the app is currently working very well and explicitly asks that we avoid breaking it as much as possible.
+- **Priority:** Preservation of the existing working app and its current behavior takes precedence over adding new features, improving architecture, replacing components, or introducing new engines/models.
+- **Non-regression rule:** Do not disturb, rewrite, replace, refactor, or otherwise alter working code paths merely to accommodate a new capability. New features must be isolated and incremental, with the current behavior retained as the baseline.
+- **Validation before any future approved change:** First document the current working behavior and define regression checks. Any specifically approved change must be tested independently and against the existing baseline, with a practical rollback path. If the change cannot be safely isolated or verified, do not proceed; explain the risk and seek further approval.
+- **Current authorization status:** This statement does not authorize implementation. The read-only audit restriction remains active; no code, settings, architecture, dependency, permission, manifest, model asset, or APK changes are permitted until the audit is complete and the user explicitly approves a specific change.
+- **Status:** User priority reaffirmed and documented. No implementation or device test was performed as part of this entry.
