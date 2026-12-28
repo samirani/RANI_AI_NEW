@@ -1,5 +1,8 @@
 package com.rani.ai;
 
+import android.Manifest;
+import android.content.Context;
+import android.content.pm.PackageManager;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
@@ -7,9 +10,12 @@ import android.media.MediaRecorder;
 public class AudioRecorder {
     private static final int SAMPLE_RATE = 16000;
     private static final int READ_BUFFER_BYTES = 8192;
+    private final Context context;
     private AudioRecord audioRecord;
     private volatile boolean recording = false;
     private Thread recordingThread;
+
+    public AudioRecorder(Context context) { this.context = context.getApplicationContext(); }
 
     public interface AudioCallback { void onAudioData(byte[] data, int length); }
     public interface ErrorCallback { void onError(String stage, int code, Throwable error); }
@@ -21,6 +27,11 @@ public class AudioRecorder {
     public synchronized boolean start(AudioCallback callback, ErrorCallback errorCallback) {
         lastError = "";
         if (recording) return true;
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            lastError = "RECORD_AUDIO permission is not granted";
+            notifyError(errorCallback, "permission", PackageManager.PERMISSION_DENIED, null);
+            return false;
+        }
         try {
             int minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);

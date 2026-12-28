@@ -147,7 +147,7 @@ public class VoiceService extends Service {
                             .apply();
                     setServiceStatus("starting_mic", "مدل آماده شد؛ در حال شروع ضبط میکروفون");
                     if (!serviceRunning) return;
-                    audioRecorder = new AudioRecorder();
+                    audioRecorder = new AudioRecorder(this);
                     if (!startRecorder()) {
                         String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
                         if (detail == null || detail.trim().isEmpty()) detail = "AudioRecord نتوانست ضبط را آغاز کند";
@@ -193,7 +193,7 @@ public class VoiceService extends Service {
     }
     private boolean startRecorder() {
         if (!serviceRunning || speechManager == null) return false;
-        if (audioRecorder == null) audioRecorder = new AudioRecorder();
+        if (audioRecorder == null) audioRecorder = new AudioRecorder(this);
         CountDownLatch firstFrame = new CountDownLatch(1);
         firstAudioFrameLatch = firstFrame;
         boolean started = audioRecorder.start((data, length) -> {

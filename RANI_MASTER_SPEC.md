@@ -1614,3 +1614,14 @@ After commit `8eafd3b2910a5c978e3ea51e3870b937b301d673` (which includes the thre
 ## 2026-12-28T21:54:48.309+03:30 — Run #266 started
 
 A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_AI_NEW/actions/runs/52357544891) has moved from queued to `in_progress`. Job `build` ID: `161940816041`. Checkout and Java setup completed successfully; Gradle setup is currently in progress. Signing preparation, Gradle tests/lint/build, APK verification, and artifact upload have not yet run or completed. No APK is available or device-verified at this checkpoint.
+
+
+## 2026-12-28T22:04:57.558+03:30 — Runtime microphone permission guard and lint remediation
+
+**Investigation:** Reviewed the failed validation run #266 and traced microphone capture initialization in `AudioRecorder` and its only service caller. The recorder APIs were reached without a local permission guard, even though the service startup path also checks permission.
+
+**Changes:** `AudioRecorder` now receives the application context and checks `Manifest.permission.RECORD_AUDIO` immediately before invoking microphone APIs. If permission is absent it returns a controlled failure and reports a permission-stage error instead of attempting capture. `VoiceService` now constructs the recorder with its service context.
+
+**Files changed:** `app/src/main/java/com/rani/ai/AudioRecorder.java`, `app/src/main/java/com/rani/ai/VoiceService.java`, `RANI_MASTER_SPEC.md`, `docs/RANI_AUDIT_2026-12-28.md`.
+
+**Validation:** Source-level patch checks passed in the editing operation. A fresh GitHub Actions run must confirm Java compilation, lint, APK verification, and artifact publication. No device test or installation is claimed. Remaining: inspect the complete fresh CI result and verify the produced APK and its bundled assets.
