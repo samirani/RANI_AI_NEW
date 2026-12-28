@@ -335,10 +335,12 @@ The user explicitly requires that **all deleted project files be restored** and 
 - Preserve repository history and current work. Restore from verified commits/branches/tags or known-good artifacts; do not overwrite newer valid work blindly.
 
 ### 14.2 APK size and asset-integrity gate
-- The drop from the earlier approximately 200 MB version to the latest approximately 63 MB APK is a release-blocking unexplained regression until fully accounted for.
-- Generate and retain a before/after inventory of APK contents and repository assets, including file paths, sizes, model identifiers, and checksums where practical.
-- Explain exactly which files account for the size difference and whether each model is packaged, delivered as an optional download, or absent. A model described as downloadable must have a working, tested download, integrity verification, storage path, and loading flow.
-- APK size alone is not a quality metric. Do not optimize package size by removing required functionality or assets.
+- The historical package-size concern has now been accounted for by release/tag and Git-tree comparison; see section 14.10. The earlier approximately 200 MB recollection corresponds to older large releases (build154/build163 were about 284.1 MB).
+- build163 to build164 fell from about 284.1 MB to 121.8 MB because the only source change was the ARM64-only ABI filter in `app/build.gradle`; this was native ABI packaging, not evidence that the Persian speech model was deleted.
+- build237 was about 121.9 MB. build243 fell to about 60.2 MB when Vosk manager/dependency/model assets and Vosk extraction files were intentionally removed, as explicitly required by section 14.5. build253 remained about 60.2 MB.
+- The current APK does not bundle Shenava, CAM++, or Qwen3 weights. Shenava ASR and Qwen3 are runtime downloads; CAM++ is a separate optional download. A runtime download is not considered verified until checksum, storage, load, interruption, and real-device tests pass.
+- Keep a before/after inventory of APK contents and repository assets, including file paths, sizes, model identifiers, and checksums where practical.
+- APK size alone is not a quality metric. Do not optimize package size by removing required functionality or assets. Do not restore Vosk to make the APK larger.
 - No release/build may be called complete while required assets are missing, corrupt, unloadable, or unaccounted for. Any intentional asset relocation or delivery-mode change requires documentation and user approval.
 
 ### 14.3 Powerful, complete RANI engine — required product outcome
@@ -383,6 +385,9 @@ The user explicitly requires that **all deleted project files be restored** and 
 - Acceptance: repository-wide Vosk search has no active implementation references; Sherpa-ONNX loads the selected Persian ASR model; partial and final Persian transcripts work in the app; wake/session and turn-ending behavior pass regression tests on POCO F3.
 
 
+**Verified repository status update (2026-12-28, source inspection only):** The current main branch has no active Vosk dependency, manager, model assets, ZIP parts, or extraction workflow. The 31 file blobs absent from the historical baseline comparison are all Vosk-specific and are intentionally excluded. The build-size history is accounted for in section 14.10. Do not restore Vosk. This repository/source check is not a clean-build or POCO F3 runtime test.
+
+
 ### 14.6 Dedicated voice recognition and voice-signature setup area (user-approved requirement, 2026-12-28)
 
 - The app must contain a clearly separate, dedicated screen/section named **«تشخیص صدا و امضای صوتی»**. It must not be hidden inside general settings or mixed into ordinary speech-recognition controls.
@@ -400,6 +405,9 @@ The user explicitly requires that **all deleted project files be restored** and 
 - Keep the speaker-profile feature independently switchable from speech recognition. If no voice signature is enrolled, ordinary speech recognition and assistant use must continue normally; do not block RANI because speaker enrollment is incomplete.
 - Acceptance tests: the screen is reachable; all three exact sentences appear in order; progress/retry/cancel/restart work; consent is required; the saved profile survives app restart; deletion works; no raw audio is retained by default; and ordinary ASR works when speaker recognition is disabled or not enrolled.
 - Existing enrollment code and UI must be audited against this specification. Do not claim this requirement is fully implemented until the screen, consent flow, storage, deletion, and on-device tests are verified.
+
+
+**Source implementation status (2026-12-28):** A dedicated `VoiceEnrollmentActivity` now provides the three exact phrases, explicit consent, separate optional CAM++ download, an independent speaker-recognition toggle, and confirmed deletion. Speaker embeddings are stored encrypted with Android Keystore AES-GCM; partial enrollment sums remain in memory only, and legacy plaintext profiles are migrated where possible. If the speaker gate is enabled but the profile/model is unavailable, commands fail closed. These changes have not been compiled or tested on the target phone. CAM++ remains a provisional Chinese/English model and the similarity threshold is not calibrated for Persian/Shirazi speech.
 
 
 ### 14.7 Main chat screen is the authoritative conversation display — mandatory correction (user reiteration, 2026-12-28)
@@ -435,14 +443,18 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 **Priority:** This is a core conversation requirement, not a cosmetic enhancement. The main chat screen—not the notification shade—is the authoritative user-facing record of the conversation.
 
 
+**Source implementation status (2026-12-28):** The current source now contains `ChatMessageStore`, package-scoped service/activity broadcasts, live partial transcript display, persistent user/assistant chat bubbles, multi-segment accumulation, a visible «تموم شد» control, wake-phrase remainder preservation, notification-only status, and scroll-position preservation. A diagnostics screen is also present. The previous notification-only delivery gap has been addressed in source, but this remains unverified until a later authorized build and POCO F3 acceptance test pass. Do not describe it as completed/validated yet.
+
+
 ### 14.8 Explicit no-build hold until audit and remediation are complete (user instruction, 2026-12-28)
 
 - The user explicitly requires that **no APK, app package, or other installable program be built** until the identified project problems have been corrected and reviewed.
 - While this hold is active, do not run Gradle assemble/package tasks, do not dispatch or rerun GitHub Actions build workflows, do not create or publish APK artifacts/releases, and do not ask the user to install a new build.
-- Disable automatic push-triggered builds. The workflow may remain as a manually dispatched, explicitly gated workflow, but its build job must not run unless the user later gives clear approval to build.
+- Disable automatic push-triggered builds. The current workflow job is hard-disabled with `if: ${{ false }}`; even a manual dispatch cannot create an APK while this condition remains.
 - Continue repository inspection, source edits, documentation corrections, static reasoning/review, historical tree comparisons, and non-build checks only.
 - Build approval is a separate later decision. It does not imply that device acceptance has passed; POCO F3 / Android 13 testing is still required after the user authorizes a build.
-- **Current hold implementation:** commit `edf6ebbb61d1f624b496d0c2b015deb20049820c` removed the push trigger and added a manual boolean opt-in gate. Do not set that gate to true or dispatch it during this hold.
+- Future builds must use a persistent signing key and must fail if it is unavailable; a disposable GitHub debug key is not acceptable for update installs.
+- **Current hold implementation:** the earlier manual boolean gate was superseded by the hard-false job condition. Do not change the condition or run build/package tasks during this hold.
 
 ### 14.9 Initial repository audit findings (2026-12-28; source inspection, no build)
 
@@ -480,3 +492,38 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Add source-level automated tests and static checks; only after the user later authorizes a build should build/device acceptance proceed.
 
 **Status rule:** These are audit findings, not claims that the fixes are already implemented. Track each issue as open/in progress/fixed with exact commit and evidence. No APK/build artifact is authorized during this hold.
+
+
+### 14.10 Updated repository audit and source-remediation status (2026-12-28; no build)
+
+**Audit baseline:** source snapshot `9a85ffbaf2dc702f7aeb0735ff04b4ef6249e4ff`; audit report: `docs/RANI_AUDIT_2026-12-28.md`. This is a source/history audit only. No APK has been built or tested for the current remediation series.
+
+**Historical recovery and release-size accounting**
+- Compared with historical commit `0c7f50c5ec0c5137621099ce5e26a394dd66b673`, the current tree has 60 total paths and 44 file blobs; the historical tree had 93 total paths and 67 file blobs. The comparison finds 31 removed file blobs and 8 added file blobs. Every removed file blob is Vosk-specific. No other deleted source/configuration/documentation file was identified in this selected baseline comparison.
+- build154/build163 APKs were about 284.1 MB. build164 was about 121.8 MB; the only source change between build163 and build164 was the ARM64 ABI filter. build237 was about 121.9 MB. build243 fell to about 60.2 MB after the intentional Vosk removal. build253 remained about 60.2 MB.
+- The 284-to-122 MB change is ABI packaging. The 122-to-60 MB change is the requested Vosk removal. The earlier larger APKs are not a reason to restore Vosk.
+- Current speech/language weights are runtime downloads: Shenava ASR, optional CAM++, and Qwen3. They are not bundled in the current APK. Runtime downloads still require actual download/load tests.
+
+**Source changes now present (not yet compiled or device-verified)**
+1. Main chat uses app-private `ChatMessageStore`, service-to-activity package-scoped broadcasts, live partial transcript updates, persistent user/assistant messages, multi-segment turn accumulation, «تموم شد» control, wake-phrase remainder preservation, notification status only, and scroll-position preservation.
+2. A dedicated diagnostics screen reports speech/speaker/local model state, online key presence without revealing the key, internet validation, Android permissions, Accessibility, and battery-exemption state.
+3. Sherpa-ONNX/Shenava remains the ASR path. CAM++ is optional and independently downloaded; its absence must not disable ordinary ASR. ASR and speaker assets have SHA-256 checks; failed checks invalidate their completion markers.
+4. Voice enrollment uses the three fixed phrases, explicit consent, an independent speaker-recognition toggle, confirmed deletion, encrypted AES-GCM speaker profile storage through Android Keystore, and in-memory-only partial enrollment vectors. An enabled speaker gate fails closed when the profile/model is unavailable.
+5. Qwen3 local model download and initialization verify a pinned SHA-256; local language context can use a bounded recent-chat history.
+6. Online history transmission is off by default and separately opt-in. Common Hooshi/API-key and Bearer patterns are redacted before historical messages are sent. The key input validates the `hk-` prefix and the UI warns that direct mobile API calls are less secure than a server proxy.
+7. Generic AI refusal paths were replaced with explanations of missing model/API/authentication state. Accessibility clicks, app launches, and contact lookups now reject ambiguous matches rather than selecting the first candidate. Raw voice text was removed from Logcat.
+8. Microphone/notification permissions are requested when listening is enabled rather than on app launch.
+9. README is expanded; the Persian legacy spec now explicitly defers to this master spec. Root plugin versions are aligned; CI versionCode is based on `GITHUB_RUN_NUMBER`.
+10. GitHub Actions uses Gradle 8.14.4, setup-java v5, no build cache for future verification, test/lint tasks before packaging, a required persistent signing key, and a hard-disabled build job.
+
+**Open blockers — do not build yet**
+- No compile, lint, unit test, APK build, install, or POCO F3 Android 13 test has been run for these source changes. Static review cannot prove the current branch compiles.
+- The previously observed Hooshi HTTP 401 remains unresolved. Provider documentation confirms Bearer `hk-` authentication and explains 401 as missing/invalid/disabled/expired key or inactive account. The API endpoint and header are not currently the leading suspected code defect.
+- Hooshi advises against direct mobile-app API calls; a server-side proxy is required before public distribution. Android Keystore encryption at rest does not make a client-side key a server secret.
+- Qwen3-0.6B is a compact fallback, not a powerful general reasoning model. Its artifact is 328 MiB and the model card reports roughly 1.9 GB peak RSS in a specified Pixel 8a test; POCO F3 memory/speed/heat/battery behavior is untested.
+- Shenava Rizeh v1.6 is GPL-3.0-or-later; review distribution obligations. The selected CAM++ checkpoint is Chinese/English; Persian/Shirazi accuracy and the provisional 0.50 cosine threshold are unvalidated. Speaker matching is not liveness detection or strong authentication.
+- Model downloads still lack complete resume/cancel/retry UX and interruption/low-storage tests. ASR `tokens.txt` is pinned by model revision and expected token count, but not yet by a direct SHA-256 digest.
+- No meaningful `app/src/test` or `app/src/androidTest` suite exists yet, and no Gradle wrapper is checked in. The previous build253 logs show Java/Kotlin compile tasks restored `FROM-CACHE`; that build is not proof of fresh compilation for this remediation series.
+- The previous build253 APK used a disposable debug signing key because the persistent signing secret was not configured. Do not publish an update APK without a stable persistent signing key.
+
+**No-build enforcement:** the latest existing Actions run is build253 on commit `9b90ab3c`, before this remediation series. No new APK has been built after the user's instruction. The current workflow has `if: ${{ false }}`; do not re-enable it until the blockers are reviewed and the user separately authorizes a build.
