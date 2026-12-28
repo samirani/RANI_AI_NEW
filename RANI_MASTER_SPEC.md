@@ -2543,3 +2543,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - commit workflow: `8bd7d6217cfd3356aecfb283bd676bc3a15b367f`.
 - GitHub Actions run شمارهٔ 274 با شناسهٔ `52412633122` ایجاد و وضعیت اولیهٔ job بررسی‌شده `queued` بود؛ نتیجهٔ نهایی هنوز در دسترس نبود. job جست‌وجو در این run به‌درستی skipped است چون ورودی دستی probe فعال نشده بود.
 - نتیجهٔ تست را پس از اتمام run بررسی می‌کنیم؛ APK همچنان ساخته نمی‌شود.
+
+
+### افزودن probe خودکار SearXNG به CI — 2026-12-29 03:27 +03:30
+- شرط job `search_probe` در `.github/workflows/build.yml` تغییر کرد تا در pushهای مرتبط با کد برنامه نیز اجرا شود؛ در اجرای دستی هم ورودی `probe_search` همچنان قابل استفاده است. این job فقط درخواست‌های JSON به نمونه‌های عمومی را می‌آزماید و هیچ APK نمی‌سازد.
+- commit: `847c8cdd2bc6ac920e3b4867cc12f0d31b5b8533`.
+- اجرای قبلی شمارهٔ 274 هنوز در حال آماده‌سازی Gradle بود و job probe آن به‌دلیل شرط قبلی skipped شده بود. اجرای جدید پس از commit workflow در حال انتظار برای ثبت در API است؛ نتیجهٔ endpointها هنوز دریافت نشده است.
