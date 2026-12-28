@@ -908,3 +908,11 @@ The earlier user-approved requirement in §14.6 still requires a dedicated voice
 - More importantly, the archived service rejects commands when optional speaker recognition is enabled but the profile/model/vector is missing or the similarity score is low. This contradicts the current approved requirement that speaker matching must never gate normal ASR, chat, wake-word handling or commands.
 - Do not restore the old gate. The safe port must separate enrollment capture from the normal command path and treat speaker results as optional metadata only. Enrollment must use a verified bundled model and fail open for ordinary assistant operation.
 - No source code was changed in this review because restoring the legacy implementation would reintroduce a known safety/requirements defect. Stage 7 remains in progress; this finding is recorded before implementation.
+
+
+### Stage 7 item 2 — CAM++ artifact provenance and license verified (2026-12-28)
+- Selected the official sherpa-onnx release asset `3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx` from release tag `speaker-recongition-models` (note upstream's original misspelling in the tag).
+- Official GitHub release metadata identifies asset ID `766772457`, size `28,281,165` bytes, and SHA-256 `53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b`. This is the authoritative current release digest; older third-party mirrors and archived notes contain different historical hashes/sizes and must not be used for this exact asset.
+- License provenance: the upstream ModelScope 3D-Speaker repository carries Apache License 2.0; the corresponding CAM++ zh+en model card identifies the advanced Chinese-English model and Apache-2.0; sherpa-onnx distributes the ONNX export from its Apache-2.0 project. Bundle the Apache-2.0 license text and attribution to 3D-Speaker / ModelScope and sherpa-onnx with the model.
+- Language limitation: this model is trained/described for Chinese and English, not Persian. Persian/Shirazi speaker-match accuracy is unvalidated; keep the feature experimental and off by default. This license/provenance check does not validate runtime API compatibility or accuracy.
+- No model binary was downloaded or added to the repository. No source change, build, test, APK, installation or device test was performed. Stage 7 remains in progress.
