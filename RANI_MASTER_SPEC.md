@@ -1002,3 +1002,44 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - Knowledge-library format/retrieval implementation: pending.
 - Online-path removal: pending; no claim that the current branch is offline-only.
 - No APK build, compile, lint, test, install, or POCO F3 device test was run or authorized.
+
+### 14.25 Preliminary local-model/runtime shortlist (2026-12-28)
+
+**Research-only status**
+- This is a candidate inventory, not a final model selection and not evidence of compatibility on the user's POCO F3.
+- No model binaries were downloaded, added to the repository, or packaged. No application code was changed. No build or device test was run.
+
+**Candidates identified**
+1. **Qwen3-1.7B LiteRT-LM INT4** — preliminary lead candidate for the central conversational model. The current LiteRT Community artifact lists a 932 MB dynamic INT4 file, 4,096-token context, and LiteRT-LM 0.18.0+ compatibility. Its model repository is marked Apache-2.0. The base Qwen3 family advertises 100+ languages including Persian. The quantized repository metadata itself lists English, so Persian performance must be benchmarked rather than assumed.
+2. **Qwen3-0.6B LiteRT-LM** — smaller fallback/low-memory candidate, not accepted as sufficient for the desired general intelligence. The existing project artifact is around 328 MiB in prior audit notes; current official LiteRT overview lists a separate 586 MB artifact on a different device/model build, so exact artifact identity and file size must be pinned rather than mixing variants.
+3. **Qwen3-4B LiteRT-LM INT4** — high-capability research candidate only. Current artifact is about 2,167.64 MiB with a 4,096-token context. This is likely a much heavier fit for POCO F3 and must not be selected merely because the user accepts a large APK. Peak runtime RAM and thermal behavior are unresolved.
+4. **Gemma3-1B LiteRT-LM** — comparison candidate. Official LiteRT overview lists a 1,005 MB model and reports performance on a Samsung S24 Ultra, not the POCO F3. No Persian-quality conclusion is established.
+5. **EmbeddingGemma 2 text-only 270M** — candidate for semantic retrieval/RAG embeddings, listed at 165 MB in the LiteRT overview. Persian embedding quality, runtime compatibility, license, and whether a smaller multilingual embedding model is preferable remain to be checked.
+
+**Evidence and limitations**
+- LiteRT-LM officially supports Android CPU and GPU backends and lists Qwen, Gemma, Llama, and other model families. This confirms platform-level support, not compatibility of every model artifact with this specific Snapdragon 870 / Adreno GPU / Android 13 combination.
+- The Qwen3-1.7B artifact notes a peak RSS around 3.25 GiB on Pixel 8a CPU under a stated prompt/decode/KV-cache benchmark. This is not a POCO F3 measurement and cannot be treated as its expected RAM use; it does show why runtime memory, ASR coexistence, and context limits must be tested.
+- Qwen3-4B INT4 is listed around 2.1 GiB on disk; disk footprint alone says nothing definitive about peak RAM.
+- Published benchmarks shown on current model pages are from newer phones (e.g. Galaxy S26, Pixel 8a, Samsung S24 Ultra) and must not be extrapolated to POCO F3.
+- The Qwen3 family model card/blog advertises Persian among 100+ supported languages, but no independent Persian benchmark or POCO F3 test has been completed here.
+- Apache-2.0 is listed for Qwen3 artifacts; final redistribution still requires verifying the exact selected artifact's license files/notices and all bundled dependencies.
+
+**Provisional engineering direction**
+- Benchmark Qwen3-1.7B INT4 first against the current 0.6B model; retain a smaller fallback path if memory pressure is excessive.
+- Keep Qwen3-4B as an optional research candidate, not a planned always-loaded engine.
+- Evaluate a compact multilingual embedding model for RAG. Do not load multiple full LLMs concurrently by default.
+- Set bounded context and generation budgets; load the specialist knowledge collection on demand and keep the LLM concurrency bounded.
+- No final model choice until a Persian test set, exact asset hashes/licenses, runtime packaging plan, and POCO F3 memory/latency/thermal measurements are available.
+
+**Sources consulted**
+- LiteRT-LM overview: https://ai.google.dev/edge/litert-lm/overview
+- Qwen3-1.7B LiteRT artifact details: https://huggingface.co/litert-community/Qwen3-1.7B
+- Qwen3-4B LiteRT artifact details: https://huggingface.co/litert-community/Qwen3-4B
+- Qwen3 base model card: https://huggingface.co/Qwen/Qwen3-1.7B
+- Qwen3 model-family announcement/language list: https://qwenlm.github.io/blog/qwen3/
+
+**Status**
+- Candidate inventory: preliminary.
+- Model selection: pending.
+- Persian evaluation: pending.
+- POCO F3 runtime validation: pending and still subject to the user's later explicit test/build authorization.
