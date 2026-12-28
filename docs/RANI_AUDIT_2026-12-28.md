@@ -460,3 +460,9 @@ Static comparison against the master spec found that §14.6's approved voice-sig
 - CommandExecutor.java: fixed a missing Java semicolon in the flashlight SecurityException handler, a source-level compile blocker found during the comparison audit.
 - Static content checks confirm CAM++ is absent from the Gradle asset list/manifest/notices; local history is no longer appended to systemInstruction; generic call acknowledgements are absent; and the flashlight return now terminates correctly.
 - These checks are text-level inspections only, not compilation. No build, test, APK, Actions dispatch, installation or device test was run. No-build hold remains active.
+
+### User-priority update — offline intelligence and phone access (2026-12-28)
+- User reaffirmed two top-level RANI requirements: (1) a very powerful offline intelligence engine with broad knowledge, usable without internet; (2) the maximum practical access/control over the whole phone within Android's legitimate permission and security model.
+- Product implication: do not treat Qwen3-0.6B as the final acceptable offline ceiling. Continue researching stronger Persian-capable local models and/or a modular offline knowledge/retrieval layer, then compare quality against POCO F3 RAM, storage, speed, heat and battery constraints. Preserve transparent uncertainty and do not claim current/live information offline.
+- Product implication: maintain an explicit phone-action capability matrix and implement as many useful supported actions as possible. Permissions and special access remain point-of-use, explained in Persian and user-approved; no silent grants or security bypasses. Sensitive actions require appropriate confirmation and truthful outcome reporting.
+- This is a requirements clarification/documentation update only. No source code, model binary, build configuration or APK changed. No compile, tests, Actions dispatch, installation or device test. No-build hold remains active.
