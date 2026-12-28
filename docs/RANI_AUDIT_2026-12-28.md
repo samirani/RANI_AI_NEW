@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-28  
 **Target device:** Xiaomi POCO F3 / Android 13 / ARM64  
-**Current source HEAD at this report:** `1e60845521ea58d54f2156d1f4c7f5dff5de2aef`  
+**Current source HEAD at this report:** `41ccd58c41670b2c73443eda4ea1f6a0ff09a28e`  
 **Audit mode:** repository/source/history review only. **No APK was built, installed, or tested after the user's no-build instruction.**
 
 ## 1. Executive result
@@ -143,3 +143,28 @@ The user explicitly instructed that no program be built until the problems are r
 4. Write tests for chat event ordering, draft recovery, turn accumulation, speaker enrollment, permission gates, contact/app ambiguity, and model integrity.
 5. Confirm persistent release signing key setup without exposing it in source/chat.
 6. Only after explicit user approval: run fresh no-cache compile, unit tests, lint, package verification, then install and exercise on POCO F3 Android 13.
+
+
+## 8. Second-pass source review (2026-12-28; no build)
+
+**Reviewed commit:** `41ccd58c41670b2c73443eda4ea1f6a0ff09a28e`  
+**Scope:** current Java/Kotlin speech pipeline, Gradle configuration, Android manifest, workflow, and the Sherpa-ONNX v2.0.4 Kotlin API source.
+
+### Confirmed checks
+- Current app module is Groovy DSL (`app/build.gradle`); the root Groovy and Kotlin DSL plugin declarations both specify AGP 8.13.2 and Kotlin Android 2.4.0. The Sherpa dependency is pinned to v2.0.4 and JitPack is configured.
+- The Sherpa v2.0.4 Kotlin API exposes the exact symbols and signatures used by the current `HybridSpeechManager.kt` for `OnlineRecognizer`, `OnlineStream`, `SpeakerEmbeddingExtractor`, and their configuration classes. This reduces API-signature uncertainty but is not a substitute for compiling the Android module.
+- The current microphone recorder uses 16 kHz, mono, PCM-16, matching the model input rate configured by the ASR manager.
+- The Android manifest declares microphone foreground-service permissions/type and the runtime permissions used by the current app. Actual Android 13 / Xiaomi background-start behavior still requires device testing.
+- The active workflow remains hard-disabled with `if: ${{ false }}`; no build was started or enabled.
+- No Vosk dependency, Vosk manager, Vosk model assets, or Vosk extraction workflow is present in the reviewed current app tree.
+
+### Findings still open
+1. The source has **not** been compiled, linted, or executed. No compile error can honestly be marked fixed or cleared without a fresh build, and the existing no-build hold remains in force.
+2. The ASR model's `tokens.txt` is checked for its expected 2,080 lines and minimum size, but does not yet have a pinned SHA-256 digest. Obtain and verify the exact digest for the pinned model revision before adding a checksum; do not guess one.
+3. There are no meaningful unit or instrumentation tests in the repository. Chat event ordering, endpoint/final transcript behavior, speaker enrollment, model integrity, permission gates, and service lifecycle remain without automated regression coverage.
+4. The Android service's continuous-ASR wake phrase strategy has no dedicated low-power keyword-spotting model; battery use and false activations remain unmeasured.
+5. The existing `AudioRecorder` / service lifecycle and multi-turn recognition flow need real-device stress testing, including rapid start/stop, microphone contention, screen-off, and Xiaomi battery management.
+6. The online provider's HTTP 401 remains an account/key issue until a safe connection test with a valid user-held key succeeds. Never request that key in chat or commit it.
+
+### Second-pass disposition
+No source-code defect was confirmed strongly enough to justify an unverified behavioral patch during this pass. The actionable confirmed work is to add checksum coverage once the exact tokens digest is independently verified, add regression tests, then obtain explicit authorization for a fresh no-cache compile/lint/test run. The APK build hold remains unchanged.
