@@ -102,13 +102,13 @@ public final class OfflineBrain {
             if (parsed != null) return parsed;
         }
 
-        if (!LocalLanguageEngine.isModelDownloaded(context)) {
+        if (!BundledModelInstaller.isQwenReady(context)) {
             if (OpenRouterClient.isEnabled(context) && !OpenRouterClient.hasApiKey(context)) {
-                return "مغز آنلاین روشن است، اما کلید API ذخیره نشده. کلید را فقط در تنظیمات امن برنامه وارد کن. موتور گفت‌وگوی آفلاین هم هنوز دانلود نشده است.";
+                return "مغز آنلاین روشن است، اما کلید API ذخیره نشده. کلید را فقط در تنظیمات امن برنامه وارد کن. فایل مدل آفلاین Qwen3 داخل بسته برنامه آماده یا معتبر نیست.";
             }
             String error = OpenRouterClient.getLastError();
             if (OpenRouterClient.isEnabled(context) && error != null && error.contains("401")) {
-                return "اتصال هوشی با خطای 401 رد شد؛ اعتبار یا دسترسی کلید API مشکل دارد. کلید را اینجا نفرست. موتور آفلاین Qwen3 هم هنوز دانلود نشده است.";
+                return "اتصال هوشی با خطای 401 رد شد؛ اعتبار یا دسترسی کلید API مشکل دارد. کلید را اینجا نفرست. فایل مدل آفلاین Qwen3 داخل بسته برنامه آماده یا معتبر نیست.";
             }
             if (OpenRouterClient.isEnabled(context) && error != null && !error.trim().isEmpty()) {
                 String publicStatus = error.contains("403") ? "HTTP 403" :
@@ -116,9 +116,9 @@ public final class OfflineBrain {
                         error.contains("402") ? "HTTP 402" :
                         error.startsWith("خطای HTTP 5") ? "خطای سرویس" : "خطای اتصال";
                 return "هوش آنلاین پاسخ نداد (" + publicStatus +
-                        "). جزئیات فنی را بدون نمایش کلید API در گزارش عیب‌یابی بررسی کن. موتور آفلاین Qwen3 هم هنوز دانلود نشده است.";
+                        "). جزئیات فنی را بدون نمایش کلید API در گزارش عیب‌یابی بررسی کن. فایل مدل آفلاین Qwen3 داخل بسته برنامه آماده یا معتبر نیست.";
             }
-            return "موتور گفت‌وگوی آفلاین Qwen3 هنوز دانلود نشده است. از تنظیمات، «دانلود مغز هوشمند آفلاین» را انتخاب کن. فرمان‌های اصلی گوشی و محاسبات مستقل از این موتور هستند.";
+            return "مدل آفلاین Qwen3 آماده نیست یا اعتبارسنجی آن ناموفق بوده است؛ برنامه را دوباره نصب کن و گزارش عیب‌یابی را بررسی کن. فرمان‌های اصلی گوشی و محاسبات مستقل از این موتور هستند.";
         }
         return "موتور آفلاین روی گوشی موجود است، اما این بار پاسخ معتبر تولید نکرد. ممکن است بارگذاری مدل یا حافظه کافی نباشد؛ وضعیت مدل و خطاهای موتور باید بررسی شود.";
     }
