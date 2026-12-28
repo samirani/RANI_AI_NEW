@@ -332,3 +332,11 @@ The user has instructed that project work be completed one item at a time. Do no
 ## 14. Stage 4 — visible end-turn button removal (2026-12-28; inventory)
 - Located the visible `endTurnButton`, its click callback and `requestEndVoiceTurn()` in `MainActivity.java`; located the matching `ACTION_END_TURN` handler and button-only `finishCurrentTurn()` in `VoiceService.java`.
 - Remove those UI/service elements and translation text, while preserving the spoken end phrases in `appendTurnSegment()`. No source changes in this inventory step; no build/test/device action. Stage 4 in progress.
+
+
+## 15. Stage 4 closure — end-turn button removed (2026-12-28)
+- Removed `endTurnButton`, its click handler, callback and translation from `MainActivity.java` (commit `2f558ec2ddc1b4072a4eda5142d9555473ad4ee4`).
+- Removed button-only `ACTION_END_TURN` and `finishCurrentTurn()` from `VoiceService.java` (commit `6c39da1f5340ce190aa543b6e5e44d3058437a89`).
+- Verified spoken endings remain in `appendTurnSegment()`: «تموم شد», «تمام شد», «تمومش کن», «پایان صحبت».
+- README updated (commit `ac16ad696c08a4ca53543e104b3f56dd20170e98`). Static check found no visible-button/service-action references. No build/compile/test/APK/install/device test. No-build hold remains active.
+- Stage 4 source change complete. Next: Stage 5 voice-initiated calls, including contact resolution, permission and confirmation design.
