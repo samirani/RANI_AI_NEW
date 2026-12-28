@@ -327,3 +327,8 @@ The user has instructed that project work be completed one item at a time. Do no
 - README, migration notes and legacy Persian spec banner were reconciled. Historical audit entries describing the old downloader remain intentionally for traceability and are superseded by Stage 3 closure.
 - **Stage 3 is complete at source/static-review level only.** No Gradle task, compilation, lint, tests, build, Actions dispatch, APK, installation or device test has been run. Model size, extraction, runtime compatibility, accuracy, RAM/thermal impact and TTS remain unverified. No-build hold remains active.
 - Next stage: Stage 4 remove visible end-turn button, preserve spoken «تموم شد», then implement voice-initiated calls.
+
+
+## 14. Stage 4 — visible end-turn button removal (2026-12-28; inventory)
+- Located the visible `endTurnButton`, its click callback and `requestEndVoiceTurn()` in `MainActivity.java`; located the matching `ACTION_END_TURN` handler and button-only `finishCurrentTurn()` in `VoiceService.java`.
+- Remove those UI/service elements and translation text, while preserving the spoken end phrases in `appendTurnSegment()`. No source changes in this inventory step; no build/test/device action. Stage 4 in progress.
