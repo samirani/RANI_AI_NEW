@@ -21,6 +21,15 @@ public final class OfflineBrain {
     public static String respond(Context context, String raw) {
         String command = normalize(raw);
         if (command.isEmpty()) return "نمی‌توانم.";
+        if (command.endsWith(" اوکی")) command = command.substring(0, command.length() - 5).trim();
+        if (has(command, "آنلاین شو", "آنلاین بشو", "جستجوی آنلاین را روشن کن")) {
+            context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).edit().putBoolean("online_search_enabled", true).apply();
+            return "حالت جست‌وجوی آنلاین روشن شد؛ اگر نمونه‌های جست‌وجو در دسترس نباشند، پاسخ‌گویی آفلاین ادامه پیدا می‌کند.";
+        }
+        if (has(command, "آفلاین شو", "آفلاین بشو", "جستجوی آنلاین را خاموش کن")) {
+            context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).edit().putBoolean("online_search_enabled", false).apply();
+            return "حالت جست‌وجوی آنلاین خاموش شد؛ از این به بعد درخواست جست‌وجوی تازه‌ای ارسال نمی‌شود.";
+        }
 
         String action = CommandExecutor.execute(context, raw);
         if (action != null) return action;
@@ -87,7 +96,12 @@ public final class OfflineBrain {
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
 
-        String aiDecision = LocalLanguageEngine.respond(context, raw);
+        String searchContext = null;
+        if (context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
+                .getBoolean("online_search_enabled", false)) {
+            searchContext = SearxngSearchClient.search(raw);
+        }
+        String aiDecision = LocalLanguageEngine.respond(context, raw, searchContext);
         if (aiDecision != null && !aiDecision.isEmpty()) {
             String parsed = handleAiDecision(context, aiDecision);
             if (parsed != null) return parsed;
