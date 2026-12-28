@@ -300,6 +300,12 @@ public final class CommandExecutor {
     private static String setTorch(Context context, boolean enabled) {
         try {
             if (android.os.Build.VERSION.SDK_INT < 23) return "این گوشی از کنترل چراغ‌قوه پشتیبانی نمی‌کنه.";
+            if (context.checkSelfPermission(android.Manifest.permission.CAMERA)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                DeviceActions.requestPermissionAtPointOfUse(context, android.Manifest.permission.CAMERA,
+                        "برای کنترل چراغ‌قوه، رانی به اجازه دوربین نیاز دارد. این دسترسی فقط برای روشن و خاموش کردن فلاش استفاده می‌شود.");
+                return "برای کنترل چراغ‌قوه، اجازه دوربین لازم است. پنجره مجوز اندروید را تأیید کن و بعد فرمان را دوباره بگو.";
+            }
             CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
             for (String id : manager.getCameraIdList()) {
                 CameraCharacteristics c = manager.getCameraCharacteristics(id);
@@ -313,7 +319,7 @@ public final class CommandExecutor {
             }
             return "چراغ‌قوه در دسترس نیست.";
         } catch (SecurityException e) {
-            return "برای چراغ‌قوه اجازه دوربین لازمه؛ مجوز دوربین رو فعال کن.";
+            return "اجازه دوربین برای چراغ‌قوه فعال نیست؛ مجوز را تأیید کن و فرمان را دوباره بگو."
         } catch (Exception e) {
             return "نتونستم چراغ‌قوه رو کنترل کنم.";
         }
