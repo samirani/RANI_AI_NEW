@@ -101,6 +101,12 @@ public class DiagnosticsActivity extends Activity {
                         : safeApiError(apiError))
                 .append("\n");
 
+        String selectedVoice = getSharedPreferences("rani_settings", MODE_PRIVATE).getString("tts_voice_name", "");
+        out.append("صدای فارسی TTS: ").append(selectedVoice == null || selectedVoice.isEmpty()
+                ? "انتخاب خودکار (ترجیح صدای مردانه در صورت وجود)" : selectedVoice).append("\n");
+        int ttsVolume = Math.max(10, Math.min(100, Math.round(getSharedPreferences("rani_settings", MODE_PRIVATE)
+                .getFloat("tts_volume", 1.0f) * 100f)));
+        out.append("بلندی خروجی TTS: ").append(ttsVolume).append("%\n");
         out.append("\nمجوزها و محدودیت‌های گوشی\n");
         out.append(line("مجوز میکروفون", hasPermission(android.Manifest.permission.RECORD_AUDIO)));
         out.append(line("مجوز اعلان‌ها", Build.VERSION.SDK_INT < 33 ||
