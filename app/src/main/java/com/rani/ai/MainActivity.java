@@ -70,7 +70,6 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences("rani_settings", MODE_PRIVATE);
         speaker = new RaniTTS(this);
         buildUi();
-        requestPermissionsIfNeeded();
         refreshState();
         if (ChatMessageStore.load(this).length() == 0) {
             String welcome = "سلام کاکو! من رانی‌ام ❤️\nبرای شروع، پیامت رو بنویس یا شنیدن رو روشن کن و بگو «سلام رانی».";
