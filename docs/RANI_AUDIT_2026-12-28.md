@@ -549,6 +549,7 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### Stage 6 — full static audit
 - Added pre-foreground microphone permission/error handling and startup-stop race cleanup in VoiceService.
 - Replaced RaniTTS's single pending text/callback with a bounded FIFO queue and safer stop behavior.
+- Clarified that the selected male-voice label is heuristic metadata supplied by the TTS engine, not a guaranteed gender property; the UI/status no longer overstates certainty (commit `df109356636ef874a0a43267652abcc1b68d3b6a`).
 - Deleted unused plaintext-key AiClient and stale speaker verifier/installer code.
 - Removed contacts/call pre-grant and unused overlay access controls; narrowed accessibility event subscriptions; bounded recent notification retention to 12 items × 500 characters and disclosed local retention in the UI.
 - 8 modified Java/Kotlin/Gradle files passed delimiter/string/comment-aware structural balance checks. 27 source-level invariant checks passed. No Gradle tests exist in the repository.
@@ -563,5 +564,3 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Build-time asset staging is network-dependent. Transitive dependency license inventory remains required before public distribution.
 - GitHub Actions remains hard-disabled. No compile, lint, Gradle test, APK build, install or device test was run.
 
-
-- Clarified that the selected male-voice label is heuristic metadata supplied by the TTS engine, not a guaranteed gender property; the UI/status no longer overstates certainty (commit `df109356636ef874a0a43267652abcc1b68d3b6a`).
