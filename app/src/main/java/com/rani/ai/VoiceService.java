@@ -369,22 +369,23 @@ public class VoiceService extends Service {
         // Preserve the user's actual spoken words in chat. IntentNormalizer is
         // command-only and must not rewrite ordinary Persian conversation.
         // Use a narrow suffix check solely to detect the explicit end-of-turn phrase.
-        String endCheck = PersianLanguage.normalize(value);
+        String combined = pendingTurn.length() == 0 ? value : pendingTurn.toString() + " " + value;
+        String endCheck = PersianLanguage.normalize(combined);
         boolean end = endCheck.equals("تموم شد") || endCheck.endsWith(" تموم شد")
                 || endCheck.equals("تمام شد") || endCheck.endsWith(" تمام شد")
                 || endCheck.equals("تمومش کن") || endCheck.endsWith(" تمومش کن")
                 || endCheck.equals("پایان صحبت") || endCheck.endsWith(" پایان صحبت");
-        String transcript = value;
         if (end) {
-            java.util.regex.Matcher ending = END_TURN_SUFFIX.matcher(value);
+            java.util.regex.Matcher ending = END_TURN_SUFFIX.matcher(combined);
             if (ending.find()) {
-                transcript = value.substring(0, ending.start())
+                combined = combined.substring(0, ending.start())
                         .replaceFirst("[\\\\s،؛؟!,.]+$", "").trim();
             }
-        }
-        if (!transcript.isEmpty()) {
+            pendingTurn.setLength(0);
+            if (!combined.isEmpty()) pendingTurn.append(combined);
+        } else {
             if (pendingTurn.length() > 0) pendingTurn.append(' ');
-            pendingTurn.append(transcript);
+            pendingTurn.append(value);
         }
         pendingTurnSnapshot = pendingTurn.toString().trim();
         return end;

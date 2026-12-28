@@ -1389,3 +1389,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Source inspection found that the offline settings content was created but not attached to the settings panel after removal of the online category. Added the offline category back so its model-delivery and offline-runtime notes are actually visible.
 - Replaced the stale speaker-identity category title and subtitle with the real controls that remain: Persian TTS voice selection and reply volume. This avoids claiming speaker enrollment/verification exists.
 - No compile or runtime test; no-build hold remains active.
+
+
+### 14.43 — Detect end-of-turn phrase across ASR endpoint splits
+
+- Found a turn-boundary edge case: `appendTurnSegment()` checked only the newest ASR endpoint. If Nava split the spoken phrase `تموم شد` across two endpoint results (`تموم` then `شد`), the explicit end phrase was not recognized and the turn could remain open.
+- Changed end detection to check the accumulated transcript plus the newest segment, and strip only a matching terminal phrase before finalizing. Ordinary transcript text remains unchanged.
+- No ASR runtime test or build; behavior remains unverified on device.

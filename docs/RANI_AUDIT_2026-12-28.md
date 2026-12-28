@@ -645,3 +645,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Added the missing visible offline-engine category; its section had been constructed but was not attached to the settings panel.
 - Renamed the old voice-identity category to the actual TTS reply voice/volume settings. No speaker-verification feature is claimed.
 - No build/test performed.
+
+
+### 12.7. End-turn segmentation fix
+
+- End-of-turn phrase matching now spans accumulated ASR segments, so a pause/endpoint between `تموم` and `شد` no longer necessarily prevents finalization. This is source-level logic only and still needs ASR device testing.
