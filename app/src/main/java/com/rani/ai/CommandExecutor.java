@@ -157,14 +157,6 @@ public final class CommandExecutor {
                 open(context, alarm); return "صفحه تنظیم زنگ ساعت باز شد؛ زمان رو بررسی و تأیید کن.";
             }
 
-            if (has(command, "تماس با", "زنگ بزن به", "شماره گیری", "شماره‌گیری")) {
-                String digits = toEnglishDigits(command).replaceAll("[^0-9+]", "");
-                if (digits.length() >= 5) {
-                    open(context, new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + digits)));
-                    return "صفحه تماس باز شد؛ شماره رو بررسی کن و خودت دکمه تماس رو بزن.";
-                }
-                return "شماره تماس رو متوجه نشدم. شماره رو واضح‌تر بگو.";
-            }
             if (has(command, "پیامک به", "اس ام اس به", "sms to")) {
                 String digits = toEnglishDigits(command).replaceAll("[^0-9+]", "");
                 if (digits.length() >= 5) {
