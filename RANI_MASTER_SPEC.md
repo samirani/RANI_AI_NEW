@@ -1303,3 +1303,41 @@ F. Bundle model and knowledge files only after source, license, compatibility, i
 - این تصمیم به معنی اعطای خودکار مجوزها یا مجازشدن دورزدن محدودیت‌های Android نیست.
 - ماتریس نهایی مجوزها باید هم‌زمان با پیاده‌سازی هر زیرسیستم و با توجه به Android 13 / targetSdk 35 تکمیل شود.
 - هیچ تغییر permission manifest، build، تست یا نصب صرفاً بر اساس این ثبت مستندات انجام نشده است.
+
+### 14.32 پژوهش فنی مستندات رسمی Android برای دانش دستیار گوشی — مرحله اول (2026-12-28)
+
+**هدف**
+شروع ساخت دانش فنی مستند و قابل‌بازیابی برای RANI AI. این پژوهش به معنی جمع‌آوری کورکورانه «کل اینترنت» نیست؛ منابع رسمی، معتبر، مرتبط، قابل استناد و دارای مجوز استفاده اولویت دارند. محتوای خارجی باید پیش از بسته‌بندی/بازنشر از نظر مجوز بررسی شود. این بخش یافته‌های مرحله اول را ثبت می‌کند و جایگزین پژوهش تکمیلی یا بررسی نسخه‌های جدید API نیست.
+
+**یافته‌های تأییدشده از مستندات رسمی Android**
+1. **Wi-Fi:** از Android 10 به بعد، برنامه عادی که targetSdk 29 یا بالاتر دارد نمی‌تواند با `WifiManager.setWifiEnabled()` وای‌فای را مستقیم روشن/خاموش کند؛ فراخوانی برای targetهای جدید false برمی‌گرداند. مسیر طراحی‌شده برای RANI باید از پنل/تنظیمات رسمی سیستم استفاده کند و هرگز بازشدن پنل را به‌عنوان تغییر موفق وضعیت گزارش نکند. Device Owner/Profile Owner و system app استثناهای محدودند. منابع: https://developer.android.com/reference/android/net/wifi/WifiManager و https://developer.android.com/about/versions/10/privacy/changes
+2. **Bluetooth:** برای target Android 12+ مجوزهای Nearby devices نسخه‌محورند: BLUETOOTH_CONNECT برای ارتباط با دستگاه‌های جفت‌شده، BLUETOOTH_SCAN برای جست‌وجو، و BLUETOOTH_ADVERTISE برای discoverable کردن دستگاه. این مجوزها runtime هستند. برای درخواست روشن‌کردن Bluetooth باید مسیر رسمی تأیید کاربر مانند ACTION_REQUEST_ENABLE بررسی شود؛ وجود BLUETOOTH_CONNECT به‌تنهایی مجوز خاموش/روشن‌کردن بی‌صدای Bluetooth را تضمین نمی‌کند. منبع: https://developer.android.com/develop/connectivity/bluetooth/bt-permissions
+3. **مخاطبین:** Contacts Provider با READ_CONTACTS برای خواندن مخاطبین قابل دسترسی است. برای تماس سریع باید حداقل داده لازم query شود؛ دسترسی به مخاطبین حساس است و نباید شماره کامل در log یا اعلان ذخیره شود. منبع: https://developer.android.com/identity/providers/contacts-provider
+4. **Accessibility:** AccessibilityService فقط باید برای کمک به افراد دارای معلولیت در استفاده از Android به‌کار رود؛ فعال‌سازی آن منحصراً با اقدام صریح کاربر در تنظیمات سیستم انجام می‌شود. برای RANI نباید از این سرویس به‌عنوان راه دورزدن محدودیت‌ها یا اتوماسیون پنهان استفاده شود. هر قابلیت باید با سیاست‌های توزیع و هدف واقعی accessibility سازگار باشد. منبع: https://developer.android.com/reference/android/accessibilityservice/AccessibilityService
+5. **کشف برنامه‌های نصب‌شده:** از Android 11، Package Visibility فهرست برنامه‌هایی را که برنامه دیگر می‌تواند ببیند محدود می‌کند. ابتدا باید از <queries> هدفمند و intentهای launcher استفاده شود؛ QUERY_ALL_PACKAGES فقط در صورت ضرورت واقعی و با توجه به سیاست انتشار قابل بررسی است. منبع: https://developer.android.com/training/package-visibility
+6. **موسیقی و صدا:** برای پخش/کنترل صدا باید Audio Focus و MediaSession/MediaController و رفتارهای سیستم لحاظ شود. از Android 12 سیستم مدیریت focus و ducking را اعمال می‌کند؛ برای برنامه هدف‌گیرنده Android 15+ درخواست focus بدون foreground بودن یا foreground service ممکن است رد شود. منبع: https://developer.android.com/media/optimize/audio-focus و https://developer.android.com/reference/android/media/AudioManager
+7. **اجرای پس‌زمینه و بازکردن برنامه:** Android 10+ شروع Activity از پس‌زمینه را محدود کرده و Android 12+ شروع Foreground Service از پس‌زمینه را نیز محدود می‌کند؛ مجوزهای while-in-use مانند میکروفون محدودیت‌های جداگانه دارند. RANI باید فرمان را در وضعیت مجاز اجرا کند یا PendingIntent/notification/system UI مناسب ارائه دهد؛ نباید انتظار داشت صرفاً با گرفتن مجوز بتواند هر برنامه‌ای را در هر لحظه روی صفحه بیاورد. منابع: https://developer.android.com/guide/components/activities/secure-bal و https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start
+
+**پیامدهای طراحی برای POCO F3 / Android 13 / targetSdk 35**
+- درخواست دسترسی باید capability-based و در لحظه نیاز باشد؛ موافقت کلی کاربر با اعطای مجوزها جایگزین رضایت سیستمی و محدودیت API نمی‌شود.
+- هر فرمان باید دارای action contract باشد: intent، پارامترها، preconditions، permission/special access، API نسخه‌محور، مسیر جایگزین، نتیجه قابل‌تأیید، خطا و روش لغو.
+- پاسخ «انجام شد» فقط پس از مشاهده/تأیید نتیجه واقعی مجاز است.
+- برای Wi-Fi، Bluetooth و بازکردن Activity از پس‌زمینه باید fallback رسمی و توضیح محدودیت در UX وجود داشته باشد.
+- فهرست برنامه‌ها و مخاطبین فقط برای هدف همان قابلیت و با حداقل داده لازم خوانده شود.
+- Accessibility به‌صورت پیش‌فرض فعال یا درخواست نشود؛ ابتدا باید نیاز دسترس‌پذیری، سیاست‌ها و عملیات محدود allowlist بررسی شود.
+- داده‌های شخصی و محتوای چت در اعلان foreground و logهای تشخیصی افشا نشوند.
+
+**برنامه پژوهش بعدی برای دانش دستیار**
+- Android platform: permissions, intents, app lifecycle, foreground services, background limits, power management, alarms, notifications, roles, settings panels.
+- Phone capabilities: calls, contacts, SMS (با تأیید ارسال), dialer, calendar, alarms/timers, flashlight, brightness, rotation, DND, volume streams, media sessions, Bluetooth accessories, Wi-Fi panels.
+- App interoperability: PackageManager, package visibility, deep links, App Links, intent resolution, activity/task navigation.
+- Accessibility and automation: سیاست Google Play، محدودیت‌های سرویس، UI semantics، جلوگیری از کلیک اشتباه و تراکنش ناخواسته.
+- Offline intelligence: فارسی‌سازی intentها، normalization، RAG، مدل‌های ARM64، حافظه/دما/باتری و مجوز مدل‌ها.
+- Privacy/security: data minimization, encryption, permission revocation, secure storage, threat modeling, prompt injection در داده‌های بازیابی‌شده.
+- Knowledge packs: منبع، نسخه، تاریخ، مجوز، hash، امضای بسته، checksum، به‌روزرسانی امن و rollback.
+
+**وضعیت**
+- مرحله اول پژوهش با منابع رسمی Android انجام و نکات بالا ثبت شد.
+- این مرحله پژوهش و مستندسازی است؛ هیچ کد، Manifest، permission، APK یا build تغییر نکرده است.
+- هیچ build، compile، lint، test، install یا device test انجام نشده است.
+- این یافته‌ها فقط برای Android 13 و targetSdk 35 با نیاز به بازبینی در زمان پیاده‌سازی تفسیر می‌شوند؛ تغییرات نسخه‌های جدید Android باید جداگانه بررسی شوند.
