@@ -606,3 +606,16 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Concise fallback requirement reaffirmed; exact source and generation path for the message remain unverified in source.
 - **Change restriction:** Read-only audit only. No code, settings, architecture, UI, or APK changes without completion of the audit and the user's explicit approval.
 - **Source:** Direct user report in the current conversation.
+
+
+## 2026-12-29 01:26:26 +03:30 (Asia/Tehran) — Contact-call flow is too verbose
+
+- **User report:** After «با فلانی تماس بگیر», RANI announces the matched contact and full phone number, then asks the user to answer with a lengthy phrase such as «می‌خواهم» or «نمی‌خواهم». The user wants this interaction shortened.
+- **Expected behavior:** Keep contact calling natural and concise. Where explicit confirmation is required, ask a short question (e.g. «با فلانی تماس بگیرم؟») and accept simple «بله/نه». Do not read the full number unless necessary to distinguish contacts or requested by the user.
+- **Ambiguity handling:** If more than one contact matches, ask a short disambiguation question before calling.
+- **Safety:** Do not silently bypass confirmation for a communication action. Any change to confirmation policy requires explicit user approval; no implementation changes are authorized by this report.
+- **Read-only investigation:** trace contact matching, duplicate handling, selected number, confirmation state and Persian affirmative/negative parsing, call permission and Android call intent, and identify whether the verbose prompt originates in deterministic code or model-generated text.
+- **Acceptance:** one concise confirmation at most when required; «بله» calls, «نه» cancels; ambiguous matches are clarified; no unnecessary number readout; truthful action status.
+- **Status:** Requirement recorded; implementation and root cause not yet inspected.
+- **Restriction:** Continue read-only audit only. No code, settings, architecture, UI, or APK changes until the full audit is reported and the user explicitly approves.
+- **Source:** Direct user report in the current conversation.
