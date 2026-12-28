@@ -749,3 +749,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Next step:** Complete a comparative feasibility study for keyless web search and external-AI app handoff/integration, then present a recommended design and its costs, limitations, privacy implications, and offline behavior for user approval.
 - **Standing restriction:** Continue read-only audit/research. Do not alter the current offline-only implementation until the full audit is complete and the user explicitly approves the proposed changes.
 - **Source:** Direct user selection in conversation, 2026-12-29.
+
+
+## 2026-12-29 01:47:34 +03:30 (Asia/Tehran) — SearXNG feasibility for use from Iran
+
+- **Question under review:** Whether SearXNG is sanctioned/blocked for Iran or can be used without sanctions.
+- **Finding:** SearXNG is open-source software, not a commercial API product. Its official documentation describes a free metasearch engine and an HTTP search API with optional JSON output. No evidence was found that the SearXNG project itself imposes a categorical Iran-specific sanction on end users.
+- **Critical caveat:** Software being open-source does not guarantee that a public instance, hosting provider, or any upstream search engine is reachable from Iranian networks. Access can vary by ISP, routing, DNS/TLS filtering, server location, upstream engine policies, CAPTCHA, rate limits, and instance configuration. Many public instances disable JSON output; the official API documentation explicitly warns that this is common.
+- **Conclusion confidence:** The distinction between the software and its network dependencies is supported by official SearXNG documentation. Actual access from Iran is **not verified**; a real test from an Iranian connection to a selected instance/server is required. Do not state that it definitely works without a VPN or is guaranteed uninterrupted.
+- **RANI relevance:** SearXNG remains a candidate for the requested optional keyless web-search capability. It is a search aggregator, not an AI brain. Programmatic integration requires a reachable instance with JSON enabled. Self-hosting gives control over the SearXNG instance but requires a reachable server and does not prevent upstream engines from blocking/throttling requests. Public instances create a trust boundary because their operators receive queries and may log metadata.
+- **References:** https://docs.searxng.org/ ; https://docs.searxng.org/dev/search_api ; https://docs.searxng.org/admin/settings/settings_engines.html ; https://github.com/searxng/searxng/blob/master/docs/dev/search_api.rst.
+- **Status/restriction:** Research only; no public instance or hosting provider selected; no Iran-network test performed; no code, manifest, INTERNET permission, dependency, architecture, setting, or APK changed or authorized. Continue the read-only audit and complete the broader feasibility study before proposing any implementation.
+- **Source:** User question and web research, 2026-12-29.
