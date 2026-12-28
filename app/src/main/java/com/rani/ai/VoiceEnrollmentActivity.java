@@ -109,12 +109,6 @@ public class VoiceEnrollmentActivity extends Activity {
         speakerToggle.setTextSize(13);
         boolean savedSpeakerToggle = getSharedPreferences("rani_settings", MODE_PRIVATE)
                 .getBoolean("speaker_recognition_enabled", false);
-        if (savedSpeakerToggle && (!SpeakerVerifier.isEnrolled(this) ||
-                !HybridSpeechManager.isSpeakerModelDownloaded(this))) {
-            savedSpeakerToggle = false;
-            getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
-                    .putBoolean("speaker_recognition_enabled", false).apply();
-        }
         speakerToggle.setChecked(savedSpeakerToggle);
         speakerToggle.setOnCheckedChangeListener((button, checked) -> {
             if (checked && !SpeakerVerifier.isEnrolled(this)) {
@@ -194,6 +188,11 @@ public class VoiceEnrollmentActivity extends Activity {
         Button back = button("بازگشت", Color.rgb(37, 49, 72), Color.WHITE);
         back.setOnClickListener(v -> finish());
         root.addView(back, margin(-1, dp(46), 0, 0, 0, 0));
+        if (savedSpeakerToggle && !SpeakerVerifier.isEnrolled(this)) {
+            status.setText("شناسایی گوینده روشن است اما امضای صوتی در دسترس نیست؛ فرمان‌ها تا ثبت دوباره امضا اجرا نمی‌شوند. می‌توانی این گزینه را خاموش کنی.");
+        } else if (savedSpeakerToggle && !HybridSpeechManager.isSpeakerModelDownloaded(this)) {
+            status.setText("شناسایی گوینده روشن است اما مدل CAM++ دانلود نشده؛ فرمان‌ها تا دانلود مدل اجرا نمی‌شوند.");
+        }
         setContentView(scroll);
     }
 
