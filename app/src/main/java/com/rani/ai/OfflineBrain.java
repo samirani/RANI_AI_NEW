@@ -103,6 +103,8 @@ public final class OfflineBrain {
         }
 
         if (!BundledModelInstaller.isQwenReady(context)) {
+            String bundledModelError = BundledModelInstaller.getLastErrorMessage();
+            if (bundledModelError != null && !bundledModelError.trim().isEmpty()) return bundledModelError;
             if (OpenRouterClient.isEnabled(context) && !OpenRouterClient.hasApiKey(context)) {
                 return "مغز آنلاین روشن است، اما کلید API ذخیره نشده. کلید را فقط در تنظیمات امن برنامه وارد کن. فایل مدل آفلاین Qwen3 داخل بسته برنامه آماده یا معتبر نیست.";
             }
