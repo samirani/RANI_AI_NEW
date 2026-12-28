@@ -139,7 +139,8 @@ public final class DeviceActions {
             number = normalizePhoneNumber(contact.number);
             label = name + " (" + number + ")";
         }
-        if (number == null || number.replaceAll("[^0-9]", "").length() < 7) {
+        if (number == null || number.replaceAll("[^0-9]", "").length() < 7
+                || number.replaceAll("[^0-9]", "").length() > 15) {
             return "شماره تلفن کامل و معتبری پیدا نکردم؛ شماره را دوباره بگو.";
         }
         pendingCall = new PendingCall(number, label);
@@ -275,7 +276,12 @@ public final class DeviceActions {
 
     private static String normalizePhoneNumber(String value) {
         if (value == null) return null;
-        String digits = toEnglishDigits(value).replaceAll("[^0-9+]", "");
+        String normalized = toEnglishDigits(value);
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("\\+?[0-9][0-9\\s().-]*[0-9]")
+                .matcher(normalized);
+        String digits = matcher.find() ? matcher.group() : normalized.replaceAll("[^0-9+]", "");
+        digits = digits.replaceAll("[^0-9+]", "");
         int plus = digits.indexOf('+');
         if (plus > 0) digits = digits.replace("+", "");
         if (digits.indexOf('+') == 0) digits = "+" + digits.substring(1).replace("+", "");
