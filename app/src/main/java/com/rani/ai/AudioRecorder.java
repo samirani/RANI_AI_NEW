@@ -12,22 +12,40 @@ public class AudioRecorder {
     private Thread recordingThread;
 
     public interface AudioCallback { void onAudioData(byte[] data, int length); }
+    public interface ErrorCallback { void onError(String stage, int code, Throwable error); }
 
-    public synchronized boolean start(AudioCallback callback) {
+    private volatile String lastError = "";
+
+    public String getLastError() { return lastError; }
+
+    public synchronized boolean start(AudioCallback callback, ErrorCallback errorCallback) {
+        lastError = "";
         if (recording) return true;
         try {
             int minimum = AudioRecord.getMinBufferSize(SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            if (minimum <= 0) return false;
+            if (minimum <= 0) {
+                lastError = "AudioRecord.getMinBufferSize returned " + minimum;
+                notifyError(errorCallback, "buffer_size", minimum, null);
+                return false;
+            }
             int recorderBuffer = Math.max(minimum * 2, READ_BUFFER_BYTES * 2);
             final AudioRecord recorder = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION,
                     SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, recorderBuffer);
             if (recorder.getState() != AudioRecord.STATE_INITIALIZED) {
                 recorder.release();
+                lastError = "AudioRecord is not initialized";
+                notifyError(errorCallback, "initialize", -1, null);
                 return false;
             }
             recorder.startRecording();
+            if (recorder.getRecordingState() != AudioRecord.RECORDSTATE_RECORDING) {
+                recorder.release();
+                lastError = "AudioRecord did not enter RECORDSTATE_RECORDING";
+                notifyError(errorCallback, "start_recording", -2, null);
+                return false;
+            }
             audioRecord = recorder;
             recording = true;
             recordingThread = new Thread(() -> {
@@ -35,14 +53,21 @@ public class AudioRecorder {
                 while (recording && audioRecord == recorder) {
                     int read;
                     try { read = recorder.read(buffer, 0, buffer.length); }
-                    catch (Exception e) { break; }
+                    catch (Exception e) {
+                        reportRecorderFailure(errorCallback, "read_exception", -3, e);
+                        break;
+                    }
                     if (read > 0 && recording) {
                         try {
                             byte[] chunk = new byte[read];
                             System.arraycopy(buffer, 0, chunk, 0, read);
                             callback.onAudioData(chunk, read);
-                        } catch (Exception ignored) { }
+                        } catch (Throwable callbackError) {
+                            reportRecorderFailure(errorCallback, "audio_callback", -4, callbackError);
+                            break;
+                        }
                     } else if (read < 0) {
+                        reportRecorderFailure(errorCallback, "read", read, null);
                         break;
                     }
                 }
@@ -50,9 +75,24 @@ public class AudioRecorder {
             recordingThread.start();
             return true;
         } catch (Exception e) {
+            lastError = "AudioRecord start failed: " + e.getClass().getSimpleName() + ": " + e.getMessage();
+            notifyError(errorCallback, "start_exception", -5, e);
             stop();
             return false;
         }
+    }
+
+    private void reportRecorderFailure(ErrorCallback callback, String stage, int code, Throwable error) {
+        if (!recording) return;
+        recording = false;
+        lastError = stage + " (code=" + code + ")" +
+                (error == null ? "" : ": " + error.getClass().getSimpleName() + ": " + error.getMessage());
+        notifyError(callback, stage, code, error);
+    }
+
+    private void notifyError(ErrorCallback callback, String stage, int code, Throwable error) {
+        if (callback == null) return;
+        try { callback.onError(stage, code, error); } catch (Throwable ignored) { }
     }
 
     public synchronized void stop() {
