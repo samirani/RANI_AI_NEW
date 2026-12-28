@@ -422,8 +422,12 @@ public class VoiceService extends Service {
         JSONObject result = new JSONObject();
         if (speakerVectorSum != null && speakerVectorCount > 0) {
             JSONArray vector = new JSONArray();
-            for (float value : speakerVectorSum) vector.put((double) (value / speakerVectorCount));
-            try { result.put("spk", vector); } catch (Exception ignored) { }
+            try {
+                for (float value : speakerVectorSum) {
+                    vector.put((double) (value / speakerVectorCount));
+                }
+                result.put("spk", vector);
+            } catch (Exception ignored) { }
         }
         return result.toString();
     }
