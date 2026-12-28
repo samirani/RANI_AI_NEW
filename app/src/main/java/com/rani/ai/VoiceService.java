@@ -500,17 +500,27 @@ public class VoiceService extends Service {
         }
         boolean speakerRecognitionEnabled = getSharedPreferences("rani_settings", MODE_PRIVATE)
                 .getBoolean("speaker_recognition_enabled", false);
-        if (speakerRecognitionEnabled && SpeakerVerifier.isEnrolled(this)) {
-            if (speechManager == null || !speechManager.isSpeakerReady()) {
-                getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
-                        .putBoolean("speaker_recognition_enabled", false).apply();
-                updateNotification("مدل اختیاری گوینده در دسترس نیست؛ شناسایی خاموش شد و ASR ادامه دارد");
-            } else if (speakerVector == null) {
-                respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ یک جمله کامل‌تر و واضح‌تر بگو.");
+        if (speakerRecognitionEnabled) {
+            if (!SpeakerVerifier.isEnrolled(this)) {
+                String profileError = SpeakerVerifier.getLastError();
+                respondAndResume(profileError == null
+                        ? "امضای صوتی ثبت‌شده در دسترس نیست؛ فرمان اجرا نشد. دوباره ثبت کن یا شناسایی گوینده را از صفحه امضای صوتی خاموش کن."
+                        : profileError + " برای امنیت، فرمان اجرا نشد. امضا را دوباره ثبت کن یا شناسایی گوینده را خاموش کن.");
                 return;
             }
-            else if (!SpeakerVerifier.verify(this, speakerVector)) {
-                respondAndResume("این صدا با نمونه صدای ثبت‌شده مطابقت کافی ندارد.");
+            if (speechManager == null || !speechManager.isSpeakerReady()) {
+                respondAndResume("مدل اختیاری تشخیص گوینده آماده نیست؛ فرمان اجرا نشد. مدل را دانلود کن یا شناسایی گوینده را از صفحه امضای صوتی خاموش کن.");
+                return;
+            }
+            if (speakerVector == null) {
+                respondAndResume("صدای کافی برای تشخیص گوینده دریافت نکردم؛ فرمان اجرا نشد. یک جمله کامل‌تر و واضح‌تر بگو یا شناسایی گوینده را خاموش کن.");
+                return;
+            }
+            if (!SpeakerVerifier.verify(this, speakerVector)) {
+                String profileError = SpeakerVerifier.getLastError();
+                respondAndResume(profileError == null
+                        ? "این صدا با نمونه صدای ثبت‌شده مطابقت کافی ندارد؛ فرمان اجرا نشد."
+                        : profileError + " برای امنیت، فرمان اجرا نشد.");
                 return;
             }
         }
