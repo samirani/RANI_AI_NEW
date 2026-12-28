@@ -316,3 +316,52 @@ Status: turn-taking requirement **Requested**; voice-profile meaning **Needs cla
 - If a valid active `hk-` key still returns 401, investigate the Hooshi account's key status/permissions and the app's key persistence/header construction. Keep the actual secret redacted in all diagnostics.
 - Status: HTTP failure identified as **authentication rejection**; exact underlying reason for key rejection remains **Unknown / needs verification**.
 
+
+
+## 14. Mandatory recovery of deleted project files and delivery of a powerful complete engine (user-approved requirement, 2026-12-28)
+
+The user explicitly requires that **all deleted project files be restored** and that the delivered RANI AI be a genuinely powerful, fully functioning assistant engine—not a reduced build that merely installs or contains a few basic commands.
+
+### 14.1 Full deleted-file recovery — mandatory
+- Audit the complete Git history and compare the current repository tree against the last known-good project state(s), especially the earlier approximately 200 MB package/project version referenced by the user.
+- Identify every deleted, omitted, replaced, or unintentionally excluded project file and asset. Produce a path-by-path recovery inventory with its historical source/commit and current status.
+- Restore all deleted or missing project-owned source files, Kotlin/Java classes, Android resources, manifests, Gradle/configuration files, workflows, documentation, model assets, tokenizer/vocabulary files, model metadata, and other runtime assets that belonged to the approved project.
+- Specifically investigate and restore, where present in project history and required by the intended architecture, the complete Persian speech/model assets (including Shenava ONNX files and all companion files such as `tokens.txt`), Vosk model contents, CAM++ speaker model assets, and every archive/member needed to reconstruct them. Verify nested archives and extracted directory structure; do not assume a directory or its contents are complete merely because a placeholder/README exists.
+- Do not silently omit files because they increase APK size. Do not replace a required model with a stub, placeholder, empty directory, or undocumented download expectation.
+- Distinguish project-owned runtime/source assets from generated build outputs, caches, temporary files, and secrets. Do not restore caches/build products or expose credentials merely to inflate the package.
+- If a historical file is incompatible, unsafe, licensed in a way that prevents redistribution, or genuinely obsolete, record the exact path and reason and propose a compatible replacement. Do not silently discard it; obtain user approval before treating an approved capability or required asset as permanently removed.
+- Preserve repository history and current work. Restore from verified commits/branches/tags or known-good artifacts; do not overwrite newer valid work blindly.
+
+### 14.2 APK size and asset-integrity gate
+- The drop from the earlier approximately 200 MB version to the latest approximately 63 MB APK is a release-blocking unexplained regression until fully accounted for.
+- Generate and retain a before/after inventory of APK contents and repository assets, including file paths, sizes, model identifiers, and checksums where practical.
+- Explain exactly which files account for the size difference and whether each model is packaged, delivered as an optional download, or absent. A model described as downloadable must have a working, tested download, integrity verification, storage path, and loading flow.
+- APK size alone is not a quality metric. Do not optimize package size by removing required functionality or assets.
+- No release/build may be called complete while required assets are missing, corrupt, unloadable, or unaccounted for. Any intentional asset relocation or delivery-mode change requires documentation and user approval.
+
+### 14.3 Powerful, complete RANI engine — required product outcome
+- Deliver a coherent engine combining reliable Persian speech recognition, natural Persian language understanding, contextual multi-turn conversation, high-quality Persian speech output, and a safe Android action/tool execution layer.
+- Support both colloquial and standard Persian, varied wording, common ASR mistakes, follow-up context, and multi-step requests; do not depend on a small list of exact hard-coded phrases.
+- Provide a robust hybrid online/offline architecture: online AI when configured and reachable; capable local models and local commands when offline. Clearly disclose which capabilities require internet or model downloads. Do not claim offline general intelligence unless demonstrated with a real integrated local model.
+- Integrate and verify all selected speech, language, and speaker-related models end-to-end. Verify model compatibility, runtime dependencies, loading, memory use, latency, CPU/battery impact, and behavior on the target POCO F3 / Android 13.
+- Use structured intent/tool calls and a validated action registry. Enforce Android permissions, user consent, confirmation for consequential actions, and truthful execution results. Never allow model output to bypass Android security or directly execute arbitrary code.
+- Include diagnostics that show model availability/load state, online provider configuration/connection state without revealing secrets, network status, and relevant permissions. Explain failures by their actual cause rather than returning a generic refusal.
+- Preserve all previously approved requirements: «سلام رانی» wake phrase, continuous multi-turn conversation, live transcript in the app chat, separate user/assistant messages, explicit end-of-turn behavior («تموم شد» or a visible control), independent service and speech controls, user-approved permissions, and phone-only development/test workflow.
+- Optimize for real usefulness and reliability on the user's actual device, not feature-count claims or a successful APK build alone.
+
+### 14.4 Mandatory recovery and release acceptance checklist
+- [ ] Inspect all relevant historical commits/tags and identify the last known-good approximately 200 MB version/artifact.
+- [ ] Produce a complete deleted/missing-file comparison against current HEAD.
+- [ ] Restore every recoverable deleted project file and asset; document any exception with path, reason, and user approval.
+- [ ] Verify every restored archive and nested archive is extracted to the correct destination and every required model has all companion files.
+- [ ] Verify model checksums/integrity, runtime compatibility, successful loading, and actual inference.
+- [ ] Compare old and new APK contents and account for the full size difference.
+- [ ] Trace and test the complete audio-to-response-to-action pipeline, not isolated classes.
+- [ ] Test varied Persian speech, colloquial paraphrases, follow-up turns, multi-step requests, network loss, invalid API credentials, missing permissions, and model-load failures.
+- [ ] Run regression tests for wake phrase, live chat transcript, end-of-turn handling, TTS, service controls, and phone actions.
+- [ ] Build and install/update on POCO F3; test actual features on-device and record results.
+- [ ] Deliver the APK only with a clear inventory, known limitations, test evidence, and exact artifact/commit reference.
+
+**Release-blocking rule:** A smaller APK, successful compilation, or presence of AI-related class names is not evidence of a complete engine. The release is not accepted until the missing-file audit is closed, all required assets are restored or explicitly approved for replacement, and the end-to-end acceptance tests pass on the target device.
+
+**User's explicit priority:** Restore all deleted files and deliver a genuinely powerful, complete, reliable RANI AI engine. Do not trade away existing capabilities for a smaller APK or a superficial build success.
