@@ -32,6 +32,7 @@ public class VoiceService extends Service {
     public static final String ACTION_CHAT_HISTORY_UPDATED = "com.rani.ai.action.CHAT_HISTORY_UPDATED";
     public static final String ACTION_END_TURN = "com.rani.ai.action.END_TURN";
     public static final String ACTION_RELOAD_SPEAKER_MODEL = "com.rani.ai.action.RELOAD_SPEAKER_MODEL";
+    public static final String ACTION_SERVICE_STATE_CHANGED = "com.rani.ai.action.SERVICE_STATE_CHANGED";
     public static final String EXTRA_CHAT_TEXT = "chat_text";
     public static final String EXTRA_CHAT_MESSAGE_ID = "chat_message_id";
     private static final String CHANNEL_ID = "rani_voice_channel";
@@ -115,6 +116,7 @@ public class VoiceService extends Service {
                 .putBoolean("speech_engine_loaded", false)
                 .putBoolean("speaker_engine_loaded", false)
                 .apply();
+        broadcastServiceState();
         if (!serviceRunning) {
             serviceRunning = true;
             new Thread(() -> {
@@ -215,6 +217,12 @@ public class VoiceService extends Service {
         });
         if (started && pendingSpeakerEnrollment) mainHandler.post(this::startSpeakerEnrollment);
         return started;
+    }
+
+    private void broadcastServiceState() {
+        Intent update = new Intent(ACTION_SERVICE_STATE_CHANGED);
+        update.setPackage(getPackageName());
+        sendBroadcast(update);
     }
 
     private void broadcastEnrollment(String status, int count, boolean done) {
@@ -616,6 +624,7 @@ public class VoiceService extends Service {
                 .putBoolean("speech_engine_loaded", false)
                 .putBoolean("speaker_engine_loaded", false)
                 .apply();
+        broadcastServiceState();
         mainHandler.removeCallbacksAndMessages(null);
         pendingTurn.setLength(0);
         pendingTurnSnapshot = "";
