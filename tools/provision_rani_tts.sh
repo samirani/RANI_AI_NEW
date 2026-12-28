@@ -5,8 +5,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ASSET_DIR="$ROOT/app/src/main/assets/tts"
 TMP_DIR="$ROOT/.rani-tts-provision"
 RELEASE="https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models"
-MODEL_ARCHIVE="vits-piper-fa_IR-amir-medium.tar.bz2"
-MODEL_SHA256="46af65c1cdd86ec300db3998f2bf31a68d9e38da930c0655c1ff6f610e84f864"
+MODEL_ARCHIVE="vits-piper-fa_IR-reza_ibrahim-medium.tar.bz2"
+MODEL_SHA256="c5a6c1da647f93e284c7956013dd2262210365b80a4870bc28f1ba7bc1f00bfe"
 ESPEAK_ARCHIVE="espeak-ng-data.zip"
 ESPEAK_SHA256="bc4525eafe31b4e3f5e43aea495f3169e97dd2544f1bbfe95514ce8a61baee39"
 
@@ -20,13 +20,13 @@ if [[ -s "$ASSET_DIR/model_fa.onnx" && -s "$ASSET_DIR/tokens_fa.txt" \
   exit 0
 fi
 
-echo "Downloading the pinned Persian Piper male voice model (build-time only)..."
+echo "Downloading the pinned Persian Piper Reza Ibrahim male voice model (build-time only)..."
 curl --fail --location --retry 3 "$RELEASE/$MODEL_ARCHIVE" -o "$TMP_DIR/$MODEL_ARCHIVE"
 echo "$MODEL_SHA256  $TMP_DIR/$MODEL_ARCHIVE" | sha256sum --check --status
 
 mkdir -p "$TMP_DIR/model"
 tar -xjf "$TMP_DIR/$MODEL_ARCHIVE" -C "$TMP_DIR/model"
-MODEL_FILE="$(find "$TMP_DIR/model" -type f -name 'fa_IR-amir-medium.onnx' -print -quit)"
+MODEL_FILE="$(find "$TMP_DIR/model" -type f -name 'fa_IR-reza_ibrahim-medium.onnx' -print -quit)"
 TOKENS_FILE="$(find "$TMP_DIR/model" -type f -name 'tokens.txt' -print -quit)"
 if [[ -z "$MODEL_FILE" || -z "$TOKENS_FILE" ]]; then
   echo "Expected Piper model or tokens file is missing from the pinned archive." >&2
