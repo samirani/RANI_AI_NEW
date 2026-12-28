@@ -761,11 +761,27 @@ public class MainActivity extends Activity {
         String title = Manifest.permission.READ_CONTACTS.equals(permission)
                 ? "اجازه دسترسی به مخاطبین"
                 : "اجازه تماس تلفنی";
+        boolean previouslyRequested = prefs.getBoolean("requested_permission_" + permission, false);
+        if (previouslyRequested && !shouldShowRequestPermissionRationale(permission)) {
+            new AlertDialog.Builder(this)
+                    .setTitle(title)
+                    .setMessage("این مجوز قبلاً رد شده است. برای فعال‌کردن آن، تنظیمات مجوزهای برنامه را باز کن.")
+                    .setPositiveButton("باز کردن تنظیمات", (dialog, which) -> {
+                        Intent settings = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.parse("package:" + getPackageName()));
+                        startActivity(settings);
+                    })
+                    .setNegativeButton("فعلاً نه", null)
+                    .show();
+            return;
+        }
         new AlertDialog.Builder(this)
                 .setTitle(title)
                 .setMessage(reason == null ? "برای اجرای فرمان صوتی این دسترسی لازم است." : reason)
-                .setPositiveButton("ادامه و درخواست اجازه", (dialog, which) ->
-                        requestPermissions(new String[]{permission}, REQUEST_PERMISSIONS))
+                .setPositiveButton("ادامه و درخواست اجازه", (dialog, which) -> {
+                    prefs.edit().putBoolean("requested_permission_" + permission, true).apply();
+                    requestPermissions(new String[]{permission}, REQUEST_PERMISSIONS);
+                })
                 .setNegativeButton("فعلاً نه", (dialog, which) ->
                         addMessage("درخواست این دسترسی لغو شد؛ بدون اجازه، رانی این فرمان را اجرا نمی‌کند.", false))
                 .show();
