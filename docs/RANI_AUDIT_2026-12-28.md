@@ -230,3 +230,21 @@ A post-commit source review caught an over-escaped digit/slash pattern in the Gr
 At the user's explicit request, confirmed that the recent Qwen model integrity-pin correction, verified HTTP range-download implementation, and local Apache-2.0 license staging remediation are documented in both this master specification and the dated audit log. The current source commit is `20ceab14231a3e414b5732928dd056b57aa870d7`. The related GitHub Actions run #265 (`52357045382`) was observed in progress at the APK build step; no successful build, verified APK artifact, release, or device test is claimed at this checkpoint.
 
 **Documentation rule reaffirmed:** every subsequent source/configuration change, technical investigation, decision, test result, and build outcome must be recorded in both documents in the same commit as the change, with an exact Iran-local timestamp. If both documents cannot be updated in that same operation, stop before applying the source/configuration change and tell the user why.
+
+
+## 2026-12-28T21:54:13.529+03:30 — Run #265 Java compilation failure and source remediation
+
+**Observed run:** GitHub Actions run [#265](https://github.com/samirani/RANI_AI_NEW/actions/runs/52357045382), built commit `20ceab14231a3e414b5732928dd056b57aa870d7`. The Qwen model range-download and SHA-256 verification completed, and local Apache license staging no longer blocked the build. Gradle reached Java compilation, then failed with three source errors:
+
+1. `ChatMessageStore.clearDraft` called `remove(KEY_DRAFT)` on `SharedPreferences` rather than on its `Editor`.
+2. `Settings.ACTION_TEXT_TO_SPEECH_SETTINGS` is not present in the compile SDK API surface.
+3. `MainActivity.uiText` contained the same switch case label twice.
+
+**Source fixes in this commit:**
+- Changed draft cleanup to `getSharedPreferences(...).edit().remove(...).apply()`.
+- Replaced the unavailable TTS settings constant with the Android Settings intent action string `com.android.settings.TTS_SETTINGS`; the existing exception handling and generic Settings fallback remain in place. Availability on MIUI must still be verified on device.
+- Removed the duplicate `uiText` switch case while preserving the remaining translation mapping.
+
+**Files changed:** `app/src/main/java/com/rani/ai/ChatMessageStore.java`, `app/src/main/java/com/rani/ai/MainActivity.java`, `RANI_MASTER_SPEC.md`, and `docs/RANI_AUDIT_2026-12-28.md`.
+
+**Validation status:** fixes are source-reviewed but not yet compiled. Run #265 failed before unit tests, lint, APK assembly, APK verification, or artifact upload could complete. No APK exists from that run. A new automatic build is expected from this app-source commit; inspect its exact result before claiming these fixes pass. No device test has been performed.

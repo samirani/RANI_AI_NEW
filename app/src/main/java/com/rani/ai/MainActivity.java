@@ -320,7 +320,7 @@ public class MainActivity extends Activity {
         Button ttsSystemSettingsButton = actionButton("تنظیم موتور گفتار اندروید (AvaCore)", Color.rgb(38, 125, 95), Color.WHITE);
         ttsSystemSettingsButton.setOnClickListener(v -> {
             try {
-                Intent ttsSettings = new Intent(Settings.ACTION_TEXT_TO_SPEECH_SETTINGS);
+                Intent ttsSettings = new Intent("com.android.settings.TTS_SETTINGS");
                 if (ttsSettings.resolveActivity(getPackageManager()) != null) startActivity(ttsSettings);
                 else startActivity(new Intent(Settings.ACTION_SETTINGS));
             } catch (Exception e) {
@@ -540,7 +540,7 @@ public class MainActivity extends Activity {
             case "🧠  موتور آفلاین": return "🧠 Offline engine";
             case "مدل‌های گفتار و هوش محلی همراه برنامه": return "Bundled local speech and intelligence models";
             case "تشخیص گفتار فارسی و فرمان‌های پشتیبانی‌شده روی خود گوشی انجام می‌شوند و برای کارکرد اصلی رانی به اتصال اینترنت نیاز نیست.": return "Persian speech recognition and supported RANI commands run on-device without an internet connection.";
-            case "🔊  صدای پاسخ رانی": return "🔊 RANI voice replies";
+
             case "انتخاب صدای فارسی و تنظیم بلندی پاسخ": return "Choose Persian voice and adjust reply volume";
             case "موتور آفلاین رانی": return "RANI offline engine";
             case "مدل گفتار فارسی و مغز هوشمند آفلاین همراه برنامه نصب می‌شوند و برای آماده‌سازی اولیه به دانلود جداگانه نیاز ندارند.": return "Persian speech and offline AI models are included in the app; no separate first-run download is needed.";
