@@ -107,8 +107,15 @@ public class VoiceEnrollmentActivity extends Activity {
         speakerToggle.setText("فعال‌سازی مستقل شناسایی گوینده (اختیاری)");
         speakerToggle.setTextColor(Color.WHITE);
         speakerToggle.setTextSize(13);
-        speakerToggle.setChecked(getSharedPreferences("rani_settings", MODE_PRIVATE)
-                .getBoolean("speaker_recognition_enabled", false));
+        boolean savedSpeakerToggle = getSharedPreferences("rani_settings", MODE_PRIVATE)
+                .getBoolean("speaker_recognition_enabled", false);
+        if (savedSpeakerToggle && (!SpeakerVerifier.isEnrolled(this) ||
+                !HybridSpeechManager.isSpeakerModelDownloaded(this))) {
+            savedSpeakerToggle = false;
+            getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                    .putBoolean("speaker_recognition_enabled", false).apply();
+        }
+        speakerToggle.setChecked(savedSpeakerToggle);
         speakerToggle.setOnCheckedChangeListener((button, checked) -> {
             if (checked && !SpeakerVerifier.isEnrolled(this)) {
                 button.setChecked(false);
