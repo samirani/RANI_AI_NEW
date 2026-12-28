@@ -634,3 +634,34 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - This profile is documentation-only. No build, test, install, APK generation, or device-side validation was performed as part of recording it.
 - The global no-build hold in section 14.8 remains active.
 
+### 14.14 User-approved main screen controls and removal of obsolete button (2026-12-28)
+
+**User-approved UI requirements**
+- Completely remove the visible button labeled «تموم شد» from the conversation screen. Do not merely hide it, relocate it, or leave a redundant control in the layout. Remove its UI element and any button-specific wiring that is no longer needed, while preserving any genuinely required speech-turn finalization behavior through an appropriate interaction (for example, silence/final-result handling) rather than this button.
+- The bottom control area must contain exactly two independent controls:
+  1. **Assistant/service ON/OFF:** one master control that starts and stops the actual assistant foreground service. Its color/visual state must change to reflect the real, verified service state (not just a local UI toggle). It must clearly distinguish ON from OFF and stay synchronized after service startup failure, process recreation, navigation, or service death/restart.
+  2. **Assistant speech output mute/unmute:** a separate control that only enables or disables spoken TTS responses. It must not start or stop the assistant service, microphone listening, wake-word recognition, or text responses. Its visual state must independently reflect whether speech output is enabled or muted.
+- The two controls must remain independent in both behavior and state. Changing one must not implicitly change the other.
+- Do not add a third «تموم شد» button or another redundant master/service control to the bottom control area.
+- The settings screen must remain a separate screen and must not overlay or obscure the conversation screen.
+
+**Current app defects reported by the user after installing the current APK (2026-12-28; user report, not independently verified)**
+- The assistant never reaches a genuinely ready/active state; the service ON/OFF control remains red and no assistant voice starts.
+- Two in-app downloads fail (the user reports both are unsuccessful); the exact failing assets and root causes still require source/log verification. The screenshot previously showed a SHA-256 verification failure for a downloaded model, but this alone does not establish the cause of both failures.
+- The settings UI appears over the conversation screen instead of opening as a separate screen.
+- These are open defects, not accepted behavior. Diagnose them before proposing another APK install.
+
+**Acceptance checks on POCO F3**
+1. Confirm the bottom area contains only the two independent controls described above; «تموم شد» is absent.
+2. Start the assistant and verify the actual foreground service becomes active; the master control changes to its ON color only after confirmed startup.
+3. Stop the assistant and verify the service stops and the master control changes to its OFF color.
+4. Toggle speech mute/unmute while the assistant remains active; verify only TTS output changes and recognition/text interaction continues.
+5. Toggle the assistant service while speech is muted; verify the speech mute setting remains unchanged.
+6. Navigate to settings and back; verify settings occupy a separate screen and the conversation remains intact.
+7. Test startup failures and service death/restart; verify the master control never falsely reports ready/ON.
+8. Investigate both failed downloads independently, verify each asset URL, expected size, pinned SHA-256, HTTP response, storage availability, and extraction/loading path; do not weaken or remove integrity checks merely to make downloads appear successful.
+
+**Status**
+- Requested / designed at the requirements level.
+- Not yet implemented, built, device-tested, or accepted. Do not claim completion until the source is changed and the POCO F3 acceptance checks pass.
+- The standing no-build hold in section 14.8 remains active. Do not build or publish an APK as part of recording this requirement.
