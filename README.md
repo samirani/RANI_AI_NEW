@@ -9,7 +9,7 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 - Wake phrase: «سلام رانی».
 - Persian conversational speech recognition with live partial text shown on the **main chat screen**, not in notification text.
 - Voice and typed messages share one persistent chat history. RANI replies appear as separate assistant messages.
-- Pauses do not automatically end a user turn. The spoken phrase «تموم شد» ends the turn; removal of the visible end-turn button is still pending Stage 4.
+- Pauses do not automatically end a user turn. The spoken phrase «تموم شد» ends the turn. There is no visible end-turn button.
 - Foreground notifications show service/model status only; they are not the conversation UI.
 - Service on/off and spoken-response on/off are independent controls. Persian TTS prefers an installed offline male voice when the engine identifies one, offers a voice picker, and has a configurable output-volume slider; Android system volume remains the final loudness limit.
 - Android permissions are requested when the relevant feature is used. Accessibility and other special permissions require the user's own approval in Android settings.
