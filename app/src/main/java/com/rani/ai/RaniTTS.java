@@ -74,7 +74,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                     tts.setSpeechRate(0.90f);
                     tts.setPitch(male ? 0.96f : 0.90f);
                     voiceStatus = male
-                            ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
+                            ? "صدای فارسی‌ای که موتور با برچسب مردانه معرفی کرده انتخاب شد؛ این برچسب به اطلاعات موتور وابسته است."
                             : "صدای فارسی آماده است؛ صدای مردانه آفلاین مشخصی پیدا نشد و زیر و بمی پایین‌تر انتخاب شد. برای آفلاین ماندن، صدای فارسی آفلاین را در موتور TTS گوشی نصب کن.";
                     tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                         @Override public void onStart(String id) { }
@@ -163,7 +163,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
         boolean male = applied && isMaleVoice(selected);
         tts.setPitch(male ? 0.96f : 0.90f);
         voiceStatus = male
-                ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
+                ? "صدای فارسی‌ای که موتور با برچسب مردانه معرفی کرده انتخاب شد؛ این برچسب به اطلاعات موتور وابسته است."
                 : "صدای فارسی آماده است؛ صدای مردانه آفلاین مشخصی پیدا نشد و زیر و بمی پایین‌تر انتخاب شد.";
     }
 
@@ -179,7 +179,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                             .edit().putString("tts_voice_name", selectedVoiceName).apply();
                     tts.setPitch(isMaleVoice(voice) ? 0.96f : 0.90f);
                     voiceStatus = isMaleVoice(voice)
-                            ? "صدای فارسی مردانه انتخاب شد؛ بلندی خروجی روی حداکثر مجاز TTS است."
+                            ? "صدای فارسی‌ای که موتور با برچسب مردانه معرفی کرده انتخاب شد؛ این برچسب به اطلاعات موتور وابسته است."
                             : "صدای فارسی انتخاب شد؛ برای صدای مردانه، یک صدای مردانه نصب‌شده را انتخاب کن.";
                     return true;
                 } catch (Exception e) {
