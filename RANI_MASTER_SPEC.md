@@ -1249,3 +1249,51 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - آخرین commit سورس VoiceService: `3cd627d491d9fc6e000594196516e112e128cf00`; آخرین commit سورس MainActivity: `0be914b56455ccf8e97eb8aa1681612ac8cd8e5`; آخرین commit سورس AudioRecorder: `fa09a8f878e838ec0acecb6d0946047d4a4debeb`; آخرین commit سورس HybridSpeechManager: `11a48cb5fb87e89bbccef91ff21bc4ee0505d1e5`.
 - نتیجه: نقص‌های قطعی مدیریت خطا/آزادسازی/گزارش وضعیت در سورس اصلاح شده‌اند. علت نهایی تجربهٔ قبلی کاربر هنوز تا مشاهدهٔ خروجی واقعی runtime یا لاگ دستگاه قابل اثبات نیست.
 - Build، lint، تست خودکار، GitHub Actions، APK، نصب و تست POCO F3 انجام نشدند. no-build hold حفظ شد.
+
+
+## 14.40 — Stage 2 final packaging reconciliation and storage-preflight correction (2026-12-28 19:02:05 +03:30)
+
+- Confirmed the pinned Qwen3 dynamic INT4 artifact with SHA-256 `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9` is exactly **344,686,592 bytes (328.72 MiB)** at the selected upstream artifact. The combined pinned Nava Q8 + Qwen payload is **417,596,673 bytes (398.25 MiB)** before APK packaging overhead.
+- Found that both `app/build.gradle` and `BundledModelInstaller.kt` used a 300 MiB Qwen minimum for storage preflight, lower than the exact pinned file size. Updated both to 344,686,592 bytes so first-run free-space checks account for the actual asset plus the existing 128 MiB safety margin. Commits: `e7194a8b81aef747073f06cc81f685b09c28ae31`, `91a80bcb3da6cca7d3a60af69d102a10f25892c0`.
+- Rechecked all four Nava SHA-256 values between Gradle staging and the runtime installer, plus the Qwen SHA-256 and exact minimum size; all match. Build-time staging remains pinned and checksum-verified; runtime ASR/LLM loaders have no model HTTP downloader.
+- Stage 2 disposition: **bundled-model design and source-level packaging/preflight are complete** for Nava Nano Q8 + Qwen3-0.6B, with CAM++ excluded. This does not mean the APK has been built or the model files have been loaded on the POCO F3. The TTS dependency is explicitly the Android system-default engine; AvaCore can provide offline Persian when selected as default and its offline Persian voice is available, but TTS is not embedded in the APK.
+- The model payload estimate in earlier sections is superseded by the exact size above. The exact APK size, extracted storage use, copy duration, model loading, RAM, thermal and battery behavior remain unmeasured.
+- No Gradle task, compilation, lint, test task, workflow dispatch, APK, installation or device test was run. The build hold remains active.
+- Source evidence: `app/build.gradle`, `BundledModelInstaller.kt`; upstream exact artifact size and digest: https://huggingface.co/litert-community/Qwen3-0.6B/discussions/13 .
+
+## 14.41 — Stage 4 voice-turn and wake-remainder stabilization (2026-12-28 19:02:05 +03:30)
+
+- `WakeWordManager.java` now uses Persian-language normalization rather than command-only fuzzy normalization when matching «سلام رانی». Added `extractAfterWakePhrase()` to locate the wake phrase token-by-token while returning the following transcript in its original recognized form.
+- `VoiceService.java` no longer applies `IntentNormalizer.normalize()` to the words spoken immediately after the wake phrase. This prevents command vocabulary substitutions from altering ordinary speech before it enters the chat turn.
+- Stabilized spoken end-turn suffix handling for «تموم شد»، «تمام شد»، «تمومش کن» and «پایان صحبت»: punctuation, zero-width non-joiner and Arabic/Persian yeh variants are accounted for when detecting and removing only the terminal phrase. The visible end-turn button remains absent; the spoken phrase remains the supported control.
+- Source commits: WakeWordManager `c55acb5effd1d30a5ee01c7b3002e70e1183bc09`; VoiceService end-turn/wake preservation `69ed5bf23b0af96cb7d0e7360dd87890dee2e691`, regex correction `b48bf9d11499052f04c47928101899d71342b654`, and Arabic/Persian yeh handling `c2efb6f7032db277b88c5a113aa88c3eea7167fb`.
+- An isolated Java logic harness passed 11 cases: eight end-turn suffix cases (including punctuation, ZWNJ and Arabic yeh) and three wake-remainder cases. This is not an Android build or a device-level ASR test.
+- No build, compile, lint, Gradle test, APK, installation or POCO F3 device test was run.
+
+## 14.42 — Stage 5 voice-call source audit and static checks (2026-12-28 19:02:05 +03:30)
+
+- Re-reviewed `DeviceActions.java`, `CommandExecutor.java`, `VoiceService.java` and `MainActivity.java` call/permission paths.
+- Confirmed source flow: one phone number or a uniquely resolved contact is required; multiple numbers and ambiguous contact matches are rejected; READ_CONTACTS is requested only when a contact lookup is needed; a separate call-specific spoken confirmation is required; CALL_PHONE is checked only after that confirmation; the direct path uses `TelecomManager.placeCall()`; failure/declined permission falls back to `ACTION_DIAL`; pending confirmation expires after 60 seconds; cancel clears it.
+- A bare «بله»/«باشه» is not sufficient. The response states that the call request was sent to Android and does not claim the call connected.
+- Removed the settings-page pre-grant buttons for READ_CONTACTS and CALL_PHONE so those runtime permissions are requested at point of use. Their explanatory consent dialog remains. The unused overlay-access button was also removed.
+- The full source invariant pass reported **27/27 checks passed**, including the call confirmation, permission, ambiguity, timeout and dialer-fallback checks. This is source-level validation only; no real call was placed, no contact database was queried on the phone, and no Android permission dialog was exercised.
+- No build, compile, lint, Gradle test, APK, installation or POCO F3 device test was run.
+
+## 14.43 — Stage 6 repository-wide static audit and remediation (2026-12-28 19:02:05 +03:30)
+
+- Re-scanned the active Android Java/Kotlin/XML/Gradle sources, manifest, accessibility configuration, README, migration notes and build workflow. Eight modified Java/Kotlin/Gradle files passed delimiter/string/comment-aware structural-balance checks.
+- Fixed foreground microphone startup: RECORD_AUDIO is checked before `startForeground()`; runtime exceptions from foreground-service startup are caught and reported as a real service error. The asynchronous startup worker now checks whether the service is still active and closes its local ASR manager if stop occurs during initialization. Commit: `73760aa67715e68e15c7125611a4a684f96bf618`.
+- Fixed the single-slot TTS initialization queue: RaniTTS now uses a bounded FIFO queue (maximum eight pending utterances), serializes playback, and completes/cancels callbacks without overwriting the previous pending utterance. Mute clears queued speech before stopping the active utterance. Commits: `d4ab6f507bc9c6799e1f3092b5d0d30b6b31355a`, `b5ffa52d9590cfce8143185b7d2169ac2b26d83d`.
+- Removed unused `AiClient.java`, which retained an obsolete plaintext API-key path; the active Hooshi client stores its API key using Android Keystore encryption. Commit: `b08e84bd5386eba6fe4263970f76230bd00a3b76`.
+- Removed dormant, incompatible `SpeakerVerifier.java` and the stale CAM++ installer methods/hash from `BundledModelInstaller.kt`; no Persian-validated speaker model is currently staged or active. Commits: `26ac3a7b92e5ff46b88c5a113aa88c3dd5fd9806021488b` (file removal) and `3de704d68e44097a8707cbf7a06229491a8802af` (installer cleanup).
+- Removed unused contacts/call pre-grant controls and overlay-access UI. Accessibility configuration now subscribes only to window-state changes rather than content-change and focus events; its screen-reading/gesture capability still requires the user to enable the service manually. Recent notification text is capped at 500 characters per item and 12 items, and the UI explains that notification content is retained locally. Related commits: `10290aeb1bffcd7a8c7c72e64d8bf64ad61bf67f`, `541f15a41d2046c354e71d6e5179090f3242e909`, `f5d61660e2ff29a0aea7044b168a9a9a75563b20`, `0f5f44b76ab0b9ba83d3de04f6907bc5d20936c9`, `b8c18efbb927836e66b4b3d38fca7f24ae33060a`.
+- Confirmed the GitHub Actions workflow remains hard-disabled with `if: false`; there are no `src/test` source files in the repository. No build/test workflow was dispatched.
+- Audit disposition: the **source-level audit pass is complete**, not product acceptance. Outstanding verification/risks remain: chat history (up to 300 messages) and recent notification history are app-private but not encrypted at rest; the dictionary data download is separate from ASR/LLM model downloads and does not constitute a validated Persian ASR lexicon; Nava accuracy/wake-word battery and false-activation behavior, Qwen quality/RAM/thermal performance, AvaCore Persian TTS output, Hooshi HTTP 401, and actual Android action behavior remain unverified. Transitive dependency license inventory remains a public-distribution gate.
+- No build, compile, lint, automated Gradle test, APK, installation or device test was run. Build hold remains active.
+
+## 14.44 — Stage 7 Persian speaker-verification review (2026-12-28 19:02:05 +03:30)
+
+- Reviewed the Persian ECAPA research lead, multilingual TidyVoice/WeSpeaker candidate, its Persian trial-data limits, ONNX export route and Android runtime gap. No candidate currently passes all required gates: public exact weights, compatible redistribution license, reproducible Persian-only evaluation with EER/FAR/FRR, reproducible Android preprocessing/runtime and POCO F3 resource measurements.
+- TidyVoice remains a research candidate only; it is not selected, bundled or enabled. CAM++ zh/en remains rejected for the Persian criterion.
+- Removed the dormant 192-dimensional legacy verifier and stale speaker installer path so the application cannot accidentally treat that incompatible code as a working feature. No enrollment UI or speaker model is active. The user's optional voice-signature requirement remains recorded and is **not withdrawn**; implementation stays unavailable until a Persian-suitable model passes validation.
+- No model was downloaded or bundled. No build, test, APK, installation or device test was run.
