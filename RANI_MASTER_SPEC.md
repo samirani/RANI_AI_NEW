@@ -913,3 +913,42 @@ This addendum makes the remaining owner-voice work explicit as release-blocking 
 - Current implementation readiness: not established. The existing source audit found Qwen3-0.6B requires a separately downloaded file and has no verified packaged-asset load path; general offline answer quality and device performance are unverified.
 - Online endpoint removal: not yet performed; it must wait until the full call-site audit and a minimal migration plan are complete.
 - Offline knowledge library: target architecture documented; actual source corpus, rights, packaging, retrieval quality, and storage budget remain to be researched and implemented.
+
+
+### 14.23 Modular multi-engine architecture and expandable offline knowledge (2026-12-28)
+
+**User-approved direction**
+- The user wants RANI to be designed as a multi-part / multi-engine assistant with substantial room for offline information, and accepts a larger application/package size.
+- Interpret "multi-core" at the product architecture level as multiple specialist engines and knowledge domains coordinated by a central router. Do not confuse this with adding CPU cores or assume that a larger APK automatically increases runtime capability.
+- Storage size is allowed to grow when justified by useful, legally distributable offline models and knowledge. Runtime memory, thermal limits, battery use, and Android process constraints still require engineering and measurement on the target POCO F3.
+
+**Target architecture**
+1. **Central orchestrator:** understands the request, selects the appropriate specialist engine or knowledge collection, combines results, and produces one coherent Persian response.
+2. **General conversation/reasoning engine:** everyday conversation, explanations, planning, writing, summarization, and general reasoning within measured model capabilities.
+3. **Science and mathematics collection/skills:** mathematics, physics, chemistry, biology, and educational explanations, with deterministic calculators or solvers where appropriate.
+4. **Health information collection/skills:** general health education and safe guidance, with clear uncertainty and urgent-care boundaries; never present the assistant as a clinician or diagnosis system.
+5. **Technology and computing collection/skills:** Android, phones, computers, networking, programming, and troubleshooting.
+6. **Language engine/collection:** Persian language, grammar, writing, translation, and other supported languages.
+7. **History, geography, and culture collection:** dated and sourced reference material.
+8. **Everyday practical knowledge collection:** cooking, household skills, learning, work, and general how-to guidance.
+9. **Device-action engine:** phone capabilities routed only through the validated action registry and Android permission/confirmation boundaries.
+10. **Speech subsystem:** local Persian ASR, wake phrase, and local TTS where compatible assets and licenses permit.
+11. **Expandable offline knowledge library:** separate versioned, searchable collections that can be enlarged independently and routed by topic.
+
+**Implementation principles**
+- Prefer one capable central local LLM plus multiple specialist retrieval collections and deterministic tools before loading many full LLMs simultaneously. Specialist LLMs may be added only when they demonstrate a meaningful quality advantage and fit the device's runtime budget.
+- Use modular interfaces so each knowledge domain or specialist engine can be added, updated, disabled, or diagnosed without destabilizing unrelated functions.
+- Support domain-specific retrieval, source metadata, ranking, deduplication, and conflict handling. The orchestrator should combine evidence and explain uncertainty rather than blindly concatenate documents.
+- Keep knowledge data separate from executable code and model weights. A large offline library may use indexed/compressed data files; it must not be loaded wholly into RAM.
+- Each module/collection must document scope, supported languages, source provenance, redistribution license, version/date, storage size, integrity hash, dependencies, and known limitations.
+- No copyrighted or restricted corpus may be bundled without redistribution rights. Prefer public-domain, openly licensed, or explicitly licensed sources and preserve attribution/required notices.
+- A module's failure must be isolated: missing/corrupt science data must not prevent ordinary chat, ASR, or phone controls from starting.
+- The user accepts larger install size, but do not assume unlimited storage or RAM. Estimate total APK/app footprint and peak concurrent memory; load only the needed model/collection and release resources when idle.
+- Evaluate whether the POCO F3 can run selected engines sequentially or concurrently. Default to on-demand loading and bounded concurrency to reduce memory pressure, heat, and battery drain.
+- Do not claim that multiple specialist modules guarantee correctness or that offline knowledge is current. Display dated source context and state when current/live information cannot be known offline.
+
+**Acceptance and status**
+- Create an inventory of candidate model engines, runtimes, specialist tools, and offline source collections before selecting or bundling them.
+- Produce a dependency map and storage/RAM budget for the complete offline package, including ASR, LLM, tokenizer/config/runtime files, TTS, indexes, and knowledge collections.
+- Later, with separate user authorization, measure startup, topic routing, retrieval relevance, Persian answer quality, memory peak, latency, thermal behavior, and battery impact on the POCO F3.
+- This is an approved architecture direction only. No multi-engine implementation or performance validation is claimed yet. The standing no-build/no-device-test hold remains active.
