@@ -253,7 +253,6 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
 
     public void stop() {
         TextToSpeech engine = tts;
-        if (engine != null) engine.stop();
         String id;
         List<Runnable> callbacks = new ArrayList<>();
         synchronized (this) {
@@ -263,6 +262,7 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                 if (callback != null) callbacks.add(callback);
             }
         }
+        if (engine != null) engine.stop();
         if (id != null) finishUtterance(id);
         for (Runnable callback : callbacks) callback.run();
     }
