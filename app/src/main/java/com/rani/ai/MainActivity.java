@@ -368,6 +368,7 @@ public class MainActivity extends Activity {
             catch (Exception e) { addMessage("تنظیمات دسترسی اعلان‌ها باز نشد.", false); }
         });
         phoneSection.addView(notificationAccessButton, params(-1, dp(42), 0, 4, 0, 7));
+        phoneSection.addView(text("با فعال‌کردن این دسترسی، رانی حداکثر ۱۲ اعلان اخیر را فقط روی گوشی نگه می‌دارد؛ متن اعلان‌ها ممکن است خصوصی باشد.", 11, Color.rgb(170, 190, 210), false), params(-1, -2, 0, 0, 0, 6));
         voiceSection.addView(text("صدای پاسخ رانی", 16, Color.WHITE, true), params(-1, -2, 0, 5, 0, 4));
         TextView ttsVolumeLabel = text("", 13, Color.rgb(190, 205, 224), false);
         int initialTtsVolume = Math.max(10, Math.min(100, Math.round(prefs.getFloat("tts_volume", 1.0f) * 100f)));
