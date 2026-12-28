@@ -1,47 +1,51 @@
-# RANI AI speech engine replacement
+# RANI AI speech and offline-model architecture
 
-RANI AI no longer uses Vosk.
+**Status (2026-12-28): source-level migration implemented; compilation and device runtime remain unverified.** The current baseline is described in `RANI_MASTER_SPEC.md`; this document records model-specific implementation details.
 
-## On-device speech recognition
+## Persian streaming ASR
 
-- Model: Shenava Rizeh v1.6, Sherpa-ONNX streaming Zipformer2.
-- Languages: Persian and English.
-- Runtime: existing Sherpa-ONNX Android runtime, CPU provider.
-- Model files are downloaded by the user from inside the app and stored in the app's private files directory.
+- Model: Nimruz/Nava-Nano-v1 Q8 streaming Zipformer2 transducer.
+- Immutable model revision: `30233584c981e593b36394812b99525d887b08bd`.
+- Runtime: sherpa-onnx Android v2.0.4, CPU provider, 16 kHz PCM, 80-dimensional features, Zipformer2 transducer, modified beam search with four active paths.
+- App runtime threads: two. Endpoint detection remains enabled for RANI's multi-segment conversational flow; the upstream reference transcribe script disables endpoint detection for its batch-style example.
+- Required files: `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, `tokens.txt`.
+- Upstream SHA-256:
+  - encoder: `bd3109e2884bc24ede4c106a85bdc092c3e9fd9b1283190de17d50f81d1cb356`
+  - decoder: `437b56fea3046342df20362a6dfb42cc0b252651c92615d203b03d67142168e8`
+  - joiner: `f13b0cb908e8beddf161ec9f97279459a5856ca218c911e08c3b00e72f504705`
+  - tokens: `fb632348a1aea97e363b5d525b66edd6f712789fc232ab5b9c02b79514e48fb4`
+- License: Apache-2.0. Upstream attribution/modification notices are retained; the model files are redistributed unchanged.
+- Source: https://huggingface.co/Nimruz/Nava-Nano-v1
 
-Model card: https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6-sherpa-onnx
+## Local language model
 
-**Model license:** GPL-3.0 (as declared in the model repository). Review the model license and distribution obligations before distributing a build that downloads or bundles these weights.
+- Model: `Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`, 328 MiB, Apache-2.0.
+- Immutable repository revision: `2670e142a0d16a1b685be6604e5b4f2b31a826d7`.
+- SHA-256: `96491bb0f78fa68098bf8f1d3628194c97041aff7894f8cc29303b3acdb877a9`.
+- Runtime: LiteRT-LM Android 0.20.0, CPU backend.
+- Model context: 4096 tokens. App output is capped at 220 tokens; recent chat context is bounded. Initialization checks available system memory and declines to load when less than 2250 MiB is available, avoiding an unsafe attempt under low-memory conditions.
+- This is a compact local command/dialog fallback, not a large general reasoning model. Peak RSS reported by the upstream project was about 1.9 GiB on a different Android device and is not a POCO F3 measurement.
+- Source: https://huggingface.co/litert-community/Qwen3-0.6B
 
-## On-device speaker identity
+## Bundling and local installation
 
-- Model: 3D-Speaker CAM++ Chinese/English speaker embedding model distributed by sherpa-onnx.
-- Three enrollment utterances are converted to embeddings and averaged into a local speaker profile.
-- The final averaged profile is stored in app-private SharedPreferences as AES-GCM ciphertext; the encryption key is held by Android Keystore. Partial enrollment sums stay in memory only. Raw enrollment audio is not uploaded or persisted.
-- Speaker similarity is a convenience check, not liveness detection or strong authentication. A replayed or synthesized recording may pass. Do not use it alone to authorize sensitive actions.
+- `app/build.gradle` defines `stageRaniModelAssets`, a preBuild task that downloads only immutable model revisions, checks SHA-256 and minimum sizes, and stages the files under generated APK assets. Model binaries are not committed as ordinary Git blobs.
+- The build task includes third-party model notices and the complete Apache-2.0 license text.
+- `BundledModelInstaller.kt` copies the bundled ASR/Qwen assets into app-private storage using temporary files, verifies hashes, syncs and atomically renames each file, then writes a group verification marker.
+- `HybridSpeechManager.kt` and `LocalLanguageEngine.kt` load only the verified app-private paths. They contain no runtime HTTP model downloader.
+- Main settings no longer expose ASR/Qwen model download buttons. Diagnostics report bundled asset state. The separate optional dictionary data-download feature is not a model download and remains independent.
+- Build-time staging and first-run extraction are implemented in source but have not been executed. No APK has been built.
 
-Model download: https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
-- The selected CAM++ checkpoint is trained on Chinese/English speech, not Persian; accuracy with Persian speech, Shirazi accent, noise and the Poco F3 microphone must be calibrated with real samples before relying on verification.
-- The initial cosine threshold is 0.50 and is only a starting point, not a validated security threshold.
-- Model license: Apache-2.0.
+## Speaker identity
+
+The former optional CAM++ speaker-enrollment and speaker-verification feature has been removed from the current product baseline. The selected checkpoint was not validated for Persian/Shirazi speech and is not required for ASR, local language inference, TTS or phone commands. No CAM++ weights are bundled.
 
 ## Text-to-speech
 
-RaniTTS is intentionally unchanged. This migration replaces Vosk speech recognition and Vosk speaker vectors; it does not remove Android TextToSpeech or alter the response voice.
+- `RaniTTS` uses Android's standard `TextToSpeech` API and the currently selected system-default engine.
+- AvaCore can provide offline Persian speech on the target phone when installed, selected as Android's default TTS engine, and exposing an offline Persian voice. RANI does not embed AvaCore code or force the user's system engine selection.
+- TTS is not self-contained in the RANI APK; other devices need a compatible offline Persian system TTS provider. Runtime confirmation on the POCO F3 remains pending.
 
-## Build policy
+## Build and verification policy
 
-Do not run GitHub Actions or create an APK until the user explicitly says: «برنامه‌شو بساز».
-
-
-## Dedicated owner voice enrollment screen
-
-- A dedicated `VoiceEnrollmentActivity` displays the three fixed Persian enrollment phrases in order.
-- It shows enrollment progress and service status, and supports starting again, canceling, and clearing the locally stored voice profile.
-- The foreground voice service broadcasts progress after each accepted speaker embedding and reports retry/failure/completion states to the screen.
-- Canceling removes only the in-progress enrollment samples; a previously saved owner profile remains intact.
-- The three samples are averaged and normalized before the final speaker profile is encrypted and stored locally. Legacy plaintext profiles are migrated to encrypted storage when possible; deleting the profile also deletes its Android Keystore key.
-- Sherpa-ONNX must produce a valid, finite, non-zero speaker embedding (at least 32 dimensions); samples without a usable embedding are rejected and the same phrase is requested again.
-- Raw microphone audio is not written to a file by this enrollment screen.
-
-No APK build or GitHub Actions build workflow is enabled until the user explicitly asks to build the app.
+Do not dispatch GitHub Actions, build an APK, install or request device testing until the user separately authorizes a build. Source changes remain uncompiled and unverified. The next verification pass must check Gradle configuration, model staging, extraction, checksums, sherpa runtime loading, LiteRT memory behavior, Persian accuracy and TTS output on the POCO F3.
