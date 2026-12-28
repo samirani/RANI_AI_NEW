@@ -73,3 +73,9 @@ Source edits have not been compiled. No lint, tests, APK build, GitHub Actions d
 - Dictionary research identified Lilak (Apache-2.0 morphology-aware Persian Hunspell lexicon) and persianwords (CC0-1.0 common words/names/places list) as preliminary candidates. Neither has been integrated or accepted yet; coverage, freshness, source provenance and size remain to be reviewed.
 - Nava Q8's published bundle lists only three ONNX files plus tokens.txt; no BPE vocab/model is published alongside it. Although sherpa-onnx exposes hotwords, exact Nava tokenization compatibility is unconfirmed, so hotword decoding is not enabled speculatively.
 - Source commit: `7a8a3c0e87311364c14c2272e05beec0a1207b3d`. Not compiled or tested. No APK, Actions dispatch, installation or device test; no-build hold remains active.
+
+
+#### Persian lexicon candidate quality review (2026-12-28)
+- Lilak's actual Apache-2.0 POS-tagged lexicon and affix rules were inspected. Its morphological structure is useful for Persian spelling/inflection handling, but it is a 2015 Hunspell-oriented resource, not a speech decoder language model. It is a candidate base for a separate offline text-correction layer, not a direct Nava hotword file.
+- The CC0 persianwords repository offers useful common-word/name/place lists, but quality is not production-ready: the male-name file includes unresolved merge-conflict markers and the place list contains noisy/duplicate/inconsistent entries. It must be curated before bundling.
+- No dictionary asset has been added. Do not use any list as automatic transcript replacement without confidence/context evaluation.
