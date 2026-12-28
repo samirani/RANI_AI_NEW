@@ -30,10 +30,10 @@ The new command tests exposed that common spoken forms `فلش رو روشن ک�
 1. Obtain and independently verify the SHA-256 digest of `tokens.txt` for the pinned Shenava model revision before adding checksum enforcement.
 2. Add focused tests for wake phrase matching, chat persistence/order, model validation, and permission/service state logic. Android-dependent behavior will require instrumentation or device tests.
 3. Add a checked-in Gradle Wrapper after verifying the selected Gradle distribution and wrapper checksum.
-4. Investigate the repository's parallel root `build.gradle` and `build.gradle.kts` declarations. The project currently uses Groovy `settings.gradle` and `app/build.gradle`; do not remove either root script until Gradle's selected-script behavior is confirmed.
 5. Resolve the outstanding online-provider HTTP 401 without exposing the API key. For public distribution, assess a server-side proxy rather than embedding a long-lived provider secret in the APK.
 6. Measure wake-word latency, false activations, battery, memory, heat, and microphone recovery on the target POCO F3 / Android 13.
 
 ## Build hold
 
-The user instructed that the app must not be built or sent for installation until the problems are resolved. Keep the existing workflow hard-disabled. A future no-cache compile/test/lint run and any APK build require the user's explicit approval at the appropriate stage.
+The APK-producing workflow remains hard-disabled. A separate `.github/workflows/verify.yml` workflow now runs JVM unit tests and Android lint only, without APK packaging. Its result must be inspected before claiming source verification passed. The root duplicate Kotlin DSL build file has been removed; Groovy Gradle files are canonical. No APK build, install, or device test is authorized until source-level blockers are closed and the user explicitly approves the APK build.
+
