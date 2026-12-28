@@ -13,6 +13,9 @@ import com.k2fsa.sherpa.onnx.OfflineTtsCallback;
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig;
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig;
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig;
+import com.k2fsa.sherpa.onnx.GenerationConfig;
+import com.github.csukuangfj.piper.phonemize.PiperPhonemizeKt;
+import com.github.csukuangfj.piper.phonemize.PiperPhonemizeResult;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -35,6 +38,8 @@ public final class RaniNeuralTTS {
     private static final int MODEL_ASSET_VERSION = 1;
     private static final Object ASSET_LOCK = new Object();
     private static final Object ENGINE_LOCK = new Object();
+    private static final Object PHONEMIZER_LOCK = new Object();
+    private static boolean sharedPhonemizerReady = false;
     private static OfflineTts sharedEngine;
     private static int sharedEngineReferences = 0;
 
@@ -79,10 +84,19 @@ public final class RaniNeuralTTS {
             }
             available = true;
 
+            synchronized (PHONEMIZER_LOCK) {
+                if (!sharedPhonemizerReady) {
+                    int phonemizerStatus = PiperPhonemizeKt.piperPhonemizeInitialize(espeak.getAbsolutePath());
+                    if (phonemizerStatus < 0) {
+                        throw new IllegalStateException("Persian Piper phonemizer initialization failed");
+                    }
+                    sharedPhonemizerReady = true;
+                }
+            }
+
             OfflineTtsVitsModelConfig vits = OfflineTtsVitsModelConfig.builder()
                     .setModel(model.getAbsolutePath())
                     .setTokens(tokens.getAbsolutePath())
-                    .setDataDir(espeak.getAbsolutePath())
                     .setLexicon("")
                     .setNoiseScale(0.5f)
                     .setNoiseScaleW(0.333f)
@@ -290,27 +304,49 @@ public final class RaniNeuralTTS {
             synchronized (audioLock) { activeTrack = track; }
 
             final AudioTrack output = track;
-            synchronized (ENGINE_LOCK) {
-                if (closed || current != sharedEngine) return;
-                current.generateWithCallback(text, 0, 1.0f, new OfflineTtsCallback() {
-                @Override public Integer invoke(float[] samples) {
-                    if (closed || stopRequested.get() || requestId != requestGeneration.get()) return 0;
-                    if (samples == null || samples.length == 0) return 1;
-                    short[] pcm = new short[samples.length];
-                    for (int i = 0; i < samples.length; i++) {
-                        float value = Math.max(-1.0f, Math.min(1.0f, samples[i]));
-                        pcm[i] = (short) (value * 32767.0f);
-                    }
-                    int offset = 0;
-                    while (offset < pcm.length) {
-                        if (closed || stopRequested.get() || requestId != requestGeneration.get()) return 0;
-                        int written = output.write(pcm, offset, pcm.length - offset, AudioTrack.WRITE_BLOCKING);
-                        if (written <= 0) return 0;
-                        offset += written;
-                    }
-                    return 1;
+            PiperPhonemizeResult phonemized;
+            synchronized (PHONEMIZER_LOCK) {
+                phonemized = PiperPhonemizeKt.piperPhonemizeText(text, "fa");
+            }
+            if (phonemized == null || phonemized.getNumSentences() <= 0) {
+                throw new IllegalStateException("Persian text phonemization returned no sentences");
+            }
+
+            try {
+                int sentenceCount = phonemized.getNumSentences();
+                int[][] phonemeCodepoints = new int[sentenceCount][];
+                for (int i = 0; i < sentenceCount; i++) {
+                    phonemeCodepoints[i] = phonemized.getPhonemes(i);
                 }
-                });
+                GenerationConfig generationConfig = new GenerationConfig();
+                generationConfig.setSid(0);
+                generationConfig.setSpeed(1.0f);
+                generationConfig.setPhonemeCodepoints(phonemeCodepoints);
+
+                synchronized (ENGINE_LOCK) {
+                    if (closed || current != sharedEngine) return;
+                    current.generateWithConfigAndCallback("", generationConfig, new OfflineTtsCallback() {
+                        @Override public Integer invoke(float[] samples) {
+                            if (closed || stopRequested.get() || requestId != requestGeneration.get()) return 0;
+                            if (samples == null || samples.length == 0) return 1;
+                            short[] pcm = new short[samples.length];
+                            for (int i = 0; i < samples.length; i++) {
+                                float value = Math.max(-1.0f, Math.min(1.0f, samples[i]));
+                                pcm[i] = (short) (value * 32767.0f);
+                            }
+                            int offset = 0;
+                            while (offset < pcm.length) {
+                                if (closed || stopRequested.get() || requestId != requestGeneration.get()) return 0;
+                                int written = output.write(pcm, offset, pcm.length - offset, AudioTrack.WRITE_BLOCKING);
+                                if (written <= 0) return 0;
+                                offset += written;
+                            }
+                            return 1;
+                        }
+                    });
+                }
+            } finally {
+                phonemized.close();
             }
         } catch (Throwable error) {
             Log.e(TAG, "Persian neural synthesis failed", error);
