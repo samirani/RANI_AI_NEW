@@ -952,3 +952,53 @@ This addendum makes the remaining owner-voice work explicit as release-blocking 
 - Produce a dependency map and storage/RAM budget for the complete offline package, including ASR, LLM, tokenizer/config/runtime files, TTS, indexes, and knowledge collections.
 - Later, with separate user authorization, measure startup, topic routing, retrieval relevance, Persian answer quality, memory peak, latency, thermal behavior, and battery impact on the POCO F3.
 - This is an approved architecture direction only. No multi-engine implementation or performance validation is claimed yet. The standing no-build/no-device-test hold remains active.
+
+### 14.24 First implementation kickoff — offline brain baseline audit (2026-12-28)
+
+**Scope of this pass**
+- One subsystem only: local conversation brain and immediate knowledge/model routing (OfflineBrain, LocalLanguageEngine, OfflineKnowledge, OpenRouterClient).
+- Read-only source inspection; no application code changed in this pass.
+- APK/build/test/install/device-test hold remains active.
+
+**Live source baseline on branch device/poco-f3-android13-compat**
+- OfflineBrain.java: blob d6732423a6857649b893055ecbcb3d6a2fe7a4d6.
+- LocalLanguageEngine.kt: blob d501b8d22b54fa122fa15dc7d466d9264d6b78db.
+- OfflineKnowledge.java: blob 307bb9d2d201abea0c15cb2a932efed9cdd6033b.
+- OpenRouterClient.java: blob 587321eb141d72a88bc44c78b513ac7ef3c43263.
+- MainActivity.java: blob 3eac5deb03f404dba6be9b9e8b223a030996d53f.
+- VoiceService.java: blob f16d89c6b1436a94a73076f86d5d821cf0f0fb6e.
+- AndroidManifest.xml: blob 528a91932c6ec3675e976c039d77163c1d1dd904.
+
+**Observed behavior and gaps**
+1. OfflineBrain.respond() is the shared decision router for typed chat and recognized voice requests (call sites previously identified in MainActivity.runOfflineMessage() and VoiceService.handleCommand()). Changes here affect both input modes.
+2. Current order is deterministic phone action → math → hard-coded conversational/device answers → phrase-matched OfflineKnowledge → optional OpenRouterClient.respond() → local LocalLanguageEngine.respond().
+3. OfflineKnowledge is a Java phrase/substring ruleset. It is not a scalable searchable corpus, has no source/provenance metadata or retrieval ranking, and returns null for unrecognized phrasing.
+4. LocalLanguageEngine uses LiteRT-LM with Qwen3-0.6B, CPU backend, and a single conversation. It expects a model file under app-private filesDir, verifies a SHA-256 marker, and contains a user-triggered HTTP downloader. This conflicts with the approved no-download / bundled-assets requirement until replaced with verified packaged-model loading.
+5. The current model prompt asks for strict JSON kind/value output and includes a small recent-chat history. Inference and initialization catch broad Throwable and return null, obscuring whether failure is missing file, model incompatibility, runtime initialization, memory pressure, malformed output, or inference failure.
+6. OfflineBrain still calls OpenRouterClient.respond(); that client contains a Hooshi HTTP endpoint, encrypted API-key storage, and network request implementation. The manifest still declares INTERNET and ACCESS_NETWORK_STATE permissions. The product decision is offline-only for the core brain; these paths must be retired in a later isolated migration after references/UI/preferences are mapped.
+7. When the local model is unavailable or fails, OfflineBrain returns messages telling the user to download Qwen3. This conflicts with the approved pre-bundled offline UX.
+8. The live app/src/main directory listing contains only AndroidManifest.xml, java/, and res/; no assets/ directory is currently present at that level. This supports that packaged model loading is not established in the inspected source tree, but does not prove that no model files exist elsewhere in the repository.
+9. Existing knowledge content includes selected science, everyday, technology, vehicle, and mathematics facts, but coverage is sparse and hard-coded. It is not yet a multi-domain knowledge library.
+
+**Baseline dependency / regression map**
+- Chat UI and voice command handling both depend on OfflineBrain.respond().
+- OfflineBrain depends on CommandExecutor, IntentNormalizer, OfflineKnowledge, LocalLanguageEngine, and OpenRouterClient.
+- LocalLanguageEngine depends on LiteRT-LM, ChatMessageStore, app-private file storage, and network APIs for the existing downloader.
+- OpenRouterClient depends on Android Keystore, SharedPreferences, network permissions, and chat history.
+- Do not change ASR, TTS, speaker verification, command execution, chat UI, or phone permissions as part of the first brain-engine change.
+
+**Approved next engineering sequence**
+A. Complete a model/runtime feasibility inventory for POCO F3 before selecting a replacement or adding parallel LLMs. Compare Persian quality, licensing/redistribution rights, ARM64 Android runtime support, model size, peak RAM, latency, context, structured-output reliability, thermal/battery behavior, and whether required tokenizer/config/runtime files can be packaged.
+B. Design a central orchestrator with modular specialist retrieval collections and deterministic tools. Prefer one capable local LLM plus several independently indexed domain collections over loading many LLMs simultaneously; specialist models are justified only by measured benefit.
+C. Design a versioned offline knowledge package format with provenance, license, language, version/date, size, hash, and retrieval index. Knowledge files must be loaded on demand, not all into RAM.
+D. Add diagnostics that distinguish missing/corrupt assets, model initialization errors, out-of-memory, inference errors, invalid structured output, empty model response, and unsupported question.
+E. Only after the offline architecture and model choice are documented, make a narrowly scoped first implementation patch. Remove online brain paths in a separate reviewed change, preserving unrelated phone actions and permissions.
+F. Bundle model and knowledge files only after source, license, compatibility, integrity, and package-size checks. No download UI or first-run model download is permitted in the final UX.
+
+**Status**
+- First-pass source baseline audit: complete for the files listed above.
+- New multi-engine implementation: not started.
+- Model/runtime selection and Persian benchmark: pending.
+- Knowledge-library format/retrieval implementation: pending.
+- Online-path removal: pending; no claim that the current branch is offline-only.
+- No APK build, compile, lint, test, install, or POCO F3 device test was run or authorized.
