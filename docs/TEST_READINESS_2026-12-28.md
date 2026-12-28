@@ -7,11 +7,16 @@ This branch adds a first, deliberately small JVM regression-test layer for the p
 ## Changes
 
 - Added JUnit 4.13.2 as a test-only dependency.
-- Added `LanguageNormalizationTest` with four cases:
+- Added `LanguageNormalizationTest` with five cases.
   - Arabic/Persian character and diacritic normalization.
   - Polite flashlight command normalization.
-  - Flashlight synonym normalization.
+  - Flashlight-on synonym normalization.
+  - Flashlight-off synonym normalization.
   - Colloquial WhatsApp phrase normalization.
+
+## Small source correction found during test authoring
+
+The new command tests exposed that common spoken forms `فلش رو روشن کن` and `چراغ قوه رو روشن کن` were not mapped to the canonical flashlight-on intent. Added those explicit variants to `IntentNormalizer`; added tests for both on and off forms. This is a narrow, source-reviewed correction, but it remains unexecuted until a safe test/compile run is authorized.
 
 ## Verification status
 
