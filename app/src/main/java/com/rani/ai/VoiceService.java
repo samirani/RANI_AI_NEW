@@ -92,7 +92,10 @@ public class VoiceService extends Service {
                     boolean loaded = speechManager.loadModel(getApplicationContext());
                     if (!serviceRunning) return;
                     if (!loaded) {
-                        updateNotification("مدل گفتار بسته‌بندی‌شده بارگذاری نشد؛ نصب برنامه را بررسی کن");
+                        String installError = BundledModelInstaller.getLastErrorMessage();
+                        updateNotification(installError == null || installError.trim().isEmpty()
+                                ? "مدل گفتار بسته‌بندی‌شده بارگذاری نشد؛ نصب برنامه را بررسی کن"
+                                : installError);
                         stopSelf();
                         return;
                     }
