@@ -752,6 +752,10 @@ public class MainActivity extends Activity {
     }
 
     private void requestPermissionFromVoice(String permission, String reason) {
+        if (prefs != null) prefs.edit()
+                .remove("pending_voice_permission")
+                .remove("pending_voice_permission_reason")
+                .apply();
         if (permission == null || permission.trim().isEmpty()) return;
         if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return;
         String title = Manifest.permission.READ_CONTACTS.equals(permission)
@@ -820,6 +824,11 @@ public class MainActivity extends Activity {
         renderConversationHistory(false);
         showVoiceDraft(ChatMessageStore.getDraft(this));
         if (statusText != null) refreshState();
+        String pendingPermission = prefs.getString("pending_voice_permission", null);
+        if (pendingPermission != null && !pendingPermission.trim().isEmpty()) {
+            requestPermissionFromVoice(pendingPermission,
+                    prefs.getString("pending_voice_permission_reason", "برای اجرای فرمان صوتی این دسترسی لازم است."));
+        }
     }
     @Override protected void onPause() {
         if (chatReceiverRegistered) {
