@@ -777,6 +777,11 @@ public class MainActivity extends Activity {
         speechEnabled = !speechEnabled;
         prefs.edit().putBoolean("speech_enabled", speechEnabled).apply();
         if (!speechEnabled && speaker != null) speaker.stop();
+        if (VoiceService.isRunning()) {
+            Intent updateSpeech = new Intent(this, VoiceService.class)
+                    .setAction(VoiceService.ACTION_RELOAD_TTS_SETTINGS);
+            try { startService(updateSpeech); } catch (Exception ignored) { }
+        }
         refreshState();
         addMessage(speechEnabled ? "صدای پاسخ‌های رانی روشن شد." : "صدای پاسخ‌های رانی خاموش شد؛ دستیار همچنان می‌شنود و فرمان‌ها را اجرا می‌کند.", false);
     }
