@@ -11,7 +11,7 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Vosk-free Persian streaming ASR.
+ * Persian streaming ASR using the bundled Nava Nano Q8 model and sherpa-onnx.
  * Model weights are bundled in the APK and copied locally by BundledModelInstaller.
  * This class has no network/download implementation.
  */
