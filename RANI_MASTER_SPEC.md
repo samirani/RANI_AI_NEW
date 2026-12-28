@@ -634,3 +634,20 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - This profile is documentation-only. No build, test, install, APK generation, or device-side validation was performed as part of recording it.
 - The global no-build hold in section 14.8 remains active.
 
+### 14.14 Pre-build source audit update (2026-12-28)
+
+**Completed in branch `prebuild/final-audit-2026-12-28`:**
+- Removed the duplicate root `build.gradle.kts`. The project consistently uses Groovy `settings.gradle`, root `build.gradle`, and `app/build.gradle`; the duplicate Kotlin DSL root file was unnecessary and could confuse maintenance.
+- Added `.github/workflows/verify.yml`, a source-verification workflow that runs `:app:testDebugUnitTest` and `:app:lintDebug` only. It deliberately does not run `assemble`, `bundle`, `package`, upload, or publish tasks.
+- Kept the APK workflow `.github/workflows/build.yml` hard-disabled with `if: ${{ false }}`. No APK build was started by these changes.
+
+**Still open — release/build blockers:**
+- The new verification workflow has not yet returned a completed run result in this audit. Do not describe compilation, tests, or lint as passing until a successful run is inspected.
+- The pinned Shenava model's `tokens.txt` still has no verified SHA-256 digest. Do not invent or infer a checksum; obtain it from the exact pinned model revision before checksum enforcement.
+- The Android project still has no checked-in Gradle Wrapper. CI can install the pinned Gradle distribution, but a reproducible phone-only/local workflow remains less convenient until a verified wrapper is added.
+- The online provider's HTTP 401 authentication issue remains unresolved; never place the API key in source control or ask the user to paste it into chat.
+- Continuous streaming ASR / partial wake lock, speaker-model optional loading, model memory, battery, thermal behavior, long-duration microphone stability, and MIUI background survival have not been measured on the actual device.
+- No end-to-end app behavior, native Sherpa library loading, APK signature/install/update, or Poco F3 device test has been verified.
+
+**Decision:** source cleanup and a no-APK verification path are prepared, but the project is **not yet declared build-ready**. First inspect the verification workflow result and close all source-level failures. Then tell the user exactly what remains device-only and ask for explicit approval before enabling or dispatching any APK-producing workflow. Section 14.8's no-build hold remains in force.
+
