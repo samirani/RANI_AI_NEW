@@ -39,7 +39,7 @@ This document records source-level remediation and CI verification only. It does
 
 ## Latest CI verification
 
-<badge color="success">Passed</badge>
+**Passed**
 
 - Workflow run #61: `52248903526`
 - Commit tested: `a4b7992a62ac8703f1a9e4620ab3fdbc82324125`
