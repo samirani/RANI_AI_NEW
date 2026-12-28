@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
 
         onlineSection.addView(text("مغز هوشمند آنلاین (اختیاری)", 16, Color.WHITE, true),
                 params(-1, -2, 0, 10, 0, 2));
-        TextView onlineNote = text("در صورت فعال بودن اینترنت و دسترسی سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. اگر سرویس در دسترس نباشد، رانی به مغز آفلاین برمی‌گردد. کلید با رمزگذاری Android Keystore روی گوشی ذخیره می‌شود.", 12, Color.rgb(190, 205, 224), false);
+        TextView onlineNote = text("در صورت فعال بودن اینترنت و سرویس، پرسش‌های عمومی را آنلاین پاسخ می‌دهد. کلید در حافظه خصوصی و با Android Keystore رمزگذاری می‌شود، اما چون درخواست مستقیم از گوشی می‌رود، این روش امنیت بک‌اند سروری را ندارد؛ برای استفاده شخصی است. کلید را منتشر نکن و سقف هزینه و محدودیت IP را در کنسول هوشی تنظیم کن.", 12, Color.rgb(190, 205, 224), false);
         onlineNote.setPadding(0, dp(5), 0, dp(7));
         onlineSection.addView(onlineNote);
         onlineHistoryCheckBox = new CheckBox(this);
