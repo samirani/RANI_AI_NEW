@@ -236,7 +236,7 @@ public class MainActivity extends Activity {
         onlineNote.setPadding(0, dp(5), 0, dp(7));
         onlineSection.addView(onlineNote);
         onlineHistoryCheckBox = new CheckBox(this);
-        onlineHistoryCheckBox.setText("ارسال تاریخچه اخیر مکالمه به هوش آنلاین (اختیاری)");
+        onlineHistoryCheckBox.setText(uiText("ارسال تاریخچه اخیر مکالمه به هوش آنلاین (اختیاری)"));
         onlineHistoryCheckBox.setTextColor(Color.WHITE);
         onlineHistoryCheckBox.setTextSize(13);
         onlineHistoryCheckBox.setChecked(prefs.getBoolean("online_history_enabled", false));
@@ -612,6 +612,10 @@ public class MainActivity extends Activity {
     }
 
     private void requestEndVoiceTurn() {
+        if (!assistantEnabled) {
+            addMessage("برای پایان‌دادن به نوبت صوتی، ابتدا شنیدن رانی را روشن کن.", false);
+            return;
+        }
         try {
             Intent intent = new Intent(this, VoiceService.class);
             intent.setAction(VoiceService.ACTION_END_TURN);
@@ -673,6 +677,7 @@ public class MainActivity extends Activity {
         voiceButton.setText(assistantEnabled ? (isEnglishUi() ? "●  Assistant ON • Turn off" : "●  دستیار روشن • خاموش کردن") : (isEnglishUi() ? "●  Assistant OFF • Turn on" : "●  دستیار خاموش • روشن کردن"));
         voiceButton.setBackground(round(assistantEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         voiceButton.setTextColor(Color.WHITE);
+        if (endTurnButton != null) endTurnButton.setEnabled(assistantEnabled);
         speechButton.setText(speechEnabled ? (isEnglishUi() ? "🔊 Voice ON • Mute" : "🔊 صدا روشن • قطع") : (isEnglishUi() ? "🔇 Voice OFF • Unmute" : "🔇 صدا خاموش • وصل"));
         speechButton.setBackground(round(speechEnabled ? Color.rgb(25, 155, 92) : Color.rgb(190, 45, 55), 14));
         speechButton.setTextColor(Color.WHITE);
