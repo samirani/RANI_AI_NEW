@@ -187,8 +187,8 @@ public final class ContactCallResolver {
     }
 
     private static String cleanName(String value) {
-        String name = value.replaceAll("^(لطفا|خواهشا)\\\\s*", "")
-                .replaceAll("\\\\s+(رو|را)$", "").trim();
+        String name = value.replaceAll("^(لطفا|خواهشا|مثلا)\\s*", "")
+                .replaceAll("\\s+(رو|را)$", "").trim();
         if (name.isEmpty() || name.length() > 80 || name.matches(".*[0-9+].*")) return null;
         if (name.matches("(شماره گیری|شماره|تماس|زنگ|بگیر|بزن)")) return null;
         return name;
@@ -227,12 +227,12 @@ public final class ContactCallResolver {
     private static String normalize(String value) {
         return IntentNormalizer.normalize(value == null ? "" : value)
                 .replace('ي', 'ی').replace('ك', 'ک')
-                .replace('‌', ' ').replaceAll("\\\\s+", " ").trim().toLowerCase(Locale.ROOT);
+                .replace('‌', ' ').replaceAll("\\s+", " ").trim().toLowerCase(Locale.ROOT);
     }
 
     private static String normalizeName(String value) {
         String normalized = Normalizer.normalize(normalize(value), Normalizer.Form.NFKC);
-        return normalized.replaceAll("[^\\\\p{L}\\\\p{N} ]", "")
-                .replaceAll("\\\\s+", " ").trim();
+        return normalized.replaceAll("[^\\p{L}\\p{N} ]", "")
+                .replaceAll("\\s+", " ").trim();
     }
 }
