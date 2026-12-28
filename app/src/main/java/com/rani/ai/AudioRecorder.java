@@ -20,7 +20,10 @@ public class AudioRecorder {
         appContext = context.getApplicationContext();
     }
 
-    public interface AudioCallback { void onAudioData(byte[] data, int length); }
+    public interface AudioCallback {
+        void onAudioData(byte[] data, int length);
+        default void onError(int errorCode) { }
+    }
 
     public synchronized boolean start(AudioCallback callback) {
         if (Build.VERSION.SDK_INT >= 23
@@ -48,18 +51,40 @@ public class AudioRecorder {
             recording = true;
             recordingThread = new Thread(() -> {
                 byte[] buffer = new byte[READ_BUFFER_BYTES];
-                while (recording && audioRecord == recorder) {
-                    int read;
-                    try { read = recorder.read(buffer, 0, buffer.length); }
-                    catch (Exception e) { break; }
-                    if (read > 0 && recording) {
-                        try {
-                            byte[] chunk = new byte[read];
-                            System.arraycopy(buffer, 0, chunk, 0, read);
-                            callback.onAudioData(chunk, read);
-                        } catch (Exception ignored) { }
-                    } else if (read < 0) {
-                        break;
+                int errorCode = 0;
+                try {
+                    while (recording && audioRecord == recorder) {
+                        int read;
+                        try { read = recorder.read(buffer, 0, buffer.length); }
+                        catch (Exception e) {
+                            errorCode = AudioRecord.ERROR;
+                            break;
+                        }
+                        if (read > 0 && recording) {
+                            try {
+                                byte[] chunk = new byte[read];
+                                System.arraycopy(buffer, 0, chunk, 0, read);
+                                callback.onAudioData(chunk, read);
+                            } catch (Exception ignored) { }
+                        } else if (read < 0) {
+                            errorCode = read;
+                            break;
+                        }
+                    }
+                } finally {
+                    boolean unexpectedExit;
+                    synchronized (AudioRecorder.this) {
+                        unexpectedExit = recording && audioRecord == recorder;
+                        if (audioRecord == recorder) {
+                            recording = false;
+                            audioRecord = null;
+                            recordingThread = null;
+                        }
+                    }
+                    if (unexpectedExit) {
+                        try { recorder.release(); } catch (Exception ignored) { }
+                        try { callback.onError(errorCode == 0 ? AudioRecord.ERROR : errorCode); }
+                        catch (Exception ignored) { }
                     }
                 }
             }, "RaniAudioRecorder");
