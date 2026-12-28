@@ -561,9 +561,10 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - Further stages must be selected only after the previous stage has been reviewed and recorded.
 
 ### Stage 1 status — documentation reconciliation
-- Status: **In progress**.
-- Master specification now records the latest requirements and stage order in this section.
-- Older requirements for a visible end-turn control and runtime model downloads are superseded by this section. Existing implementation/audit notes remain as historical source-state descriptions until code is changed.
-- No application source code changed in this documentation step.
+- Status: **Complete (documentation reconciliation only)**.
+- Master specification and dated audit log both record the latest requirements, stage order, and sequential-work rule.
+- Older requirements for a visible end-turn control and runtime model downloads are explicitly superseded by section 14.11. Older implementation descriptions remain historical source-state records, not current requirements.
+- Both documents were re-fetched from the main branch and checked for the sequential-work rule, bundled-model requirement, visible end-turn removal, and voice-call requirement.
+- No application source code changed in this stage.
 - No APK build, install, or device test was run.
-- Next action within Stage 1: append the same requirement reconciliation and sequential-work rule to `docs/RANI_AUDIT_2026-12-28.md`, then review the master spec/audit for remaining contradictions before declaring Stage 1 complete.
+- Stage 1 is complete. Proceed only to Stage 2: assess bundled-model feasibility without building.
