@@ -75,10 +75,10 @@ The following values were reported during project work and must be checked again
 - Android compile SDK / target SDK: 35
 - Minimum SDK: 23 (some earlier project notes mention 24; inspect Gradle before changing)
 - Java: 17
-- Vosk Android dependency: `0.3.47`
-- Existing Java source files previously identified: `MainActivity.java`, `VoiceService.java`, `AudioRecorder.java`, `VoskManager.java`
+- Historical speech-recognition implementation included Vosk `0.3.47` and `VoskManager.java`; this is legacy information only, not an approved target dependency.
+- Existing Java source files previously identified include `MainActivity.java`, `VoiceService.java`, and `AudioRecorder.java`; inspect the live tree to identify and retire all Vosk-specific classes, imports, dependencies, assets, initialization paths, and documentation.
 - Persian resources and Android manifest existed in earlier project inspection.
-- Vosk model assets were previously reported incomplete (README-only at that time); verify actual current assets before claiming offline recognition is ready.
+- **Vosk is explicitly rejected as the target speech engine and must not be restored or retained in the final architecture.**
 - Earlier Gradle constraints noted: JVM max heap 1536m, metaspace 512m, parallel=false, caching=true, AndroidX and non-transitive R enabled.
 - GitHub Actions was introduced/planned for building debug APKs. Verify current workflow and most recent run before relying on it.
 - A prior successful workflow artifact was named `RANI-AI-APK` and was about 64.3 MB; this is historical and must not be treated as the latest build without checking.
@@ -115,8 +115,10 @@ Statuses: **Not verified** means no claim of completion until tested on the targ
 - Acceptance: repeatedly start/stop, navigate away, lock screen, reopen app, and verify state and notification on device.
 
 ### Phase C — Speech recognition and wake phrase
-- [ ] Verify Vosk model files are present, complete, correctly extracted, and loadable.
-- [ ] Verify microphone capture and streaming recognition.
+- [ ] Remove all Vosk dependencies, manager classes, imports, model assets, configuration, and runtime references after tracing and replacing every call site.
+- [ ] Integrate the selected Sherpa-ONNX runtime with the selected Persian ASR model (preferred candidate: Shenava Rizeh v1.6); verify model/runtime compatibility and required companion files.
+- [ ] Benchmark the previously discussed Nava Nano v1 Q8 candidate against Shenava Rizeh v1.6 on accuracy, latency, memory, licensing, and POCO F3 compatibility before locking the final model. Do not bundle both by default.
+- [ ] Verify microphone capture and streaming recognition through the replacement engine.
 - [ ] Verify partial transcript events are delivered to the chat screen in real time.
 - [ ] Verify final transcript creates exactly one user message.
 - [ ] Implement and test «سلام رانی» wake phrase.
@@ -365,3 +367,17 @@ The user explicitly requires that **all deleted project files be restored** and 
 **Release-blocking rule:** A smaller APK, successful compilation, or presence of AI-related class names is not evidence of a complete engine. The release is not accepted until the missing-file audit is closed, all required assets are restored or explicitly approved for replacement, and the end-to-end acceptance tests pass on the target device.
 
 **User's explicit priority:** Restore all deleted files and deliver a genuinely powerful, complete, reliable RANI AI engine. Do not trade away existing capabilities for a smaller APK or a superficial build success.
+
+### 14.5 Explicit speech-engine decision: remove Vosk completely (user clarification, 2026-12-28)
+
+- The user explicitly confirms that Vosk must be removed completely from RANI AI and replaced by the stronger speech-recognition architecture previously proposed. This supersedes any older roadmap or recovery wording that suggests restoring Vosk.
+- Target architecture for implementation and validation:
+  - **Sherpa-ONNX** as the on-device inference/runtime layer.
+  - **Shenava Rizeh v1.6** as the preferred Persian speech-to-text (ASR) model candidate, subject to verifying the exact model files, license, runtime compatibility, and real inference on POCO F3 / Android 13.
+  - **Nava Nano v1 Q8** was discussed as an earlier alternative candidate. Benchmark it against the preferred candidate if the actual repository assets and model documentation are available; do not silently combine or package both.
+  - Speaker identification/voiceprint models such as ECAPA-TDNN are separate optional capabilities, not substitutes for ASR, and must not be added or persistently used without a separately explained design and the user's explicit consent.
+- Remove Vosk end-to-end: Gradle dependencies, `VoskManager` and any Vosk-only classes, imports, model directories/archives, initialization code, service wiring, build configuration, tests, and documentation references that describe Vosk as active or required. Search the complete repository and Git history to find all references and call sites before making code changes.
+- Before deleting or replacing code, map every Vosk call site to its Sherpa-ONNX replacement and preserve all existing approved behavior: wake phrase/session flow, live partial transcript updates, final transcript delivery, cancellation, and the «تموم شد» end-of-turn behavior.
+- Do not restore Vosk assets during the deleted-file recovery audit. Restore other deleted project files and assets according to section 14.1, while treating Vosk-specific files as intentionally excluded by this explicit user decision.
+- Do not claim Vosk has already been removed until a repository diff confirms there are no active Vosk dependencies, imports, classes, assets, or runtime references and a clean build plus POCO F3 speech-recognition test verifies the replacement.
+- Acceptance: repository-wide Vosk search has no active implementation references; Sherpa-ONNX loads the selected Persian ASR model; partial and final Persian transcripts work in the app; wake/session and turn-ending behavior pass regression tests on POCO F3.
