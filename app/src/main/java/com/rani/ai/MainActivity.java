@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences("rani_settings", MODE_PRIVATE);
+        clearLegacyOnlineSettings();
         speaker = new RaniTTS(this);
         buildUi();
         refreshState();
@@ -84,6 +85,24 @@ public class MainActivity extends Activity {
         }
         renderConversationHistory(true);
         showVoiceDraft(ChatMessageStore.getDraft(this));
+    }
+
+    private void clearLegacyOnlineSettings() {
+        // Remove credentials and preferences left by pre-offline-only versions.
+        prefs.edit()
+                .remove("online_key_iv")
+                .remove("online_key_cipher")
+                .remove("online_model")
+                .remove("online_brain_enabled")
+                .remove("online_history_enabled")
+                .apply();
+        try {
+            java.security.KeyStore store = java.security.KeyStore.getInstance("AndroidKeyStore");
+            store.load(null);
+            if (store.containsAlias("RANI_HOOSHI_AES")) store.deleteEntry("RANI_HOOSHI_AES");
+        } catch (Exception ignored) {
+            // The online feature is already absent; cleanup failure must not block app startup.
+        }
     }
 
     private void buildUi() {

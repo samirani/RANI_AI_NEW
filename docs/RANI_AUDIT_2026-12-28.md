@@ -667,3 +667,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.10. Bilingual settings labels
 
 - Added English UI labels for the offline engine and TTS reply settings categories and their descriptions. No build/UI test performed.
+
+
+### 12.11. Legacy online credential migration added
+
+- MainActivity now removes old encrypted Hooshi key material/preferences and attempts to delete the old Android Keystore alias during app startup. Runtime migration has not yet been device-tested.

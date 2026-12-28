@@ -1412,3 +1412,10 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - Added English UI translations for the restored offline-engine settings category and the corrected TTS voice/volume category, including the offline-only explanation.
 - No build or UI runtime test.
+
+
+### 14.47 — Add startup purge for pre-removal online credentials
+
+- Final reference scan found that source-level removal of the online client did not yet clear encrypted API-key preferences from an already-installed older app. Added `clearLegacyOnlineSettings()` to `MainActivity.onCreate()` before UI initialization.
+- It removes old key IV/ciphertext, model, online-enable and history preferences, and attempts to delete the `RANI_HOOSHI_AES` Android Keystore alias. If keystore cleanup fails, app startup continues; the online client and INTERNET permission are still absent.
+- This is a source change only; actual migration execution and keystore deletion must be verified after a later authorized installation.
