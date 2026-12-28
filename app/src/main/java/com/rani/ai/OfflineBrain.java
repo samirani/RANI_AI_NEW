@@ -102,6 +102,11 @@ public final class OfflineBrain {
             if (parsed != null) return parsed;
         }
 
+        // If the local LLM is unavailable, return only a directly matched,
+        // source-labelled library excerpt rather than fabricating a synthesized answer.
+        String libraryAnswer = OfflineKnowledgeLibrary.answerFromLibrary(context, raw);
+        if (libraryAnswer != null) return libraryAnswer;
+
         // Temporary legacy fallback: remove only after online settings/UI references
         // have been mapped in the dedicated offline-only migration.
         String onlineAnswer = OpenRouterClient.respond(context, raw);
