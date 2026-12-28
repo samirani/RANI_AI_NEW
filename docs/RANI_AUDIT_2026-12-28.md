@@ -239,3 +239,12 @@ The user has instructed that project work be completed one item at a time. Do no
   - https://huggingface.co/Reza2kn/Shenava-Rizeh-v1.6-sherpa-onnx
   - https://huggingface.co/litert-community/Qwen3-0.6B
   - https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models
+
+
+### Stage 2 research addendum — Nava Nano Q8 alternative (2026-12-28)
+- Identified Nimruz/Nava-Nano-v1 Q8 as an alternative to the currently integrated Shenava Rizeh v1.6. Its model card declares Apache-2.0 and requires upstream attribution/modification notices.
+- Model card describes streaming causal Zipformer2, sherpa-onnx usage, and a 72.9 MB Q8 bundle. It may fit the current streaming architecture, but exact compatibility with sherpa-onnx Android 2.0.4 and preprocessing/configuration is not yet verified.
+- Published paired held-out results: Nano 4,228 word errors vs Rizeh 4,262 across 38,272 reference words (small, not statistically significant). Broader development WER: Nano 14.506% vs Rizeh 13.441%. Model card says Nano is strongest on conversation and Rizeh better on read FLEURS speech. These are not POCO F3 or Shirazi tests.
+- This is a promising way to avoid the Rizeh GPL-3.0-or-later distribution concern while retaining a similar ASR package size, but it is not selected. Exact files/hashes, license notices/dataset terms, runtime compatibility, and target-device accuracy remain to be checked.
+- Source: https://huggingface.co/Nimruz/Nava-Nano-v1
+- No model selection, source-code change, build, or device test occurred. Stage 2 remains in progress.
