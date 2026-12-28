@@ -46,6 +46,18 @@ public class VoiceService extends Service {
     private PowerManager.WakeLock wakeLock;
     private RaniTTS raniTTS;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable wakeLockRenewal = new Runnable() {
+        @Override public void run() {
+            if (!serviceRunning || wakeLock == null) return;
+            try {
+                if (wakeLock.isHeld()) wakeLock.release();
+                wakeLock.acquire(10 * 60 * 1000L);
+            } catch (Exception e) {
+                Log.w(TAG, "Could not renew wake lock", e);
+            }
+            if (serviceRunning) mainHandler.postDelayed(this, 5 * 60 * 1000L);
+        }
+    };
     private static volatile boolean serviceRunning = false;
     public static boolean isRunning() { return serviceRunning; }
     private volatile boolean wakeWordDetected = false;
@@ -187,15 +199,20 @@ public class VoiceService extends Service {
     private void acquireWakeLock() {
         try {
             PowerManager power = (PowerManager) getSystemService(POWER_SERVICE);
-            if (power != null && (wakeLock == null || !wakeLock.isHeld())) {
-                wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RANI_AI:VoiceService");
-                wakeLock.setReferenceCounted(false);
-                wakeLock.acquire();
+            if (power != null) {
+                if (wakeLock == null) {
+                    wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RANI_AI:VoiceService");
+                    wakeLock.setReferenceCounted(false);
+                }
+                if (!wakeLock.isHeld()) wakeLock.acquire(10 * 60 * 1000L);
+                mainHandler.removeCallbacks(wakeLockRenewal);
+                mainHandler.postDelayed(wakeLockRenewal, 5 * 60 * 1000L);
             }
         } catch (Exception e) { Log.w(TAG, "Could not acquire wake lock", e); }
     }
 
     private void releaseWakeLock() {
+        mainHandler.removeCallbacks(wakeLockRenewal);
         try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) { }
         wakeLock = null;
     }
