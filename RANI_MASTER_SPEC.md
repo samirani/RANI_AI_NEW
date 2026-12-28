@@ -618,3 +618,41 @@ The user reiterates that **everything they say to RANI must be visible in the ap
 - This candidate may avoid the current Shenava Rizeh GPL distribution concern while preserving a compact streaming ASR footprint, but it is **not selected yet**. Compare exact file hashes, full bundle contents, license notices/dataset terms, runtime compatibility, and local-device accuracy before choosing.
 - Source: https://huggingface.co/Nimruz/Nava-Nano-v1
 - Stage 2 remains in progress; no model selection, source-code change, build, or device test has occurred.
+
+
+## 14.13 Stage 2 — Nava Nano Q8 source/configuration compatibility check (2026-12-28)
+
+### Exact upstream bundle inspected
+- Hugging Face model tree lists exactly four runtime files under `q8/`: `encoder.int8.onnx` (70,489,381 bytes), `decoder.int8.onnx` (1,333,331 bytes), `joiner.int8.onnx` (1,058,251 bytes), and `tokens.txt` (29,118 bytes), plus `SHA256SUMS.json` (525 bytes). The four runtime files total 72,910,081 bytes (about 69.5 MiB / 72.9 decimal MB).
+- Upstream SHA-256 values:
+  - encoder: `bd3109e2884bc24ede4c106a85bdc092c3e9fd9b1283190de17d50f81d1cb356`
+  - decoder: `437b56fea3046342df20362a6dfb42cc0b252651c92615d203b03d67142168e8`
+  - joiner: `f13b0cb908e8beddf161ec9f97279459a5856ca218c911e08c3b00e72f504705`
+  - tokens: `fb632348a1aea97e363b5d525b66edd6f712789fc232ab5b9c02b79514e48fb4`
+- Upstream inference script constructs a streaming transducer recognizer with these exact four files, 16 kHz audio, 80-dimensional features, CPU provider, two threads, modified beam search with four active paths, and no endpoint detection in its reference configuration.
+- Upstream model card describes Nava Nano as a causal Zipformer2 transducer and explicitly describes sherpa-onnx execution. It declares Apache-2.0 and requires retaining upstream attribution and modification notices.
+
+### Compatibility against this repository's current implementation
+- The app currently depends on sherpa-onnx Android v2.0.4. Its existing `HybridSpeechManager.kt` already constructs `OnlineRecognizer`, `OnlineRecognizerConfig`, `OnlineModelConfig`, and `OnlineTransducerModelConfig`, using encoder/decoder/joiner paths, a tokens path, CPU provider, 16 kHz / 80-dim features, and `modelType = "zipformer2"`.
+- Nava Nano uses the same streaming Zipformer2 transducer family and the same three-model-plus-token-file layout. Therefore its model family and the app's current Kotlin configuration shape are **source-level compatible in principle** with the existing sherpa-onnx integration. This is stronger evidence than the previous architecture-only assumption.
+- It is not yet a binary/runtime compatibility proof: the ONNX graphs have not been opened by the exact Android v2.0.4 runtime, no inference has run on the POCO F3, and the upstream reference uses two threads and disables endpoint detection while the app currently uses three threads and enables endpoint detection. Those runtime parameters must be reconciled and validated later.
+- The current app's hard-coded Shenava paths are `streaming/encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx`, and `tokens.txt`; Nava's files are all inside `q8/` and the encoder is not in a `streaming/` subfolder. Replacing only the model URL or model name would therefore fail. The loader's file mapping and integrity manifest must be changed together.
+- Current app source validates encoder/decoder/joiner hashes but does not pin a direct SHA-256 for `tokens.txt`. Nava supplies an upstream SHA-256 for every runtime file; implementation must pin and verify all four.
+
+### Speaker model / CAM++ assessment
+- sherpa-onnx's official speaker-identification documentation explicitly directs users to check the selected model's own license; the runtime/library license does not automatically determine the model-weight license.
+- The current CAM++ checkpoint is an optional speaker-embedding feature, not required for speech-to-text, local LLM inference, TTS, or the core voice-command path. Its cited training coverage is Chinese/English, and no Persian/Shirazi validation is available.
+- Engineering disposition for the bundled first-run baseline: **do not make CAM++ a mandatory APK asset**. Preserve ordinary ASR availability independently. Before retaining speaker identity as a shipped feature, separately verify the exact checkpoint license/redistribution terms and decide whether the feature should be removed, disabled, or replaced with a Persian-validated model. No CAM++ redistribution is authorized by this review.
+
+### Stage 2 findings updated
+- Nava Nano Q8 is now the leading ASR replacement candidate on license and source-configuration grounds; it is **not yet selected as final** until its exact Android v2.0.4 runtime behavior, audio preprocessing, endpoint policy, and model license notices are checked.
+- The current code-level compatibility shape is established; target-device accuracy, RAM, latency, heat, and dialect behavior remain unknown and cannot be established without a later authorized build/device test.
+- The Persian TTS gap remains: `RaniTTS` calls Android system TextToSpeech and no bundled Persian neural TTS model exists in the source tree. An installed third-party/default Android TTS engine may supply an offline Persian voice, but this has not been verified from source or on the target device. The app must not claim self-contained offline Persian speech output until a bundled TTS solution or verified system-engine contract exists.
+- No application source files changed. No model binaries were added. No build, workflow dispatch, APK, installation, or device test was performed. Stage 2 remains open.
+
+### Sources
+- Nava Nano model card and license: https://huggingface.co/Nimruz/Nava-Nano-v1
+- Exact Q8 bundle and file sizes: https://huggingface.co/Nimruz/Nava-Nano-v1/tree/main/q8
+- Exact upstream checksums: https://huggingface.co/Nimruz/Nava-Nano-v1/blob/main/q8/SHA256SUMS.json
+- Reference inference configuration: https://huggingface.co/Nimruz/Nava-Nano-v1/blob/main/transcribe.py
+- sherpa-onnx speaker-model licensing guidance: https://k2-fsa.github.io/sherpa/onnx/speaker-identification/
