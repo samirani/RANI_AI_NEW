@@ -23,7 +23,10 @@ public final class SmartCommandEngine {
 
         // Wake phrase and conversational padding.
         s = s.replace("سلام رانی", "").replace("هی رانی", "")
-                .replace("رانی جان", "").replace("رانی", "")
+                .replace("رانی جان", "")
+                // Remove the wake-word only as a standalone name; substring removal
+                // corrupts ordinary Persian words such as «ایرانی».
+                .replaceAll("(?<![\\p{L}\\p{N}])رانی(?![\\p{L}\\p{N}])", "")
                 .replace("لطفا", "").replace("لطفاً", "")
                 .replace("خواهشا", "").replace("اگه میشه", "")
                 .replace("میشه", "").replace("امکانش هست", "")
