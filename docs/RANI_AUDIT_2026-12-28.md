@@ -631,3 +631,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Requirement clarified; implementation and root cause of the existing verbose confirmation remain to be audited.
 - **Restriction:** Read-only inspection only; no code, settings, architecture, UI, or APK changes until the audit is complete and the user explicitly approves implementation.
 - **Source:** Direct user clarification in the current conversation.
+
+
+## 2026-12-29 01:28:17 +03:30 (Asia/Tehran) — «تمام شد» phrase adds unacceptable friction to contact calls
+
+- **User report:** RANI currently requires the user to say «تمام شد» after each request. The user says this makes the already lengthy contact-call interaction much longer.
+- **Required behavior:** For «با فلانی تماس بگیر», natural end-of-utterance detection should finalize the command automatically. No explicit «تمام شد» phrase and no redundant confirmation should be required. RANI should then resolve and call the contact; report success only after successful Android call initiation.
+- **Follow-up handling:** If contact identity is ambiguous, ask a concise clarification and naturally detect the end of the user's answer without requiring «تمام شد».
+- **Connection to existing audit:** Include this in the existing VAD/endpointing, ASR segment accumulation, turn-management and noisy-workplace evaluation. Avoid premature endpointing when the user pauses mid-sentence; evaluate false endpoints from machinery and other speakers.
+- **Status:** User requirement recorded; root cause and runtime behavior remain unverified.
+- **Restriction:** Read-only audit only. No code, settings, architecture, UI, or APK changes until the full audit is complete and the user explicitly approves implementation.
+- **Source:** Direct user feedback in the current conversation.
