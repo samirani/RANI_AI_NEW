@@ -1376,3 +1376,9 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Found a context bug: `pendingHistoryContext` was populated only during first model initialization, then cleared after one response. Subsequent turns in the same loaded Qwen conversation therefore received no recent chat context.
 - Changed `LocalLanguageEngine.respond()` to build the bounded, privacy-local recent history for each request immediately before sending the prompt. Removed the one-time pending-history cache.
 - This affects only local conversation context; no history is transmitted off-device. No compile/runtime test; no-build hold remains active.
+
+
+### 14.41 — Restore missing offline settings description declaration
+
+- Follow-up source inspection caught a stale `note.setPadding()` / `offlineSection.addView(note)` pair after online settings removal, with the original `TextView note` declaration having been removed. Restored a truthful offline-only description declaration before use.
+- This fixes a confirmed unresolved Java symbol in `MainActivity.java`. No compile or runtime test; no-build hold remains active.

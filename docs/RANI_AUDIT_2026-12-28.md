@@ -633,3 +633,8 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 
 - Recent chat context is now recomputed for each Qwen turn instead of being cached once at model initialization. This preserves follow-up references during an ongoing loaded conversation.
 - No build or device test performed.
+
+
+### 12.5. MainActivity offline settings source fix
+
+- Restored the missing `TextView note` declaration in the offline settings block after the online UI was removed. Source-level fix only; no compile test.

@@ -210,6 +210,7 @@ public class MainActivity extends Activity {
         phoneSection.setOrientation(LinearLayout.VERTICAL);
 
         offlineSection.addView(text("موتور آفلاین رانی", 16, Color.WHITE, true));
+        TextView note = text("تشخیص گفتار فارسی و فرمان‌های پشتیبانی‌شده روی خود گوشی انجام می‌شوند و برای کارکرد اصلی رانی به اتصال اینترنت نیاز نیست.", 13, Color.rgb(190, 205, 224), false);
         note.setPadding(0, dp(7), 0, dp(10));
         offlineSection.addView(note);
         TextView bundledModelsNote = text(
