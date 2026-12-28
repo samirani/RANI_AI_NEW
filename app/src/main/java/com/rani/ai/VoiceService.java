@@ -256,11 +256,11 @@ public class VoiceService extends Service {
         // command-only and must not rewrite ordinary Persian conversation.
         // Use a narrow suffix check solely to detect the explicit end-of-turn phrase.
         String endCheck = PersianLanguage.normalize(value);
-        boolean end = endCheck.matches("(?s).*(?:^|\\\\s)(?:تموم\\\\s+شد|تمام\\\\s+شد|تمومش\\\\s+کن|پایان\\\\s+صحبت)$");
+        boolean end = endCheck.matches("(?s).*(?:^|\\s)(?:تموم\\s+شد|تمام\\s+شد|تمومش\\s+کن|پایان\\s+صحبت)$");
         String transcript = value;
         if (end) {
             transcript = transcript.replaceFirst(
-                    "(?iu)(?:^|\\\\s)(?:تموم\\\\s+شد|تمام\\\\s+شد|تمومش\\\\s+کن|پایان\\\\s+صحبت)\\\\s*$", ""
+                    "(?iu)(?:^|\\s)(?:تموم\\s+شد|تمام\\s+شد|تمومش\\s+کن|پایان\\s+صحبت)\\s*$", ""
             ).trim();
         }
         if (!transcript.isEmpty()) {
