@@ -1239,3 +1239,13 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 - Commit سورس: `3cd627d491d9fc6e000594196516e112e128cf00`.
 - نتیجه: شاخص آماده‌بودن دیگر صرفاً به موفقیت فراخوانی startRecording وابسته نیست؛ ورود واقعی داده به زنجیرهٔ صوت نیز تأیید می‌شود.
 - محدودیت: دریافت اولین قطعهٔ PCM اثبات نمی‌کند که ASR حتماً «سلام رانی» را درست تشخیص می‌دهد؛ دقت و تشخیص wake word همچنان نیازمند آزمون دستگاهی است. بدون build یا تست دستگاه.
+
+ 
+## 14.39 — بازبینی ایستای نهایی اصلاح مسیر شنیدن (2026-12-28 18:51:05 +03:30)
+
+- چهار فایل سورس اصلاح‌شده دوباره از شاخهٔ اصلی دریافت و بازبینی شدند: `AudioRecorder.java`, `HybridSpeechManager.kt`, `VoiceService.java`, `MainActivity.java`.
+- بررسی متنی: تعداد آکولادها و پرانتزها در هر چهار فایل برابر است؛ ErrorCallback به VoiceService متصل است؛ خطای decode به failVoiceService می‌رسد؛ وضعیت ready پس از awaitFirstAudioFrame ثبت می‌شود؛ UI از وضعیت سرویس استفاده می‌کند و پیام موفقیت زودهنگام حذف شده است.
+- این بررسی فقط کنترل ساختاری متنی و مسیرهای کلیدی است، نه کامپایلر یا آزمون اجرایی؛ برابری شمارنده‌ها اثبات‌کنندهٔ صحت کامپایل نیست.
+- آخرین commit سورس VoiceService: `3cd627d491d9fc6e000594196516e112e128cf00`; آخرین commit سورس MainActivity: `0be914b56455ccf8e97eb8aa1681612ac8cd8e5`; آخرین commit سورس AudioRecorder: `fa09a8f878e838ec0acecb6d0946047d4a4debeb`; آخرین commit سورس HybridSpeechManager: `11a48cb5fb87e89bbccef91ff21bc4ee0505d1e5`.
+- نتیجه: نقص‌های قطعی مدیریت خطا/آزادسازی/گزارش وضعیت در سورس اصلاح شده‌اند. علت نهایی تجربهٔ قبلی کاربر هنوز تا مشاهدهٔ خروجی واقعی runtime یا لاگ دستگاه قابل اثبات نیست.
+- Build، lint، تست خودکار، GitHub Actions، APK، نصب و تست POCO F3 انجام نشدند. no-build hold حفظ شد.
