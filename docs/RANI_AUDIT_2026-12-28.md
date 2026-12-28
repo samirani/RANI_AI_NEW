@@ -708,3 +708,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Status:** Requirements reaffirmed and elevated as core planned capabilities. Actual implementation and target-device acceptance remain unverified.
 - **Change restriction:** Read-only audit only. No code, settings, architecture, UI, dependencies, project APK, or implementation changes until the complete audit is reported and the user explicitly approves.
 - **Source:** Direct user instruction in conversation, 2026-12-29.
+
+
+## 2026-12-29 01:42:26 +03:30 (Asia/Tehran) — Documentation completeness and next-release quality direction reaffirmed
+
+- **User instruction:** Keep every RANI-related instruction, requirement, correction, bug report, decision, and expected behavior in the project documents so it is not forgotten. The user expects the next program/APK to be much more complete and better than the current version.
+- **Required synchronized records:** Add each new project-relevant item to both `RANI_MASTER_SPEC.md` and this audit report, with exact Tehran date/time, user/source evidence, expected behavior, verification state, affected components, and next steps. Only report successful documentation after both GitHub updates have succeeded.
+- **Cumulative items from this conversation:** The low-memory warning is a text-only generic fallback seen when recognition or action fails (actual RAM shortage is not established); during contact-call requests, extra/ambient sounds may be captured and repeated as erroneous/repetitive text or speech (exact path still needs reproduction); app discovery/launch should cover any installed launchable app named by the user rather than a tiny fixed list; and RANI should enroll and locally store the owner's voiceprint and verify the speaker before accepting commands, rejecting other speakers where technically reliable.
+- **Audit and release implications:** Consolidate these with the existing low-memory fallback, ASR/noise/endpointing, contact-call, app-launch regression, and speaker-verification audit items. Inspect and test read-only first. Prepare a complete acceptance/regression checklist before any implementation proposal. Preserve existing working features and all previously approved requirements.
+- **Status:** Requirements/documentation direction reaffirmed; root causes and runtime behavior remain unverified. No implementation authorized.
+- **Standing restriction:** No code, settings, architecture, UI, dependency, or APK changes until the full audit is reported and the user gives explicit approval. Documentation updates are permitted and required.
+- **Source:** Direct user instruction in conversation, 2026-12-29.
