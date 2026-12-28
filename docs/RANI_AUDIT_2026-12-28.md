@@ -719,3 +719,11 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 12.20. Model diagnostics wording
 
 - Diagnostics and README now accurately state that readiness checks cover extracted/hash-verified private-storage model files, not merely the presence of assets in the APK.
+
+
+## 12.21. Final source-only verification checkpoint (2026-12-28 20:10:27 +03:30)
+
+- Static verification against branch `main` passed all 18 checks covering online-client/UI/fallback removal, runtime network permission removal directives, legacy credential migration, dormant dictionary removal, settings/permission/TTS updates, local-engine diagnostics API, per-turn chat history, ASR turn boundary handling, contact permission flow, and hard-disabled build workflow.
+- Exact source baseline before this log: `3855b5c0e46d9253f55d20e52186f6d872574fa4`.
+- No build, Gradle sync, lint, tests, APK, merged manifest, install or device run. The build hold remains in force.
+- Remaining device/technical gates: POCO F3 ASR/wake-word and end-turn behavior; licensed tokenizer-compatible Persian lexicon; Qwen RAM/latency/thermal performance; offline Persian TTS provider; background/MIUI and phone-action/permission regression tests.

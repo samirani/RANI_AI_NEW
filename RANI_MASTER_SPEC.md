@@ -1473,3 +1473,12 @@ This is a first-pass source audit, not a completed full audit. Findings above ar
 ### 14.56 — Make model diagnostics describe the state actually checked
 
 - Diagnostics previously labeled `BundledModelInstaller.isAsrReady/isQwenReady` as APK-bundled asset checks, but those methods check extracted, hash-verified files in app-private storage. Updated the labels and README wording to accurately describe the installed private-storage state.
+
+
+## 14.57 — Final source-only verification checkpoint (2026-12-28 20:10:27 +03:30)
+
+- Final branch: `main`; source baseline before this log: `3855b5c0e46d9253f55d20e52186f6d872574fa4`.
+- Static verification passed for: online client and online UI removal; no online fallback or online diagnostics; runtime INTERNET/ACCESS_NETWORK_STATE removal directives; legacy credential migration; removal of the dictionary downloader; offline settings category; TTS settings route; optional notification permission; microphone-only startup permission gate; local-engine readiness API; per-turn local chat context; split end-phrase detection; contact permission request; hard-disabled build workflow.
+- No APK build, Gradle sync, lint, unit/instrumentation test, merged-manifest inspection, install, or POCO F3 device test was run. Existing no-build hold remains active; do not dispatch Actions or build until separate user authorization.
+- Remaining acceptance blockers: verify Nava streaming ASR/wake phrase and end-of-turn on POCO F3; select/validate a licensed local Persian ASR lexicon only after exact tokenizer/hotword compatibility is established; measure Qwen RAM/latency/thermal behavior; verify offline Persian TTS with installed Android engine (AvaCore or other); test background/MIUI behavior, phone actions and all permission-denied/granted paths on-device.
+- Status: online AI removal and source-level corrections committed; product acceptance is not claimed until authorized build and device validation.
