@@ -823,3 +823,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **Required process:** Complete read-only audit first; establish a baseline; map affected components; plan regression and rollback tests; after any future explicit approval, verify the existing offline behavior on the POCO F3. Remote failures must fail gracefully without affecting local functions.
 - **Status/restriction:** This is a confirmed non-regression and offline-continuity requirement, not authorization to change code or architecture. The read-only restriction and existing approved offline-only baseline remain active until a specific design is presented and explicitly approved. No code, manifest, permission, dependency, setting, architecture or APK change was made.
 - **Source:** Direct user clarification, 2026-12-29.
+
+
+## 2026-12-29 02:04:38 +03:30 (Asia/Tehran) — Explicit clarification: «اوکی» is a spoken command-ending marker, not a UI button
+
+- **User clarification:** The user confirms that «اوکی» is the spoken end-of-command marker. After speaking a request, the user will say «اوکی» to tell RANI that the sentence/request is finished and ready to process.
+- **Expected interaction:** Example: «با فلانی تماس بگیر، اوکی». RANI must recognize the terminal spoken «اوکی», finalize the current utterance, and then process the request. The user does not want a visible «اوکی» button, a «تموم شد» button, or any other UI control as the completion mechanism.
+- **Terminology/UI distinction:** «اوکی» is an audio/voice interaction convention only; it is not a replacement button or a new screen control. The previously requested visible «تموم شد» control remains removed.
+- **Recognition behavior:** Treat «اوکی» as the completion marker when it occurs at the end of the user's spoken instruction. Do not prematurely terminate a sentence when «اوکی» is used as an ordinary word within the sentence. Preserve the spoken instruction content and pass the finalized request to the command/intent pipeline only after the terminal marker is recognized.
+- **Status:** User intent explicitly clarified and recorded. This is a requirement, not evidence of implementation or successful device testing. Runtime recognition, endpoint handling, and command dispatch remain to be audited/tested on the POCO F3, including noisy-workplace conditions.
+- **Change restriction:** Documentation-only update. No source code, UI, settings, architecture, dependencies, permissions, manifest, or APK changed; the read-only audit restriction remains in force.
