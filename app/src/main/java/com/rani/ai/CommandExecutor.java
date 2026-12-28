@@ -319,7 +319,7 @@ public final class CommandExecutor {
             }
             return "چراغ‌قوه در دسترس نیست.";
         } catch (SecurityException e) {
-            return "اجازه دوربین برای چراغ‌قوه فعال نیست؛ مجوز را تأیید کن و فرمان را دوباره بگو."
+            return "اجازه دوربین برای چراغ‌قوه فعال نیست؛ مجوز را تأیید کن و فرمان را دوباره بگو.";
         } catch (Exception e) {
             return "نتونستم چراغ‌قوه رو کنترل کنم.";
         }
