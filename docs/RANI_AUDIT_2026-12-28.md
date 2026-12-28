@@ -371,3 +371,10 @@ The user has instructed that project work be completed one item at a time. Do no
 
 ### Stage 6 finding — restore the previously approved voice-signature capability
 Static comparison against the master spec found that §14.6's approved voice-signature screen was removed during Stage 3 cleanup together with its broken runtime model-download UI. The user's approved feature itself was not explicitly withdrawn. This is a requirements mismatch. Stage 7 remediation: restore guided three-phrase enrollment, informed consent, encrypted on-device embedding storage, optional recognition, retry/cancel/re-enroll/delete, bundle the speaker model in the APK, remove runtime download UI, and never gate normal assistant use or sensitive actions on experimental speaker matching. Persian/Shirazi accuracy remains unvalidated and must be clearly disclosed.
+
+
+## 19. Stage 7 — voice-signature restoration (2026-12-28; started)
+- Restore the earlier user-approved enrollment screen and encrypted speaker profile, while keeping recognition optional/experimental and never gating normal assistant use.
+- Bundle the speaker model in the APK with pinned SHA-256; extract privately on first enrollment/use. Remove all runtime speaker-model download controls.
+- Require explicit consent, three guided samples, retry/cancel/re-enroll/delete; persist only AES-GCM encrypted embeddings, never raw audio. Persian/Shirazi model accuracy is not validated; match is not authentication.
+- No build/test/device validation. Stage 7 in progress.
