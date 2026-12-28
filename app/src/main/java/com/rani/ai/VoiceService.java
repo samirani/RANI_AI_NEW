@@ -382,13 +382,13 @@ public class VoiceService extends Service {
                 || endCheck.equals("پایان صحبت") || endCheck.endsWith(" پایان صحبت");
         if (end) {
             if (okEnd) {
-                combined = combined.replaceFirst("(?iu)[\\\\s\\\\u200c]+اوکی[\\\\s\\\\p{Punct}،؛؟!,.]*$", "")
-                        .replaceFirst("[\\\\s،؛؟!,.]+$", "").trim();
+                combined = combined.replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "")
+                        .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
             } else {
                 java.util.regex.Matcher ending = END_TURN_SUFFIX.matcher(combined);
                 if (ending.find()) {
                     combined = combined.substring(0, ending.start())
-                            .replaceFirst("[\\\\s،؛؟!,.]+$", "").trim();
+                            .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
                 }
             }
             pendingTurn.setLength(0);
