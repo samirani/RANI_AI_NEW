@@ -17,6 +17,12 @@ public class VoiceTurnRulesTest {
         assertEquals("اوکی دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("اوکی دوربین رو باز کن"));
     }
 
+    @Test public void normalizationPreservesRaniAndNormalizesStandaloneRa() {
+        assertEquals("رانی", PersianLanguage.normalize("رانی"));
+        assertEquals("سلام رانی", PersianLanguage.normalize("سلام رانی"));
+        assertEquals("کتاب رو بده", PersianLanguage.normalize("کتاب را بده"));
+    }
+
     @Test public void sleepPhraseIsIndependentAndExact() {
         assertTrue(VoiceTurnRules.isSleepPhrase("شب خوش رانی"));
         assertTrue(VoiceTurnRules.isSleepPhrase("شب‌خوش رانی"));
