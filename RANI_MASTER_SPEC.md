@@ -3240,3 +3240,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Files changed in stage 2: `VoiceService.java`, `MainActivity.java`; the earlier model/engine/profile/test files remain in place. A follow-up correction also updated `SpeakerEmbeddingEngine.kt` to the exact v2.0.4 Kotlin API and retained the verified wake audio for the first command.
 - CI: runs #364/#365 failed on the earlier Java-vs-Kotlin API mismatch. The correct API has now been applied. Run #370 is still in progress at this checkpoint; latest code after the wake-audio correction has a newer run pending. Do not mark the branch build-verified until a latest-head run passes.
 - Remaining: CI success, actual model asset staging/download/hash verification, model inference on POCO F3, threshold calibration with owner and non-owner samples, false-accept/reject checks, noisy and overlapping-speaker trials, and battery/performance measurements. Simultaneous overlapping speakers cannot be guaranteed to be separated by a single-channel embedding model.
+
+
+## 2026-12-29T14:11:48+03:30 — Speaker-only model staging validation added to CI
+
+- Added a Gradle property `-PraniStageSpeakerOnly` so the existing `stageRaniModelAssets` task can stage only the pinned speaker model while leaving all other model assets untouched. Default builds still stage the complete existing model set.
+- Updated `.github/workflows/build.yml` to run `:app:stageRaniModelAssets` with that property before unit tests/Lint. This downloads only the 29.6 MB speaker model to the CI asset staging directory and exercises the same Gradle staging code that the APK build will use; exact SHA-256 and minimum size are checked by the existing task. No APK is assembled or published.
+- The internal checks still run with `-x stageRaniModelAssets` so the model is not downloaded twice. This validation is intended to prove source URL reachability, model bytes/hash, and Gradle asset staging—not native model inference or device behavior.
+- Workflow change and build task change are on the feature branch only. Latest CI result is pending.
