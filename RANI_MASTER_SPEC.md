@@ -4439,3 +4439,11 @@ Acceptance criteria:
 - CPU/temperature/battery improvement must be demonstrated on the actual POCO F3 before marking the feature accepted.
 
 Safety/change constraint: this is planning only. Do not edit application code, dependencies, manifest, permissions, architecture, settings, workflow, or APK as part of this request. The existing read-only audit and explicit approval gate remain mandatory.
+
+
+## 11. User decision: prioritize minimum idle power consumption (2026-12-29T23:47+03:30)
+
+- The user clarified that the sleep behavior should prioritize the lowest practical resource and battery consumption, even if some always-available behavior must be sacrificed.
+- Design priority: stop heavy model/TTS/retrieval/web/accessibility work and release their resources during idle; avoid unnecessary network, CPU wakeups, and microphone activity.
+- Do not claim zero consumption. If reliable wake-word listening requires persistent microphone/CPU use on Android 13/MIUI, prefer a transparent lower-power fallback (stop the service and require manual wake) over keeping a costly background listener.
+- This is a requirement clarification only. It does not authorize code, dependency, manifest, permission, architecture, settings, workflow, or APK changes. Continue read-only audit and request explicit approval for a specific implementation after the audit.
