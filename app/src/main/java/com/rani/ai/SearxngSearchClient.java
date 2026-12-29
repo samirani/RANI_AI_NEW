@@ -103,12 +103,13 @@ public final class SearxngSearchClient {
     /** Conservative local filter: personal or sensitive queries never leave the device. */
     public static boolean isSafeQuery(String query) {
         if (query == null) return false;
-        String q = PersianLanguage.normalize(query);
-        if (q.length() < 3 || q.length() > 180) return false;
-        String digitsOnly = q.replaceAll("[^0-9۰-۹٠-٩]", "");
-        if (q.matches("(?i).*[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}.*")
+        String raw = query.trim();
+        if (raw.length() < 3 || raw.length() > 180) return false;
+        String digitsOnly = raw.replaceAll("[^0-9۰-۹٠-٩]", "");
+        if (raw.matches("(?i).*[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}.*")
                 || digitsOnly.length() >= 7
-                || q.matches(".*\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b.*")) return false;
+                || raw.matches(".*\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b.*")) return false;
+        String q = PersianLanguage.normalize(raw);
         String[] blocked = {
             "خانواده", "همسر", "زنم", "شوهرم", "دخترم", "پسرم", "فرزندم",
             "آدرس", "نشانی", "شماره", "کد ملی", "پلاک", "حساب بانکی", "بانک من",
