@@ -38,7 +38,7 @@
 
 ## Speaker identity
 
-The former optional CAM++ speaker-enrollment and speaker-verification feature has been removed from the current product baseline. The selected checkpoint was not validated for Persian speech and is not required for ASR, local language inference, TTS or phone commands. No CAM++ weights are bundled.
+CAM++ was not selected for the main baseline. Owner-voice verification remains an active requirement in `RANI_MASTER_SPEC.md`; it is not integrated into main. A separate open draft PR #13 / `feature/owner-speaker-verification-sherpa` contains a WeSpeaker VoxCeleb ResNet34 trial, not CAM++. That branch is divergent (56 ahead / 80 behind), uses English VoxCeleb training data, has no Persian/Shirazi calibration, and has unresolved false-rejection diagnostics, a 12-second command-audio cap, non-approved enrollment phrases and incomplete consent/UI requirements. Treat it as experimental, not accepted.
 
 ## Text-to-speech
 
@@ -56,4 +56,9 @@ Do not dispatch GitHub Actions, build an APK, install or request device testing 
 - No separate Persian ASR lexicon or hotword list is currently bundled. Nava's `tokens.txt` is the model's output token inventory, not automatically a general-purpose dictionary or a compatible BPE vocabulary file.
 - Historical research identified morphology-aware Lilak (Apache-2.0) and supplemental CC0 Persian word/name/place lists as candidates, but they are not integrated. Before integration, verify upstream revision, license, data quality, colloquial coverage, model tokenizer/modeling unit, and Sherpa hotword format.
 - Do not use the removed translation dictionary downloader as a speech lexicon. Do not apply command-only fuzzy normalization to ordinary transcript text. Raw ASR output must remain available, and any correction must be conservative and measured for false corrections.
-- Online Google/Android speech recognition is excluded from the app runtime by the offline-only decision and absence of INTERNET permission.
+- Online Google/Android speech recognition and cloud AI providers remain excluded. Main does declare INTERNET/ACCESS_NETWORK_STATE for optional user-controlled SearXNG web search; local ASR and Qwen inference remain on-device.
+
+
+## Branch-status correction (2026-12-29)
+
+The main-branch no-APK workflow does not cover every branch: `owner-speaker-trial-apk.yml` on `feature/owner-speaker-verification-sherpa` automatically runs `:app:assembleDebug` on push and uploads an artifact. Do not push or dispatch that branch while the global no-build hold is active. The PR body is stale (it mentions CAM++ and says no APK workflow); current code stages WeSpeaker ResNet34 and the separate workflow builds a trial APK.
