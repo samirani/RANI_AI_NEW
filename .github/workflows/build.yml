@@ -52,8 +52,12 @@ jobs:
         with:
           gradle-version: '8.14.9'
           cache-provider: basic
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
       - name: Install ONNX model preparation tools
-        run: python3 -m pip install --disable-pip-version-check onnx==1.17.0 onnxruntime==1.20.1
+        run: python3 -m pip install --disable-pip-version-check numpy==1.26.4 onnx==1.17.0 onnxruntime==1.20.1
       - name: Verify and stage pinned speaker model only (no APK)
         run: gradle --no-daemon --no-build-cache --warning-mode all -PraniStageSpeakerOnly :app:stageRaniModelAssets
       - name: Run internal checks only (no APK tasks)
