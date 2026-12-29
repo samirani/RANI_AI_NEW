@@ -3026,3 +3026,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - نسخهٔ stable جاری AGP طبق API reference برابر 9.5.3 است. شاخهٔ آزمایشی به 9.5.3 ارتقا یافت؛ Gradle 9.8.1 حفظ شد چون از حداقل Gradle 9.6.0 مربوط به AGP 9.5 بالاتر و با KGP 2.5.0 در بازهٔ پشتیبانی است. منابع: https://developer.android.com/build/releases/agp-9-5-0-release-notes و https://developer.android.com/reference/tools/gradle-api
 - commit root: `2535cdf7f02ea7ce32734ec6e64501a08b8daca2`. CI جدید باید ثابت کند deprecation setVisible حذف شده و تست‌ها همچنان پاس می‌شوند.
 - main همچنان روی AGP 8.13.2 / Gradle 8.14.9 است؛ هیچ تغییر اصلی، APK، امضا یا انتشار انجام نشده است.
+
+
+## 2026-12-29T11:43:14+03:30 — PASS نهایی AGP 9.5.3 و صفر هشدار Java/Gradle
+- run `52479078034` روی شاخهٔ آزمایشی با AGP 9.5.3 + Gradle 9.8.1 + Kotlin 2.5.0 + AndroidX Core 1.16.0 موفق شد: checks و search_probe success؛ BUILD SUCCESSFUL؛ unit tests و lint پاس شدند.
+- log نهایی شامل صفر Java deprecation warning، صفر Java compile error و صفر Gradle deprecation warning بود؛ هشدار Configuration.setVisible که در AGP9.4.1 مشاهده شده بود با AGP9.5.3 برطرف شد.
+- اصلاحات کم‌ریسک Java به main منتقل شدند؛ مهاجرت کامل AGP9.5.3، Kotlin داخلی و تغییر SourceSet همچنان فقط در این شاخه و PR آزمایشی باقی مانده است. برای merge نهایی هنوز CI main و تست POCO F3 لازم است.
+- هیچ APK ساخته/امضا/منتشر نشده است.
