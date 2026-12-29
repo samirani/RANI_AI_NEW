@@ -40,15 +40,15 @@ Qwen3-0.6B is a compact local fallback, not a substitute for a large general rea
 - Speech engine migration notes: [docs/SPEECH_ENGINE_MIGRATION.md](docs/SPEECH_ENGINE_MIGRATION.md)
 - Legacy Persian specification: [docs/RANI_PROJECT_SPEC_FA.md](docs/RANI_PROJECT_SPEC_FA.md) (historical only; the master spec takes precedence)
 
-The GitHub Actions workflow is manual-only during remediation and runs tests/lint only; it has no APK assembly, signing, upload, or release steps. Automatic push builds are disabled. Do not add an APK task until internal tests are complete and the user separately authorizes the release step. Future release builds must use a persistent signing key; disposable GitHub debug signing is not acceptable for update installs.
+The main-branch GitHub Actions workflow runs unit tests/lint only and has no APK assembly, signing, upload, or release steps. However, the separate speaker-trial workflow on `feature/owner-speaker-verification-sherpa` still builds a debug APK on push, so the no-build hold is not yet global. Do not push to that branch or dispatch its workflow. Before any future build, hard-disable that trial workflow and obtain separate build authorization. Future release builds must use a persistent signing key; disposable GitHub debug signing is not acceptable for update installs.
 
 ## Current blockers
 
-1. No Android/Gradle compile, lint, project test suite, APK build, install or POCO F3 device test has been run. Source-level invariants and an isolated speech-text logic harness have been checked.
+1. Main source commit `a971d4b2da1fceb65f4287376ba2cd6bf0183d9d` passed Gradle compile, unit tests and lint in workflow run #402. The run excluded `stageRaniModelAssets`; it did not assemble an APK, install it, or test on POCO F3. The two test classes contain 10 pure unit-test methods; no Android instrumentation tests exist.
 2. The pinned build-time asset staging task and first-run extraction path have not yet been compiled or run; APK size and free-storage needs are estimates.
 3. Qwen3 memory preflight and runtime behavior need validation on the POCO F3; the app now fails gracefully when available memory is below its configured reserve.
 4. Nava Nano standard-Persian and colloquial-Persian recognition accuracy, endpoint behavior, latency and thermal impact need target-device validation.
-5. No project test sources exist; automated unit/integration tests and a reproducible build/test workflow are still incomplete.
+5. Two pure test classes exist (`VoiceTurnRulesTest` and `RaniTTSLocaleTest`) with 10 test methods. Coverage is narrow: no contact/call, wake-remainder, speaker, model-inference, network, SAF, reminder-alarm or Android lifecycle integration tests; no `androidTest` suite exists.
 6. Android action coverage is partial: the current command layer is fixed branches, and several system toggles open Settings rather than changing the setting automatically.
 7. Wake-word detection uses continuous ASR rather than a dedicated low-power wake-word model; battery and false-activation behavior are untested.
 8. A male Persian TTS voice cannot be guaranteed by the installed Android TTS engine; voice selection is best-effort and system volume remains the loudness limit.
