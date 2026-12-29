@@ -88,7 +88,13 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                             @Override public void onStart(String id) { }
                             @Override public void onDone(String id) { finishUtterance(id, "پاسخ صوتی با موفقیت پخش شد."); }
-                            @Override public void onError(String id) {
+                            @Override @SuppressWarnings("deprecation") public void onError(String id) {
+                                finishTtsError(id);
+                            }
+                            @Override public void onError(String id, int errorCode) {
+                                finishTtsError(id);
+                            }
+                            private void finishTtsError(String id) {
                                 finishUtterance(id, "پخش صوتی پاسخ با خطا مواجه شد؛ متن پاسخ در گفتگو باقی است.");
                             }
                             @Override public void onStop(String id, boolean interrupted) {
