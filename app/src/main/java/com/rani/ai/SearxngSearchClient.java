@@ -38,6 +38,10 @@ public final class SearxngSearchClient {
                 && currentBytes <= maxBytes && (long) chunkBytes <= maxBytes - currentBytes;
     }
 
+    static boolean isEndpointInCooldown(long cooldownUntil, long now) {
+        return cooldownUntil > now;
+    }
+
     public static String search(String query) { return search(null, query); }
 
     public static String search(Context context, String query) {
@@ -61,10 +65,12 @@ public final class SearxngSearchClient {
             int readTimeout = boundedTimeoutMs(remainingMillis - connectTimeout,
                     READ_TIMEOUT_CAP_MS);
             if (connectTimeout == 0 || readTimeout == 0) break;
-            endpointAttempts++;
             String cooldownKey = "searxng_cooldown_" + Uri.parse(base).getHost();
+            long now = System.currentTimeMillis();
             long cooldownUntil = prefs == null ? 0L : prefs.getLong(cooldownKey, 0L);
-            if (cooldownUntil > System.currentTimeMillis()) continue;
+            if (isEndpointInCooldown(cooldownUntil, now)) continue;
+            // Count only endpoints for which an HTTP request will actually be attempted.
+            endpointAttempts++;
             HttpURLConnection connection = null;
             try {
                 String url = base + "/search?q=" + Uri.encode(q)
