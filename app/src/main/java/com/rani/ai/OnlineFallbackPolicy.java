@@ -9,7 +9,7 @@ public final class OnlineFallbackPolicy {
     }
 
     public static String unavailableMessage() {
-        return "نمی‌تونم";
+        return "نمی‌دونم";
     }
 
     /** Known local action failure responses must not be reported as successful execution. */
