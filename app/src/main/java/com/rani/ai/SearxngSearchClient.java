@@ -116,7 +116,8 @@ public final class SearxngSearchClient {
             "نسخه", "درد", "حقوقم", "درآمدم", "پولم", "شخصی", "خصوصی"
         };
         for (String token : blocked) if (q.contains(PersianLanguage.normalize(token))) return false;
-        if (q.matches("(^|\\s)(من|مرا|منو|خودم|مال من)($|\\s).*")) return false;
+        if (q.matches(".*(^|\\s)(من|مرا|منو|خودم|مال من)($|\\s).*")
+                || q.matches("(?i).*(^|\\s)(i|me|my|myself|mine)($|\\s).*")) return false;
         return true;
     }
 
