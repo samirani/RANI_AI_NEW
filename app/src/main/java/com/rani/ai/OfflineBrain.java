@@ -106,7 +106,7 @@ public final class OfflineBrain {
         String searchContext = null;
         if (context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("online_search_enabled", false)) {
-            searchContext = SearxngSearchClient.search(userText);
+            searchContext = SearxngSearchClient.search(context, userText);
         }
         String aiDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         if (aiDecision != null && !aiDecision.isEmpty()) {
