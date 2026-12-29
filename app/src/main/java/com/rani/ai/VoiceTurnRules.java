@@ -1,0 +1,22 @@
+package com.rani.ai;
+
+/** Pure rules for voice-turn completion and the independent sleep phrase. */
+public final class VoiceTurnRules {
+    private VoiceTurnRules() {}
+
+    public static boolean endsWithOk(String text) {
+        String normalized = PersianLanguage.normalize(text);
+        return "اوکی".equals(normalized) || normalized.endsWith(" اوکی");
+    }
+
+    public static String stripTrailingOk(String text) {
+        if (text == null) return "";
+        if ("اوکی".equals(PersianLanguage.normalize(text))) return "";
+        return text.replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "")
+                .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
+    }
+
+    public static boolean isSleepPhrase(String text) {
+        return "شب خوش رانی".equals(PersianLanguage.normalize(text));
+    }
+}
