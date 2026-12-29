@@ -130,7 +130,10 @@ tasks.register('stageRaniModelAssets') {
             }
             digest.digest().collect { String.format('%02x', it & 0xff) }.join()
         }
-        raniModelFiles.each { model ->
+        def selectedModelFiles = project.hasProperty('raniStageSpeakerOnly')
+                ? raniModelFiles.findAll { it.path.startsWith('rani_models/speaker_camplus/') }
+                : raniModelFiles
+        selectedModelFiles.each { model ->
             File destination = new File(root, model.path)
             destination.parentFile.mkdirs()
             if (destination.isFile() && destination.length() >= model.minBytes &&
