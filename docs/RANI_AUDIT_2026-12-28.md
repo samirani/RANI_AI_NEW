@@ -1902,3 +1902,22 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 ### Validation still pending
 - Need a successful CI run of the new source download, metadata injection, CPU ONNX smoke inference, prepared SHA output, and internal checks. Update `SPEAKER_SHA256` in `BundledModelInstaller.kt` with that exact prepared SHA, then rerun CI.
 - Actual APK packaging, Sherpa native model load, audio embedding inference, target POCO F3 performance, Persian cross-language accuracy, threshold calibration, false-accept/reject testing, and simultaneous-speaker behavior remain unverified. No main merge or APK distribution.
+
+
+## 2026-12-29T14:21:21+03:30 — WeSpeaker artifact prepared, hash pinned, and internal CI passed
+
+### Successful validation (run #382)
+- Run #382 on commit `6400f91d0e992c224920d15ca0031b7ae684d073` completed successfully.
+- The isolated `:app:stageRaniModelAssets` step downloaded the official WeSpeaker model from the pinned revision and verified the source SHA-256. The preparation script successfully parsed the ONNX graph, confirmed one 80-d input and one 256-d output, injected Sherpa metadata, reloaded the model with ONNX Runtime, and completed a CPU smoke inference with finite output.
+- Prepared model: 26,534,528 bytes; embedding dimension 256; prepared SHA-256 `fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e`.
+- `:app:testDebugUnitTest` and `:app:lintDebug` both completed successfully. Kotlin and Java compilation succeeded.
+
+### Follow-up pinning changes
+- `BundledModelInstaller.kt`: replaced the pending placeholder with prepared SHA-256 `fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e` and exact size 26,534,528 bytes.
+- `app/build.gradle`: pin the prepared SHA; fail staging if the script output differs; include expected/prepared hashes in model manifest; include prepared hash in third-party notice; advance manifest schema to v2.
+- Gradle task: capture `raniStageSpeakerOnly` at configuration time and use `providers.exec` to avoid Gradle 9/10 deprecation warnings reported in run #382.
+- Raw source file is removed after metadata injection; only the prepared WeSpeaker model remains under APK assets.
+
+### Remaining validation
+- New CI run on latest hash-pinned source is pending. Actual APK assembly/package size, Android Sherpa JNI model loading/inference, POCO F3 CPU/RAM/battery performance, Persian voice accuracy, threshold calibration, false accepts/rejects, noisy environments and overlapping speakers remain unverified. The CI smoke test uses ONNX Runtime, not the Sherpa Android JNI path.
+- No merge to `main`, no replacement of the user's installed APK, and no APK publication yet.
