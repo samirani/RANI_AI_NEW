@@ -1,0 +1,67 @@
+name: Owner Speaker Trial APK
+
+on:
+  push:
+    branches:
+      - feature/owner-speaker-verification-sherpa
+    paths:
+      - 'app/**'
+      - 'tools/prepare_speaker_model.py'
+      - '.github/workflows/owner-speaker-trial-apk.yml'
+      - 'gradle/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-trial-apk:
+    name: Build isolated speaker trial APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.9'
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Install ONNX model preparation tools
+        run: python3 -m pip install --disable-pip-version-check numpy==1.26.4 onnx==1.17.0 onnxruntime==1.20.1
+
+      - name: Build complete debug APK with all offline models
+        run: gradle --no-daemon --no-build-cache --warning-mode all :app:assembleDebug
+
+      - name: Verify trial APK and print checksum
+        shell: bash
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          echo "APK size:"
+          stat -c '%s bytes' "$APK"
+          echo "APK SHA-256:"
+          sha256sum "$APK"
+
+      - name: Upload isolated trial APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: rani-owner-speaker-trial-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
