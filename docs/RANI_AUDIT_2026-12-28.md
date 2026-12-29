@@ -3013,3 +3013,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - run شمارهٔ 446 / ID 52601249486 به‌علت هم‌زمانی/لغو workflow با conclusion=cancelled ثبت شد؛ به‌عنوان نتیجهٔ تست کد محسوب نمی‌شود.
 - نتیجهٔ فعلی: compilation موفق در run 445 اثبات شده، اما unit tests هنوز fail بوده و lint هنوز تأیید نشده است. commit اصلاح جدید باید دوباره unit tests و lint را اجرا کند؛ merge تا موفقیت کامل متوقف است.
 - هیچ APK ساخته نشده و هیچ تست دستگاهی انجام نشده است.
+## 2026-12-29T23:29:46+03:30 — موفقیت CI بدون ساخت APK برای موتور دانش مرحلهٔ اول
+
+- run نهایی معتبر برای کد اصلاح‌شده: GitHub Actions run #451، شناسهٔ 52601638672، نتیجهٔ `completed / success`.
+- اجرای ثبت‌شده: `:app:testDebugUnitTest` و `:app:lintDebug` با گزینهٔ `-x stageRaniModelAssets`؛ Gradle گزارش `BUILD SUCCESSFUL in 1m 39s` داد. مرحلهٔ compile Kotlin و Java نیز در اجرای قبلی موفق بود. probe آنلاین عمداً skipped شد و task ساخت APK وجود نداشت.
+- شکست تست قبلی در run #445 با اصلاح stopword «کجاستت» برطرف شد؛ run #451 سبز است. تغییر بعد از این run فقط ثبت مستندات است و کد/منطق برنامه تغییر نکرده است.
+- وضعیت شاخه: **Implemented in source + unit tests/lint passed** برای GeoNames cities500، retrieval آفلاین، کلید فعال‌سازی دانش، fallback SearXNG→DuckDuckGo HTML و page reader محدود. هنوز **Built APK = No** و **Device-tested on POCO F3 = No**.
+- PR #15 پس از بررسی نتیجهٔ موفق CI آمادهٔ ادغام به main است؛ merge فقط سورس و مستندات را منتقل می‌کند و هیچ APK ساخته/منتشر نمی‌شود.
