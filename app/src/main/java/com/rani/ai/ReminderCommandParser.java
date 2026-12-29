@@ -20,7 +20,7 @@ public final class ReminderCommandParser {
         String s = PersianLanguage.normalize(raw);
         if (s.equals("یادآوری ها رو پاک کن") || s.equals("همه یادآوری ها رو پاک کن"))
             return new Parsed(Action.CLEAR, "", 0L);
-        if (s.equals("یادآوری ها رو نشون بده") || s.equals("یادآوری هام چیه") || s.equals("چه یادآوری هایی دارم"))
+        if (s.equals("یادآوری ها رو نشون بده") || s.equals("یادآوری هام چیه") || s.equals("یادآوری هام چی است") || s.equals("چه یادآوری هایی دارم"))
             return new Parsed(Action.LIST, "", 0L);
         if (!s.startsWith("یادآوری کن ") && !s.startsWith("یادم بنداز ")) return new Parsed(Action.NONE, "", 0L);
         String payload = s.substring(s.indexOf(' ') + 1).trim();
