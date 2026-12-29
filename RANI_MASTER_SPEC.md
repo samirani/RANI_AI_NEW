@@ -2991,3 +2991,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 ## 2026-12-29T11:27:20+03:30 — پوشش تغییرات root Gradle در push-trigger شاخهٔ آزمایشی
 - فیلتر paths در push workflow شاخهٔ آزمایشی گسترش یافت تا تغییرات build.gradle و gradle.properties نیز CI را اجرا کنند؛ قبلاً فقط app/** و خود workflow را پوشش می‌داد.
 - commit workflow: 028e8ccd18fd21c57fc467da95a2fd22d111bbcd. این commit اجرای بعدی را برای تست pin شدن Kotlin 2.5.0 فعال می‌کند.
+
+
+## 2026-12-29T11:29:59+03:30 — تشخیص دقیق هشدارهای Java و اصلاحات شاخهٔ آزمایشی
+- پس از عبور AGP 9.4.1/Gradle 9.8.1 از configuration و Kotlin، javac -Xlint:deprecation هشدارها را مشخص کرد: RaniAccessibilityService.java چندین استفاده از AccessibilityNodeInfo.recycle() و obtain(AccessibilityNodeInfo)، RaniTTS.java متد منسوخ onError(String)، و VoiceService.java سازندهٔ Notification.Builder(Context) برای fallback زیر API 26.
+- همچنین یک خطای واقعی کامپایل در MainActivity.java:869 پیدا شد: ثابت ContextCompat.RECEIVER_NOT_EXPORTED در نسخهٔ AndroidX Core حل‌شده در compile classpath موجود نبود. وابستگی صریح AndroidX Core 1.17.0 افزوده شد؛ این نسخه پس از 1.9.0 است که APIهای Android 13 compat را اضافه کرده و در عین حال از نسخه‌های 1.18+ که compileSdk 36 می‌خواهند پایین‌تر است. منبع: https://developer.android.com/jetpack/androidx/releases/core
+- برای حفظ سازگاری minSdk 24، recycle روی Android 12L و پایین‌تر حفظ می‌شود و روی Android 13+ که recycle دیگر لازم نیست اجرا نمی‌شود؛ helperهای copy/release با suppression محدود deprecation اضافه شدند. متد TTS به overload دارای errorCode تغییر کرد. هشدار سازندهٔ Notification قدیمی فقط برای مسیر fallback زیر Android 8 با suppression محدود شد؛ مسیر کانال اعلان Android 8+ تغییر نکرد.
+- commitهای این دور: AndroidX Core `be7c2a63148a03d0341f9bdfc82954801fdf29ae`؛ Accessibility `ccac9ee7b2e944291685dcde495c48bc923694da`؛ TTS `43390f1cb51d1610421d9b2c46cf3212116c9414`؛ Notification `15c3c35099fc5fe090d13827e9644e1713c92940`.
+- CI بعدی باید تأیید کند خطای ContextCompat برطرف شده، Kotlin 2.4 metadata با KGP 2.5.0 پذیرفته شده، تست و lint اجرا می‌شوند و هیچ deprecationهای Java شناخته‌شده باقی نمانده‌اند. هنوز هیچ APK ساخته نشده و همهٔ این تغییرات فقط در شاخهٔ آزمایشی هستند.
