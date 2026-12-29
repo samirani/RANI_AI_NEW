@@ -130,7 +130,7 @@ public class MainActivity extends Activity {
         names.setPadding(dp(12), 0, 0, 0);
         TextView title = text("RANI AI", 21, Color.WHITE, true);
         names.addView(title);
-        TextView sub = text(isEnglishUi() ? "Bilingual assistant • Offline" : "دستیار فارسی و انگلیسی • کاملاً آفلاین", 12, Color.rgb(155, 180, 205), false);
+        TextView sub = text(isEnglishUi() ? "Bilingual assistant • Offline" : "دستیار فارسی و انگلیسی • هسته محلی + وب اختیاری", 12, Color.rgb(155, 180, 205), false);
         names.addView(sub);
         header.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
 
