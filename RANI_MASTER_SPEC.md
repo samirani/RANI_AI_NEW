@@ -4110,3 +4110,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - بازبینی مجدد سورس RaniAccessibilityService.java: OnTouchListener در ACTION_DOWN مقدار true برمی‌گرداند؛ در ACTION_UP اگر drag رخ نداده باشد view.performClick() را صدا می‌زند؛ OnClickListener نیز toggleVoiceService() را اجرا می‌کند. در صورت شروع موفق/ناموفق باید Toast کوتاه/بلند نمایش داده شود و وضعیت دکمه refresh شود.
 - نتیجهٔ فعلی: هنوز معلوم نیست کلیک به OnClickListener می‌رسد و toggleVoiceService اجرا می‌شود یا رویداد در مسیر touch/drag متوقف می‌شود؛ همچنین نسخهٔ APK نصب‌شده با HEAD سورس تطبیق داده نشده است. هیچ تغییری در کد یا APK انجام نشده.
 - گام تشخیصی بعدی: مشخص شود هنگام لمس آیا Toast پیام «درخواست روشن‌شدن رانی ارسال شد»، پیام مجوز میکروفون، یا پیام خطا ظاهر می‌شود یا نه. این مشاهده مسیر کلیک را از مشکل شروع سرویس جدا می‌کند.
+
+
+## 2026-12-29T22:36:00+03:30 — عدم نمایش هیچ Toast هنگام لمس آیکون شناور
+
+- کاربر تأیید کرد هنگام لمس آیکون R هیچ Toast یا پیام کوتاهی نمایش داده نمی‌شود؛ فقط تغییر ظاهری جزئی از کم‌رنگ به پررنگ دیده می‌شود.
+- در سورس فعلی `RaniAccessibilityService.toggleVoiceService()` همهٔ مسیرهای عادی لمس را با Toast همراه کرده است: درخواست روشن‌شدن، نبود مجوز میکروفون، خطای شروع، یا درخواست خاموش‌شدن. بنابراین نبود هرگونه Toast قرینه‌ای است که `toggleVoiceService()` احتمالاً فراخوانی نمی‌شود؛ البته debounce یا تفاوت نسخهٔ نصب‌شده با سورس نیز باید بررسی شود.
+- مسیر touch در سورس: ACTION_DOWN و ACTION_UP توسط OnTouchListener مصرف می‌شوند؛ در ACTION_UP فقط وقتی `overlayDragged == false` است `view.performClick()` فراخوانی می‌شود؛ OnClickListener به `toggleVoiceService()` وصل است. لمس‌نشدن مسیر کلیک می‌تواند در همین مرز touch/drag/performClick یا در تفاوت APK نصب‌شده رخ دهد.
+- نتیجه: مشکل فعلاً به احتمال بیشتر در dispatch کلیک/نسخهٔ نصب‌شده است، نه در موتور TTS؛ اما علت قطعی هنوز مشخص نیست. هیچ کد، تنظیم، permission، dependency یا APK تغییر داده نشده است.
+- ادامهٔ بررسی read-only: مرور کامل lifecycle سرویس دسترس‌پذیری، نحوهٔ ساخت مجدد overlay، gesture/drag flags و اطلاعات build/version؛ سپس در صورت نیاز یک تست حداقلی دستگاهی برای اثبات اجرای OnClickListener. هر اصلاح نیازمند تکمیل ممیزی و تأیید صریح کاربر است.
