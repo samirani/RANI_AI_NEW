@@ -2961,3 +2961,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - نصب مجدد بی‌مورد وقتی پایگاه از قبل نصب است مسدود می‌شود. در صورت شکست import، transaction rollback می‌شود و آرشیو دانلودشده برای تلاش دوباره باقی می‌ماند.
 - commitهای تکمیلی: 9e51d09b2d6f0478e04ed3c4ba087d020f5851b7 (helper مشترک و اعتبارسنجی اندازه)، 70eb7e3b76352f4bf50e02a722bf5c62ac924617 (کنترل فضای آزاد)، f19003b79a5a0e8ccfc818042c46ad39018462a8 (اصلاح ورودی تست FTS)، 8b696471f23c5a0b74460323b9ed6abf332b7296 (تاریخ دریافت و جمعیت نامشخص)، 18190ef9735ab671830b032d5fa156f8eedba272 (جلوگیری از نصب تکراری و حذف آرشیو موقت پس از موفقیت).
 - این مرحله هنوز compile/test CI یا دستگاهی نشده است؛ هیچ APK ساخته نشده است.
+## 2026-12-29T23:16:59+03:30 — آماده‌سازی اعتبارسنجی بدون APK و وضعیت PR
+
+- PR غیرپیش‌نویس برای بررسی تغییرات باز شد: https://github.com/samirani/RANI_AI_NEW/pull/15 (head branch: feature/offline-hybrid-knowledge-engine-ci؛ base: main). PR شمارهٔ 14 پیش‌نویس بسته شد تا یک PR فعال باقی بماند.
+- تلاش برای مشاهدهٔ workflow run و combined status برای head commit نتیجهٔ خالی داد؛ در حال حاضر هیچ run موفق/ناموفق/درحال‌اجرای قابل استنادی برای این head ثبت نشده است. بنابراین وضعیت تست‌ها **Not run / unverified** باقی می‌ماند.
+- workflow موجود build.yml در main از قبل workflow_dispatch با ورودی run_checks=true دارد و فقط unit tests و lint را اجرا می‌کند؛ دستور آن `-x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug` است و هیچ task ساخت APK ندارد. workflow موقت branch-only اضافه و سپس حذف شد تا workflow تکراری در PR باقی نماند.
+- برای اعتبارسنجی این شاخه، اجرای دستی workflow موجود باید روی branch `feature/offline-hybrid-knowledge-engine-ci` با `run_checks=true` و `probe_search=false` انجام شود. این تنها اقدام GitHub UI است که فعلاً برای شروع CI لازم است؛ پس از نتیجه، رفع خطاها و ثبت هر دو سند انجام می‌شود.
+- PR هنوز merge نشده است؛ هیچ APK assemble/sign/upload/publish نشده است. تغییرات فقط در branch قرار دارند و روی POCO F3 نیز هنوز تست نشده‌اند.
