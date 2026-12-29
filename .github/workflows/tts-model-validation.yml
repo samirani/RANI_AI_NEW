@@ -20,9 +20,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install isolated Sherpa-ONNX 1.13.3 validation runtime
@@ -33,7 +33,7 @@ jobs:
         run: python tools/tts_validation/run_piper_validation.py
       - name: Upload complete model bundle and generated WAV for inspection
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: rani-persian-piper-amir-validation
           path: tts-validation-output/
