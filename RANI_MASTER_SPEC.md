@@ -2995,3 +2995,19 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - مانع فنی باز: Sherpa-ONNX 2.x phonemizer داخلی قدیمی Piper/eSpeak را ندارد؛ افزودن مدل به‌تنهایی کافی نیست. قبل از انتخاب راه‌حل باید گزینهٔ frontend سازگار Android/ARM64 و مجوز همهٔ اجزا بررسی شود. هیچ dependency GPL یا کد/asset پرریسکی بدون بررسی مجوز وارد محصول نمی‌شود.
 - هیچ سورس، dependency، manifest، تنظیم محصول یا APK تغییر نکرد. AvaCore و Android TextToSpeech فعلی دست‌نخورده باقی ماندند. این مرحله فقط rerun تست موجود و ثبت وضعیت است.
 - اقدام بعدی: دریافت نتیجهٔ job مجدد و بررسی log/artifact؛ سپس رفع فقط ایرادهای اثبات‌شده در harness یا مسیر مجاز frontend، در شاخهٔ ایزوله و با CI؛ ادغام محصولی فقط پس از اثبات سازگاری و حفظ fallback. تست واقعی دستگاه به گوشی فیزیکی و همکاری کاربر نیاز دارد.
+
+
+## 2026-12-29T12:00:34+03:30 — نتیجهٔ PASS آزمون مجدد مدل Piper Amir روی Linux
+
+- اجرای مجدد job `model-smoke-test` در run `52474240155` با job ID جدید `162358834992` با conclusion=success پایان یافت؛ تمام مراحل setup، دریافت مدل، تولید WAV و بارگذاری artifact موفق بودند.
+- لاگ اجرای واقعی:
+  - آرشیو رسمی `vits-piper-fa_IR-amir-medium.tar.bz2`: 67,180,373 بایت؛ SHA-256 برابر `46af65c1cdd86ec300db3998f2bf31a68d9e38da930c0655c1ff6f610e84f864`.
+  - مدل ONNX: 63,152,970 بایت؛ SHA-256 برابر `ec6cf5d89067fcf72c410206d42b83ebaf95ee8219ecd169c85c6868a2ab977c`.
+  - tokens: 940 بایت؛ SHA-256 برابر `ef3a7e4a8d1af0c9d4dc45aaae1a6242ebe24a7ed3f6d025a49eb29682784c6d`.
+  - تولید WAV آفلاین: 353,762 بایت، مدت 8.02 ثانیه، نرخ 22050 Hz، تک‌کاناله؛ لاگ صریحاً `PASS: complete model bundle generated a non-empty Persian WAV offline.` را گزارش کرد.
+  - artifact جدید `rani-persian-piper-amir-validation`: ID `18128955309`، حجم 134,978,151 بایت، SHA-256 فایل ZIP برابر `24c4cdc276c0c5849742d25b221dcd5a573703a4aa9a69aba87e7ba0805fada8`، انقضا 2027-01-12.
+- نتیجه: مدل و bundle در محیط Linux با Sherpa-ONNX Python 1.13.3 سالم‌اند و inference آفلاین تولید WAV انجام می‌دهد. این PASS هیچ‌گونه ادغام Android TTS، سازگاری Sherpa Android 2.0.4، frontend/phonemizer ARM64، اندازه/کارایی APK یا اجرای POCO F3 را اثبات نمی‌کند.
+- عیب‌یابی سورس: مشکل فعلی خرابی فایل مدل یا تولید صوت در آزمون Linux نیست؛ مانع اصلی، نبود زنجیرهٔ frontend/phonemizer سازگار و تعیین تکلیف مجوز برای اجرای Piper در Android با Sherpa 2.0.4 است. `RaniTTS.java` هنوز Android TextToSpeech را فراخوانی می‌کند؛ مدل و assetهای Piper در محصول ادغام نشده‌اند.
+- تصمیم محافظه‌کارانه: از افزودن بی‌بررسی eSpeak/Piper phonemizer با مجوز GPL به APK یا تغییر مسیر TTS سالم فعلی خودداری شد. برای رفع مانع، باید ابتدا گزینهٔ frontend، مجوز توزیع، ABIهای ARM64، API اتصال به Sherpa و حفظ صف/callbackهای VoiceService مشخص و در شاخهٔ ایزوله آزمایش شود.
+- هیچ سورس محصول، dependency، manifest یا APK تغییر نکرد. AvaCore و Android TextToSpeech فعلی حفظ شدند. تست واقعی روی POCO F3 هنوز انجام نشده و به نصب build آزمایشی روی دستگاه نیاز دارد.
+- لینک اجرای workflow: https://github.com/samirani/RANI_AI_NEW/actions/runs/52474240155
