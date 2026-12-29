@@ -354,6 +354,10 @@ public class VoiceService extends Service {
             return;
         }
         enrollmentMode = true;
+        wakeWordDetected = false;
+        listeningForCommand = false;
+        commandHandled = false;
+        speakerCheckPending = false;
         enrollmentProcessing = false;
         enrollmentSpeechDetected = false;
         enrollmentSampleIndex = 0;
@@ -469,6 +473,10 @@ public class VoiceService extends Service {
         if (!enrollmentMode) return;
         enrollmentMode = false;
         enrollmentProcessing = false;
+        wakeWordDetected = false;
+        listeningForCommand = false;
+        commandHandled = false;
+        if (wakeWordManager != null) wakeWordManager.reset();
         SpeakerVerifier.cancelEnrollment(this);
         enrollmentPcm.reset();
         enrollmentSpeechDetected = false;
@@ -537,10 +545,6 @@ public class VoiceService extends Service {
     private synchronized void resetCommandAudio() {
         commandPcm.reset();
         commandAudioOverflow = false;
-    }
-
-    private void sendOwnerProfileChangedAfterReset() {
-        sendOwnerProfileChanged();
     }
 
     private boolean awaitFirstAudioFrame(long timeoutMs) {
