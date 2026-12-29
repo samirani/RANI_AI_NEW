@@ -31,6 +31,13 @@ public class VoiceTurnRulesTest {
         assertEquals(MemoryCommandParser.Action.NONE, MemoryCommandParser.parse("سلام رانی").action);
     }
 
+    @Test public void onlineSearchRejectsPersonalOrSensitiveQueries() {
+        assertTrue(SearxngSearchClient.isSafeQuery("current weather in Shiraz"));
+        assertFalse(SearxngSearchClient.isSafeQuery("شماره تلفن من 09123456789"));
+        assertFalse(SearxngSearchClient.isSafeQuery("داروی بیماری من چیست"));
+        assertFalse(SearxngSearchClient.isSafeQuery("my private email test@example.com"));
+    }
+
     @Test public void parsesExplicitRelativeReminderCommands() {
         long now = 1000000L;
         ReminderCommandParser.Parsed p = ReminderCommandParser.parse("یادآوری کن ۱۰ دقیقه دیگه آب بخور", now);
