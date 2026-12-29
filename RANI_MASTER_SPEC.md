@@ -2925,3 +2925,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - commitهای اصلاح: settings `7e78f5a04ca632f5484497306768b7ab5cd733e9`؛ app build script `c2b16ee5f57b71bd4bbb192326e8f627a827ab6d`. هر دو سند مرجع باید وضعیت این اصلاح و نتیجهٔ CI پس از آن را منعکس کنند.
 - هشدار عمومی «Gradle 8.14.9 out of date» مربوط به مقایسه با خط Gradle 9.x است؛ مهاجرت major هنوز انجام نشده. پیام Java دربارهٔ استفاده از API منسوخ نیز جداگانه باقی است و باید با `-Xlint:deprecation` منبع‌یابی شود؛ هیچ API را بدون شناسایی دقیق حذف یا جایگزین نکن.
 - موارد باز: CI پس از این اصلاحات؛ deprecationهای Java؛ بررسی مهاجرت آزمایشی به Gradle 9/AGP 9؛ تست دستگاه. هیچ APK ساخته نشده است.
+
+
+## 2026-12-29T11:14:29+03:30 — وضعیت اعتبارسنجی اصلاحات نهایی Gradle DSL
+- اصلاحات `settings.gradle` و `app/build.gradle` در main ثبت شده‌اند؛ workflow جدید `52475059227` (run #340) برای commit `c2b16ee5f57b71bd4bbb192326e8f627a827ab6d` مشاهده شد.
+- هنگام این ثبت، job `checks` هنوز `in_progress` بود و job `search_probe` خاتمه یافته بود؛ بنابراین نتیجهٔ تست بعد از تبدیل انتساب‌ها به syntax جدید هنوز تأیید نشده و نباید PASS فرض شود.
+- گام اجباری بعدی: نتیجهٔ run #340 و log کامل را بخوان؛ تأیید کن deprecationهای Groovy DSL حذف شده‌اند. هشدار Java deprecated API و notice مربوط به Gradle 9.x همچنان جداگانه باز هستند.
