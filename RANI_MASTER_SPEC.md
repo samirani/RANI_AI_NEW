@@ -2955,3 +2955,16 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - چهار اصلاح کم‌ریسک از شاخهٔ آزمایشی به main منتقل شد: افزودن AndroidX Core 1.16.0 (سازگار با compileSdk35)، helperهای محافظت‌شدهٔ AccessibilityNodeInfo برای حفظ recycle در API<33، پیاده‌سازی هر دو callback لازم TTS onError(String) و onError(String,int)، و suppression محدود سازندهٔ Notification.Builder قدیمی فقط برای fallback زیر API26.
 - فایل‌های تغییرکرده در main: RaniAccessibilityService.java، RaniTTS.java، VoiceService.java، app/build.gradle. نسخه‌های AGP/Kotlin/Gradle در main فعلاً تغییر نکردند؛ مهاجرت AGP9.5.3 فقط در شاخهٔ آزمایشی است تا تست POCO F3 انجام شود.
 - CI روی main باید مجدداً اجرا شود؛ تا قبل از نتیجهٔ آن، انتقال کد به main هنوز CI-verified نیست. هیچ APK ساخته یا منتشر نشده و تست دستگاهی انجام نشده است.
+
+
+## 2026-12-29T11:53:00+03:30 — بازبینی فقط‌خواندنی وضعیت main و CI
+- در این نوبت، هر دو سند مرجع، commitهای اخیر main و workflow runهای مرتبط فقط‌خواندنی بررسی شدند؛ هیچ فایل محصولی، تنظیم، dependency، manifest یا APK تغییر نکرد.
+- آخرین commit مشاهده‌شده در main برابر `58e95ad90143c1ca8d55533345433f2cb2d4f7a3` و صرفاً ثبت مستندات بود. آخرین تغییرات سورس مرتبط پیش از آن شامل اصلاحات `RaniAccessibilityService.java`، `RaniTTS.java`، `VoiceService.java` و افزودن AndroidX Core 1.16.0 به `app/build.gradle` هستند.
+- workflow run شمارهٔ 359 با شناسهٔ `52479748132` روی commit تغییرات سورس، هر دو job با conclusion=success پایان یافتند. log job checks اجرای Java 17 و Gradle 8.14.9 و فرمان `:app:testDebugUnitTest` و `:app:lintDebug` را تأیید می‌کند؛ نتیجه BUILD SUCCESSFUL است. فرمان با `-x stageRaniModelAssets` اجرا شده و APK task نداشته است.
+- این CI فقط موفقیت compile/test/lint را در runner لینوکس ثابت می‌کند؛ صحت مدل Qwen، stage مدل، ساخت/امضای APK، نصب و اجرای واقعی روی POCO F3 را اثبات نمی‌کند. هشدار اطلاع‌رسانی قدیمی‌بودن Gradle 8.14.9 نیز در گزارش runner باقی است.
+- اجرای مستقل آزمایشی AGP 9.5.3 + Gradle 9.8.1 + Kotlin 2.5.0 موفق بوده، اما نسخه‌های main همچنان AGP 8.13.2، Kotlin 2.4.0 و Gradle 8.14.9 هستند؛ مهاجرت major روی main انجام نشده است.
+- تست endpointهای عمومی SearXNG در runهای اخیر از نظر اجرای probe موفق گزارش شده، اما نتیجهٔ قبلی هر شش endpoint عمومی HTTP 429 بوده است؛ endpoint قابل‌اتکا برای استفادهٔ واقعی هنوز تأیید نشده است.
+- تست مستقل مدل Piper Amir روی Linux با Sherpa-ONNX Python 1.13.3 موفق و WAV تولید شده؛ با این حال frontend/phonemizer سازگار و مجاز برای Sherpa 2.0.4 روی Android/ARM64 هنوز حل نشده است. ادغام محصولی TTS Piper انجام نشده؛ AvaCore نباید تا اثبات جایگزین روی POCO F3 غیرفعال یا حذف شود.
+- اصلاح وضعیت گزارش قبلی: مسیر `RANI_AI_Starter/settings.gradle.kts` در main پیدا نشد (404). مبنای فعلی پروژه و workflowهای main باید از فایل‌های واقعی root و تنظیمات Groovy خوانده شوند؛ ادعای قبلی دربارهٔ نبودن Wrapper در مسیر تو‌در‌تو به‌عنوان وضعیت فعلی معتبر نیست. workflow جاری Gradle 8.14.9 را provision کرده و log می‌گوید Wrapper JARها معتبرند.
+- گام‌های باز: ممیزی کامل tree و تنظیمات واقعی main؛ بررسی و تکمیل staging/checksum مدل Qwen؛ حل frontend مجاز Piper برای Sherpa 2.0.4؛ تعیین endpoint جست‌وجوی قابل‌اتکا؛ ساخت APK فقط پس از تکمیل gateهای داخلی و تأیید کاربر؛ سپس نصب/تست مرحله‌ای روی POCO F3.
+- وضعیت نهایی این بازبینی: read-only audit update؛ CI unit tests + lint موفق؛ APK ساخته نشده؛ تست دستگاهی انجام نشده؛ هیچ تغییر محصولی در این نوبت اعمال نشده.
