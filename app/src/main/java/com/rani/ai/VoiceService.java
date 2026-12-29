@@ -212,6 +212,7 @@ public class VoiceService extends Service {
                         return;
                     }
                     if (enrollmentRequested) {
+                        setServiceStatus("ready", "موتور گفتار آماده است؛ ثبت صدای صاحب در حال شروع است");
                         enrollmentRequested = false;
                         mainHandler.post(this::beginOwnerEnrollment);
                     } else if (SpeakerVerifier.isEnrolled(VoiceService.this)) {
@@ -322,9 +323,16 @@ public class VoiceService extends Service {
             if (!startRecorder()) updateNotification("میکروفون برای شنیدن دوباره فعال نشد");
             return;
         }
+        SpeakerEmbeddingEngine engine = speakerEmbeddingEngine;
+        if (engine == null) {
+            speakerCheckPending = false;
+            wakeWordManager.reset();
+            if (!startRecorder()) updateNotification("میکروفون برای شنیدن دوباره فعال نشد");
+            return;
+        }
         updateNotification("در حال بررسی صدای بیدارباش...");
         new Thread(() -> {
-            float[] embedding = speakerEmbeddingEngine.computeEmbedding(audio);
+            float[] embedding = engine.computeEmbedding(audio);
             boolean owner = SpeakerVerifier.verify(VoiceService.this, embedding);
             mainHandler.post(() -> {
                 if (!serviceRunning || enrollmentMode) {
@@ -423,8 +431,9 @@ public class VoiceService extends Service {
         stopRecorder();
         byte[] audio = enrollmentPcm.toByteArray();
         enrollmentPcm.reset();
+        SpeakerEmbeddingEngine engine = speakerEmbeddingEngine;
         new Thread(() -> {
-            float[] embedding = speakerEmbeddingEngine == null ? null : speakerEmbeddingEngine.computeEmbedding(audio);
+            float[] embedding = engine == null ? null : engine.computeEmbedding(audio);
             int count = SpeakerVerifier.addEnrollmentSample(VoiceService.this, embedding);
             mainHandler.post(() -> {
                 if (!serviceRunning || !enrollmentMode) return;
@@ -648,8 +657,13 @@ public class VoiceService extends Service {
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
         byte[] audio = takeCommandAudio();
+        SpeakerEmbeddingEngine engine = speakerEmbeddingEngine;
+        if (engine == null) {
+            resumeAfterRejectedSpeaker();
+            return;
+        }
         new Thread(() -> {
-            float[] embedding = speakerEmbeddingEngine == null ? null : speakerEmbeddingEngine.computeEmbedding(audio);
+            float[] embedding = engine.computeEmbedding(audio);
             boolean owner = SpeakerVerifier.verify(VoiceService.this, embedding);
             mainHandler.post(() -> {
                 if (!serviceRunning) return;
@@ -739,13 +753,14 @@ public class VoiceService extends Service {
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
         byte[] commandAudio = takeCommandAudio();
-        if (!SpeakerVerifier.isEnrolled(this) || commandAudio.length == 0 || speakerEmbeddingEngine == null) {
+        SpeakerEmbeddingEngine engine = speakerEmbeddingEngine;
+        if (!SpeakerVerifier.isEnrolled(this) || commandAudio.length == 0 || engine == null) {
             resumeAfterRejectedSpeaker();
             return;
         }
         updateNotification("در حال بررسی صدای صاحب رانی...");
         new Thread(() -> {
-            float[] embedding = speakerEmbeddingEngine.computeEmbedding(commandAudio);
+            float[] embedding = engine.computeEmbedding(commandAudio);
             boolean owner = SpeakerVerifier.verify(VoiceService.this, embedding);
             mainHandler.post(() -> {
                 if (!serviceRunning) return;
