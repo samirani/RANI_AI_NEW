@@ -3209,3 +3209,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Existing VoiceService and MainActivity are not yet connected to this new engine in this stage. Therefore no user-facing enrollment or owner-only wake gating is implemented yet.
 - Files changed: `app/build.gradle`, `app/src/main/java/com/rani/ai/BundledModelInstaller.kt`, new `SpeakerEmbeddingEngine.kt`, new `SpeakerVerifier.kt`, new `app/src/test/java/com/rani/ai/SpeakerVerifierTest.kt`.
 - Status: model packaging and isolated implementation present; build/test pending; service/UI integration pending; device test pending.
+
+
+## 2026-12-29T14:04:19+03:30 — Stage 1 CI and stage 2 integration plan
+
+- Draft PR #13 opened from `feature/owner-speaker-verification-sherpa` to `main`; it is not merged. The PR workflow run #52501928577 (run number 364) has started; the internal checks job is still in progress at this timestamp. No APK is built by this workflow.
+- Stage 1 source files are committed. The initial CI result is pending; do not treat code as compile-verified until the workflow completes.
+- Stage 2 scope: add a settings control to explicitly begin three prompted voice samples; collect PCM only in memory; compute embeddings locally; store only embeddings; require owner similarity before accepting the wake phrase and before executing each voice turn; reject missing/poor-quality/mismatched samples without executing commands; support profile reset; preserve the existing ASR stream, TTS, chat and service behavior.
+- Owner gating is fail-closed. Until three valid samples are enrolled, voice wake activation is intentionally disabled; user must initiate enrollment from the app UI. A rejected speaker is not to be added to chat history or answered with TTS.
+- Simultaneous overlapping voices remain a known technical limitation of single-channel embeddings; this implementation must not claim perfect speaker separation. Conservative rejection and real POCO F3 testing remain mandatory.
