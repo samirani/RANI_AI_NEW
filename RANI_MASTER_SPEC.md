@@ -4532,3 +4532,14 @@ The user explicitly authorized coordinated implementation and source-level remed
 - اقدام ضروری کاربر: در GitHub مخزن samirani/RANI_AI_NEW، تب Actions، workflow با نام RANI AI Manual APK Build را باز و Run workflow را اجرا کند؛ مقدار confirm_build را true قرار دهد. سپس نتیجه و artifact باید بررسی شوند.
 - خروجی workflow از نوع Debug است و امضای آن ممکن است با برنامه نصب‌شده سازگار نباشد. در صورت خطای INSTALL_FAILED_UPDATE_INCOMPATIBLE یا signature mismatch، برنامه فعلی را حذف نکند؛ ابتدا گزارش امضا بررسی شود.
 - نصب و پذیرش واقعی روی POCO F3/Android 13 همچنان جداگانه لازم است؛ ساخت موفق به‌تنهایی عملکرد میکروفون، خواب عمیق، آفلاین بودن یا مصرف باتری را اثبات نمی‌کند.
+
+
+## 2026-12-30T01:53+03:30 — بررسی اجرای دستی ساخت APK
+
+- کاربر درخواست کرد وضعیت ساخت بررسی شود.
+- GitHub Actions run #1 برای workflow «RANI AI Manual APK Build» با run ID 52626678040 روی main و commit 3a92628007e6fc9518dfb060152231e4a1818972، با event از نوع workflow_dispatch، واقعاً شروع شده و هنگام بررسی status=in_progress بوده است.
+- job با نام build_apk در حال اجرا بود. مراحل Set up job، Checkout، Setup Java 17 و Setup Gradle همگی success شدند.
+- مرحله «Run unit tests, lint, stage verified models, and assemble debug APK» هنوز in_progress بود. مراحل Verify APK output و Upload APK artifact هنوز pending بودند.
+- در زمان این بررسی، هیچ artifactی در فهرست artifactهای run وجود نداشت؛ بنابراین هنوز نمی‌توان ساخت موفق یا وجود فایل APK را تأیید کرد.
+- لینک run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52626678040
+- پیگیری لازم: پس از پایان job، conclusion نهایی و artifact شامل app-debug.apk و SHA256SUMS.txt بررسی شود. تا آن زمان فایل APK تحویل‌شده محسوب نمی‌شود.
