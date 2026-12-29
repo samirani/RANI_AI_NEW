@@ -13,15 +13,15 @@ RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 
 - Foreground notifications show service/model status only; they are not the conversation UI.
 - Service on/off and spoken-response on/off are independent controls. Persian TTS prefers an installed offline male voice when the engine identifies one, offers a voice picker, and has a configurable output-volume slider; Android system volume remains the final loudness limit.
 - Android permissions are requested when the relevant feature is used. Accessibility and other special permissions require the user's own approval in Android settings.
-- Voice calls resolve a spoken phone number or contact, ask for a second spoken confirmation, and request READ_CONTACTS/CALL_PHONE only when needed. If direct-call permission is declined, RANI offers the system dialer; it never places a call on the first utterance.
-- Speaker enrollment and local owner-voice verification are approved product requirements, but are not implemented yet. No speaker model is selected until its license, checksum, Android compatibility and Persian-language performance are validated.
+- Current main still asks for a second spoken confirmation before a call; this does not meet the latest master requirement. Target behavior is one explicit voice command, then only «پیدا کردم» before dispatch and no further message after successful dispatch. READ_CONTACTS/CALL_PHONE remain point-of-use permissions. The target behavior is not implemented or device-tested yet.
+- Owner-voice verification remains an active master requirement but is not integrated into main. Draft PR #13 / branch `feature/owner-speaker-verification-sherpa` contains an isolated WeSpeaker VoxCeleb ResNet34 trial; it is not merged, is not Persian/Shirazi-validated, and has unresolved false-rejection diagnostics, 12-second command-audio limit, enrollment-phrase mismatch and license-notice review. Do not treat the trial as accepted.
 
 ## Current speech and language architecture
 
 | Component | Current choice | Delivery |
 |---|---|---|
 | Persian ASR | Sherpa-ONNX + Nava Nano v1 Q8 streaming Zipformer2 | Pinned Apache-2.0 model assets staged at build time and bundled in the APK; extracted and SHA-verified locally |
-| Speaker identity | Pending model validation | Candidate ERes2Net/CAM++ models are not bundled; Persian accuracy is unverified |
+| Speaker identity | Not in main; draft trial only | WeSpeaker VoxCeleb ResNet34 exists on a divergent draft branch; Persian/Shirazi accuracy, thresholds, consent UX and anti-replay limits are unverified |
 | Local language model | Qwen3-0.6B LiteRT-LM (offline-only; no cloud fallback) | Pinned Apache-2.0 model asset staged at build time and bundled in the APK; extracted and SHA-verified locally |
 | TTS | Android system TextToSpeech through `RaniTTS` | Uses the system-default engine; AvaCore can provide offline Persian output when selected as default and its offline Persian voice is available |
 
