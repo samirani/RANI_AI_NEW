@@ -2965,3 +2965,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 ## 2026-12-29T11:21:54+03:30 — فعال‌سازی push-trigger برای اجرای آزمایش روی شاخهٔ مستقل
 - چون PR event هنوز run قابل‌مشاهده‌ای ایجاد نکرد، workflow شاخهٔ آزمایشی به‌صورت محدود branch خودش را هم در push filter می‌پذیرد. این اجازه نمی‌دهد شاخه‌های دیگر به‌صورت ناخواسته وارد این مسیر شوند.
 - commit workflow: 457c7bf5d77cf28547615ac6e8fb02764ff7e608. push همین commit باید CI را با Gradle 9.8.1 و javac -Xlint:deprecation اجرا کند.
+
+
+## 2026-12-29T11:23:30+03:30 — نتیجهٔ اول AGP 9 و مهاجرت به Kotlin داخلی
+- run آزمایشی `52476410185` با Gradle 9.8.1 و AGP 9.4.1 پیش از کامپایل شکست خورد؛ علت دقیق: plugin خارجی `org.jetbrains.kotlin.android` با AGP 9 new DSL سازگار نیست و cast از ApplicationExtension به BaseExtension شکست خورد. بنابراین هنوز javac اجرا نشده و هشدار Java مشخص نشده است.
+- راه‌حل مستند و بلندمدت در شاخهٔ آزمایشی انتخاب شد: مهاجرت به Kotlin داخلی AGP؛ plugin خارجی Kotlin از root و app حذف شد، گزینهٔ موقت و منسوخ `android.builtInKotlin=false` حذف شد و بلوک `kotlinOptions` حذف شد تا JVM target از compileOptions Java 17 به‌صورت پیش‌فرض به ارث برسد.
+- AGP 9.4.1 در محدودهٔ نسخه‌هایی است که Kotlin داخلی 2.2.10 را به‌صورت runtime می‌آورند؛ استفاده از Kotlin داخلی راه توصیه‌شدهٔ Android برای AGP 9 است. منبع: https://developer.android.com/build/migrate-to-built-in-kotlin
+- commitهای این اصلاح: root `50b75f2243bbd5408678c2b92305104ffb0c8377`، app `21a852de360739be76536c8f0be327b3bad35b11`، gradle.properties `057e049067864a1638622362e51e14c0bbd957f7`.
+- گام بعد: CI مجدد با همان Gradle 9.8.1، تست واحد، lint و -Xlint:deprecation. هیچ تغییری در main یا APK ایجاد نشده است.
