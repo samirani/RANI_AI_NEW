@@ -274,6 +274,35 @@ public class MainActivity extends Activity {
         });
         offlineSection.addView(searchTestButton, params(-1, dp(42), 0, 2, 0, 6));
 
+        TextView memoryNote = text("حافظه به‌صورت پیش‌فرض خاموش است. فقط مواردی که صریحاً با «یادت باشه…» می‌گویی ذخیره می‌شوند؛ داده‌ها رمزنگاری‌شده و فقط روی همین گوشی نگهداری می‌شوند.", 12, Color.rgb(190, 205, 224), false);
+        memoryNote.setPadding(0, dp(8), 0, dp(6));
+        offlineSection.addView(memoryNote);
+        Button memoryToggle = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
+        Runnable refreshMemoryLabel = () -> {
+            boolean enabled = LocalMemoryStore.isEnabled(this);
+            memoryToggle.setText(enabled ? "حافظهٔ محلی: روشن" : "حافظهٔ محلی: خاموش");
+            memoryToggle.setBackground(round(enabled ? Color.rgb(38, 125, 95) : Color.rgb(65, 75, 92), 14));
+        };
+        refreshMemoryLabel.run();
+        memoryToggle.setOnClickListener(v -> {
+            boolean enabled = !LocalMemoryStore.isEnabled(this);
+            LocalMemoryStore.setEnabled(this, enabled);
+            refreshMemoryLabel.run();
+            addMessage(enabled ? "حافظهٔ محلی روشن شد؛ فقط یادآوری‌های صریح تو ذخیره می‌شوند."
+                    : "حافظهٔ محلی خاموش شد؛ اطلاعات ذخیره‌شده پاک نشده‌اند و تا روشن‌کردن دوباره استفاده نمی‌شوند.", false);
+        });
+        offlineSection.addView(memoryToggle, params(-1, dp(42), 0, 2, 0, 5));
+        Button clearMemory = actionButton("پاک‌کردن همهٔ یادآوری‌های محلی", Color.rgb(145, 65, 65), Color.WHITE);
+        clearMemory.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("پاک‌کردن حافظهٔ محلی")
+                .setMessage("همهٔ یادآوری‌های رمزنگاری‌شدهٔ رانی از همین گوشی حذف شوند؟ این کار برگشت‌پذیر نیست.")
+                .setPositiveButton("پاک کن", (dialog, which) -> {
+                    LocalMemoryStore.clear(this);
+                    addMessage("یادآوری‌های محلی پاک شدند.", false);
+                })
+                .setNegativeButton("لغو", null).show());
+        offlineSection.addView(clearMemory, params(-1, dp(42), 0, 2, 0, 7));
+
         TextView backgroundNote = text("برای شنیدن با صفحه خاموش، اجازه فعالیت بدون محدودیت باتری را فعال کن. در گوشی‌های شیائومی، شروع خودکار (Autostart) و محدودیت باتری رانی را هم در تنظیمات برنامه بررسی کن.", 12, Color.rgb(170, 190, 210), false);
         backgroundNote.setPadding(0, 0, 0, dp(8));
         phoneSection.addView(backgroundNote);
