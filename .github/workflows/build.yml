@@ -1,70 +1,105 @@
-name: RANI AI Internal Checks (No APK)
+name: RANI AI Final Isolated APK Validation
 
-# Pushes to app sources run internal unit tests and lint automatically.
-# This workflow never assembles, signs, uploads, or publishes an APK.
+# Final validation of the current main source, isolated from automatic builds on main.
 on:
   push:
-    branches: [main]
-    paths:
-      - "app/**"
-      - ".github/workflows/build.yml"
-  pull_request:
-    branches: [main]
+    branches: [rani-apk-validation-final-2026-12-29]
     paths:
       - "app/**"
       - "build.gradle"
+      - "settings.gradle"
       - "gradle.properties"
       - ".github/workflows/build.yml"
-  workflow_dispatch:
-    inputs:
-      run_checks:
-        description: "Run Gradle unit tests and lint only (never build an APK)"
-        required: true
-        type: boolean
-        default: false
-      probe_search:
-        description: "Probe candidate SearXNG public JSON endpoints from GitHub runner"
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: rani-internal-checks-${{ github.ref }}
+  group: rani-apk-validation-final-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  checks:
-    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' || inputs.run_checks == true }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.14.9'
+          gradle-version: "8.14.9"
           cache-provider: basic
-      - name: Run internal checks only (no APK tasks)
-        run: gradle --no-daemon --no-build-cache --warning-mode all -x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug
 
-  search_probe:
-    if: ${{ github.event_name == 'push' || inputs.probe_search == true }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-      - name: Setup Python
-        uses: actions/setup-python@v7
+      - name: Prepare persistent signing key
+        env:
+          RANI_KEYSTORE_BASE64: ${{ secrets.RANI_KEYSTORE_BASE64 }}
+          RANI_KEYSTORE_PASSWORD: ${{ secrets.RANI_KEYSTORE_PASSWORD }}
+          RANI_KEY_ALIAS: ${{ secrets.RANI_KEY_ALIAS }}
+          RANI_KEY_PASSWORD: ${{ secrets.RANI_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$RANI_KEYSTORE_BASE64" ]]; then
+            echo "::error::Persistent signing key is required. Refusing to create an APK with a disposable debug key."
+            exit 1
+          fi
+          test -n "$RANI_KEYSTORE_PASSWORD"
+          test -n "$RANI_KEY_ALIAS"
+          test -n "$RANI_KEY_PASSWORD"
+          printf '%s' "$RANI_KEYSTORE_BASE64" | base64 --decode > app/rani-release.jks
+          echo "RANI_KEYSTORE_PATH=$GITHUB_WORKSPACE/app/rani-release.jks" >> "$GITHUB_ENV"
+          echo "RANI_KEYSTORE_PASSWORD=$RANI_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "RANI_KEY_ALIAS=$RANI_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "RANI_KEY_PASSWORD=$RANI_KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "RANI_PERSISTENT_SIGNING=true" >> "$GITHUB_ENV"
+
+      - name: Build APK, run unit tests and lint
+        run: gradle --no-daemon --no-build-cache :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+
+      - name: Verify APK package, ABI, signature and integrity
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          BUILD_TOOLS="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT="$BUILD_TOOLS/aapt"
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          test -x "$APKSIGNER"
+          test -x "$AAPT"
+          test -x "$ZIPALIGN"
+
+          SIGNATURE_OUTPUT="$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1)"
+          echo "$SIGNATURE_OUTPUT"
+          grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$SIGNATURE_OUTPUT"
+          grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true' <<< "$SIGNATURE_OUTPUT"
+          grep -q 'certificate SHA-256 digest: 04b888616d1153974a3e2ec30a75cbdc1f15ed088665214b45033e6e55283bd5' <<< "$SIGNATURE_OUTPUT"
+
+          BADGING="$("$AAPT" dump badging "$APK")"
+          echo "$BADGING" | head -n 12
+          grep -q "package: name='com.rani.ai'" <<< "$BADGING"
+
+          ABI_LIST="$(unzip -Z1 "$APK" | grep '^lib/' | cut -d/ -f2 | sort -u)"
+          echo "$ABI_LIST"
+          grep -qx 'arm64-v8a' <<< "$ABI_LIST"
+
+          "$ZIPALIGN" -c -v 4 "$APK"
+          stat -c '%s bytes' "$APK"
+          sha256sum "$APK"
+          unzip -t "$APK" | tail -n 2
+
+      - name: Upload final verified APK artifact
+        uses: actions/upload-artifact@v6
         with:
-          python-version: '3.12'
-      - name: Probe SearXNG JSON endpoints (informational; public instances may rate-limit)
-        continue-on-error: true
-        run: python tools/probe_searxng.py
+          name: RANI-AI-APK-HEAD-final
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
