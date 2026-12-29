@@ -1537,3 +1537,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - این تغییر لازم بود چون GitHub workflow جدیدی را که فقط داخل شاخهٔ تازهٔ PR معرفی شده بود، تا وقتی workflow مشابه در base branch موجود نباشد اجرا نمی‌کند.
 - این commit فقط مسیر CI را فعال می‌کند؛ نسخه‌های main همچنان AGP 8.13.2، Kotlin 2.4.0 و Gradle 8.14.9 هستند. هیچ تغییری در سورس اپ یا APK اعمال نشد.
 - PR آزمایشی شمارهٔ 12 پس از این تغییر باید با یک commit تازه در head دوباره trigger شود؛ سپس نتیجهٔ تست AGP 9.4.1/Gradle 9.8.1 و -Xlint:deprecation بررسی خواهد شد.
+
+
+## 2026-12-29T11:43:14+03:30 — انتقال اصلاحات امن Java به main پس از موفقیت AGP 9.5.3
+- آزمایش جداگانه با AGP 9.5.3 + Gradle 9.8.1 + Kotlin 2.5.0 + AndroidX Core 1.16.0 موفق شد: run `52479078034`، jobهای checks و search_probe هر دو success؛ BUILD SUCCESSFUL؛ unit tests و lint اجرا شدند؛ javac -Xlint:deprecation هیچ warning یا error نداشت و deprecationهای Gradle نیز صفر شدند.
+- AGP 9.5.3 آخرین patch پایدار بررسی‌شده است؛ Gradle 9.8.1 به‌دلیل حداقل 9.6.0 برای AGP 9.5 و سقف سازگاری Kotlin 2.5.0 حفظ شد. منابع رسمی: https://developer.android.com/build/releases/agp-9-5-0-release-notes و https://developer.android.com/reference/tools/gradle-api
+- چهار اصلاح کم‌ریسک از شاخهٔ آزمایشی به main منتقل شد: افزودن AndroidX Core 1.16.0 (سازگار با compileSdk35)، helperهای محافظت‌شدهٔ AccessibilityNodeInfo برای حفظ recycle در API<33، پیاده‌سازی هر دو callback لازم TTS onError(String) و onError(String,int)، و suppression محدود سازندهٔ Notification.Builder قدیمی فقط برای fallback زیر API26.
+- فایل‌های تغییرکرده در main: RaniAccessibilityService.java، RaniTTS.java، VoiceService.java، app/build.gradle. نسخه‌های AGP/Kotlin/Gradle در main فعلاً تغییر نکردند؛ مهاجرت AGP9.5.3 فقط در شاخهٔ آزمایشی است تا تست POCO F3 انجام شود.
+- CI روی main باید مجدداً اجرا شود؛ تا قبل از نتیجهٔ آن، انتقال کد به main هنوز CI-verified نیست. هیچ APK ساخته یا منتشر نشده و تست دستگاهی انجام نشده است.
