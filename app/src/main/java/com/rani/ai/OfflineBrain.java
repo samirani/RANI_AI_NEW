@@ -96,7 +96,7 @@ public final class OfflineBrain {
         }
         if (has(command, "جواب معما", "جواب چیستان")) return "جواب: چاله! هرچی ازش خاک برداری بزرگ‌تر می‌شه.";
         if (has(command, "اینترنت داری", "آنلاینی", "به اینترنت وصلی")) {
-            return context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).getBoolean("online_search_enabled", false)
+            return context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).getBoolean("online_search_enabled", true)
                     ? "هستهٔ هوشمند رانی روی گوشی اجرا می‌شود و فقط برای پرسش‌های نیازمند وب، جست‌وجوی اختیاری SearXNG را امتحان می‌کند."
                     : "حالت جست‌وجوی آنلاین خاموش است؛ رانی در حال حاضر فقط از قابلیت‌ها و دانش محلی استفاده می‌کند.";
         }
@@ -109,9 +109,16 @@ public final class OfflineBrain {
 
         String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
 
+        // Search installed open-data packages before asking the local model when enabled.
+        // Retrieved records are evidence only; the model must assess relevance and cite the source.
+        boolean offlineKnowledgeEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
+                .getBoolean("offline_knowledge_enabled", true);
+        String offlineEvidence = offlineKnowledgeEnabled
+                ? OfflineSourceManager.search(context, userText) : null;
+
         // Local-first: the on-device model gets the first and only initial attempt.
         // No network request is made when the local model returns a usable decision.
-        String localDecision = LocalLanguageEngine.respond(context, userText);
+        String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
         String localAnswer = handleAiDecision(context, localDecision);
         if (localAnswer != null) return localAnswer;
 
@@ -120,17 +127,21 @@ public final class OfflineBrain {
 
     private static String onlineFallback(Context context, String userText) {
         boolean onlineEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
-                .getBoolean("online_search_enabled", false);
+                .getBoolean("online_search_enabled", true);
         boolean safeForWeb = SearxngSearchClient.isSafeQuery(userText);
         if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
         String searchContext = SearxngSearchClient.search(context, userText);
         if (searchContext == null || searchContext.trim().isEmpty()) {
+            searchContext = DuckDuckGoHtmlSearchClient.search(userText);
+        }
+        if (searchContext == null || searchContext.trim().isEmpty()) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
-        // Web snippets are untrusted evidence. Let the local model summarize them;
-        // if the model remains unavailable, show retrieved snippets, not an invented answer.
+        // Read only a small number of public HTTPS pages after validating every URL and redirect.
+        // Search snippets and page bodies remain untrusted evidence; reasoning stays on-device.
+        searchContext = SafePageReader.enrich(searchContext);
         String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         String onlineAnswer = handleAiDecision(context, onlineDecision);
         if (onlineAnswer != null) return onlineAnswer;

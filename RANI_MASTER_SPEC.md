@@ -4285,3 +4285,109 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
   5. هیچ تغییر در VoiceService، wake phrase، ASR، TTS، مدل Qwen یا فرمان‌های گوشی مگر ضرورت اثبات‌شده و بررسی مستقل مجاز نیست.
 - نتیجهٔ ممیزی: نقاط ادغام اصلی مشخص شد و وضعیت baseline روشن است؛ اما انتخاب و اثبات کتابخانهٔ خواندن ZIM هنوز blocker فنی پیش از پیاده‌سازی parser است. گام بعدی، بررسی فنی گزینه‌های رسمی/سازگار ZIM و سپس ثبت تصمیم معماری/دامنهٔ فاز اول در هر دو سند است.
 - وضعیت فعلی: **Read-only audit of integration points completed; no source code, dependency, manifest, settings, workflow, APK or runtime behavior changed in this step.** هیچ APK ساخته نشده است.
+
+## 2026-12-29T23:11:04+03:30 — بررسی سازگاری کتابخانهٔ ZIM و مجوز منابع داده برای پیاده‌سازی
+
+- منبع رسمی reader فایل‌های ZIM: پروژهٔ kiwix/java-libkiwix یک binding جاوا/کاتلین برای libkiwix/libzim در Android است؛ مستند رسمی نمونهٔ ساخت Archive از مسیر فایل و بازیابی مقاله با getEntryByTitle را ارائه می‌کند. نسخهٔ منتشرشدهٔ Maven Central برابر org.kiwix:libkiwix:2.7.0 و بستهٔ AAR است.
+- مانع حقوقی/انتشاری: مخزن java-libkiwix و artifact libkiwix تحت GPLv3 یا بعدتر اعلام شده‌اند. مخزن RANI در مسیر ریشه LICENSE ندارد (درخواست فایل LICENSE از GitHub با 404 برگشت). بنابراین افزودن این کتابخانه به APK واحد RANI بدون تصمیم آگاهانه دربارهٔ مجوز/تعهدات توزیع مجاز نیست. هیچ dependency GPL به پروژه اضافه نمی‌شود تا کاربر دربارهٔ GPLv3 تصمیم بگیرد یا راه‌حل مستقل با مجوز سازگار بررسی شود.
+- Wikidata: dumpهای JSON رسمی هفتگی و JSONL/line-oriented هستند؛ داده‌های ساخت‌یافتهٔ main/Property/Lexeme/EntitySchema تحت CC0 هستند. dump کامل بسیار بزرگ و برای توان محاسباتی/فضای محدود نامناسب است؛ برای موبایل باید subset فیلترشده و قابل ایندکس طراحی شود.
+- GeoNames: فایل جهانی allCountries.zip و فایل‌های کشوری از منبع رسمی در دسترس‌اند؛ صفحهٔ رسمی مجوز CC BY 4.0 را اعلام می‌کند و انتساب GeoNames لازم است. این گزینه برای نخستین adapter واقعی مناسب‌تر است، چون فرمت فایل متنی tab-separated و قابل پردازش streaming است.
+- OpenStreetMap: داده تحت ODbL است؛ انتساب OpenStreetMap و بیان مجوز لازم است و در صورت انتشار/استفادهٔ عمومی از پایگاه مشتق‌شده، تعهدات share-alike باید رعایت شود. فایل‌های extract/PBF برای مصرف مستقیم نیازمند parser و فرایند import جدا هستند؛ صرف دانلود PBF برای پرسش‌وپاسخ کافی نیست.
+- تصمیم فنی موقت: فاز پیاده‌سازی مستقل را با هستهٔ عمومی package registry/downloader و adapter واقعی GeoNames آغاز می‌کنیم؛ سپس Wikidata subset و OSM import به‌صورت adapterهای جدا اضافه می‌شوند. ZIM reader تا تعیین تکلیف GPLv3 متوقف می‌ماند. این تفکیک به معنی حذف ZIM از نقشهٔ راه نیست.
+- منابع بررسی‌شده:
+  - https://github.com/kiwix/java-libkiwix (GPLv3; Android Java/Kotlin binding; Archive API)
+  - https://central.sonatype.com/artifact/org.kiwix/libkiwix (org.kiwix:libkiwix:2.7.0; AAR; GPLv3)
+  - https://www.wikidata.org/wiki/Wikidata:Database_download (JSON dumps; CC0 structured data; weekly; full dump size/limitations)
+  - https://www.geonames.org/ and https://www.geonames.org/export/ (allCountries.zip; CC BY 4.0 attribution)
+  - https://www.openstreetmap.org/copyright (ODbL and attribution/share-alike)
+- وضعیت: تحقیق مجوز/فرمت انجام شد؛ هنوز هیچ dependency، کد، manifest، permission، تنظیم یا APK تغییر نکرده است.
+## 2026-12-29T23:13:44+03:30 — پیاده‌سازی مرحلهٔ اول موتور دانش آفلاین (GeoNames)؛ هنوز CI اجرا نشده
+
+- تغییرات کد انجام‌شده روی شاخهٔ feature/offline-hybrid-knowledge-engine (شاخه از ممیزی مستندات ساخته شد):
+  1. OfflineKnowledgeStore.kt: پایگاه SQLite FTS4 محلی، نرمال‌سازی پرس‌وجوی فارسی/انگلیسی برای FTS، جست‌وجوی شواهد با metadata منبع/نسخه/مجوز، و import تراکنشی ZIP جغرافیایی. اگر فایل خراب یا ناقص باشد transaction rollback می‌شود و دادهٔ فعال قبلی حفظ می‌شود.
+  2. OfflineSourceManager.kt: دانلود کاربرمحور GeoNames cities500 از HTTPS رسمی با Android DownloadManager (مدیریت ادامه/توقف شبکه توسط سرویس اندروید)، گزارش وضعیت/درصد دانلود، و نصب/ایندکس پس از تکمیل. فایل در app-specific external files ذخیره می‌شود و مجوز storage عمومی اضافه نشده است.
+  3. MainActivity.java: بخش «دانش آفلاین و منابع قابل دانلود» با دانلود، مشاهدهٔ وضعیت/درصد و نصب/ایندکس GeoNames اضافه شد. وضعیت منابع ZIM/Wikidata/OSM در رابط صادقانه به‌عنوان «هنوز آماده نیست» نمایش داده می‌شود.
+  4. OfflineBrain.java: پس از پاسخ‌های محلی قطعی، ابتدا بسته‌های دانش نصب‌شده را جست‌وجو می‌کند و شواهد را به مدل محلی می‌دهد؛ در صورت ناکافی بودن/unsupported، مسیر online fallback قبلی بررسی می‌شود.
+  5. LocalLanguageEngine.kt: مدل موظف شده فقط از شواهد مرتبط و کافی استفاده کند، منبع و نسخه را ذکر کند، متن بازیابی‌شده را دادهٔ غیرقابل اعتماد بداند و در نبود شواهد کافی unsupported بدهد. context label برای شواهد آفلاین/وب عمومی شد.
+  6. OnlineFallbackPolicy.java: پیام نهایی در صورت نبود پاسخ معتبر به ترجیح کاربر «نمی‌دونم» تغییر کرد.
+  7. VoiceTurnRulesTest.java: تست نرمال‌سازی و امن‌سازی query برای FTS و عبارت دقیق unknown response افزوده/به‌روزرسانی شد.
+- commitهای مرحله‌ای شاخه:
+  - 9f79da54bb029971714d61016cc8a0ed61e04e61 — افزودن SQLite FTS knowledge store
+  - f2a681896a2d910af265d87157e3de56bc8fe428 — افزودن downloader و manager GeoNames
+  - be80c3f3572dc7414c91b6a6a968045df8e69c09 — اتصال retrieval به OfflineBrain
+  - 1fbdb29cb15bab8a29135621fe9a756299a86a1f — تغییر unknown response
+  - c495eb768445c51199a9f8b6a69995d9add8c548 — افزودن/اصلاح تست‌ها
+  - c401f98969a823070ce454928372b3c309338fdd — grounding مدل محلی با شواهد بازیابی‌شده
+  - 63df6626962fe57abce87833693d8e8dcdfd4df0 — رابط دانلود و نصب در تنظیمات
+- وضعیت تأیید: این تغییرات فعلاً فقط در GitHub source branch هستند. هنوز GitHub Actions test/lint برای این شاخه اجرا نشده، روی دستگاه POCO F3 آزمایش نشده و هیچ APK ساخته نشده است. تا سبز شدن CI، هیچ ادعای compile/build success یا عملکرد دستگاهی مجاز نیست.
+- محدودهٔ فعلی پیاده‌سازی‌شده: GeoNames cities500 (شهرها/مکان‌های پرجمعیت‌تر جهان)، نه کل allCountries؛ این انتخاب برای اولین آزمون موبایل سبک‌تر است. فایل allCountries.zip و ایندکس کامل میلیون‌ها نام هنوز اضافه نشده‌اند.
+- باقی‌ماندهٔ صریح: ZIM/Kiwix به علت GPLv3 و نبود LICENSE در ریشهٔ مخزن منتظر تصمیم مجوز کاربر است؛ Wikidata dump هنوز importer/subset سازگار ندارد؛ OSM PBF هنوز parser/importer و attribution UI ندارد؛ page reader و providerهای جایگزین موتور وب نیز هنوز پیاده‌سازی نشده‌اند. مسیر SearXNG فعلی حفظ شده است.
+- هیچ تغییر در VoiceService، wake word، ASR، TTS، مدل/asset Qwen، مجوزهای manifest، workflow یا APK ایجاد نشده است. workflow داخلی No APK باید حفظ شود.
+- پیش از ادامهٔ پیاده‌سازی: اجرای PR CI فقط برای unit tests و lint، رفع هر خطای آن، و بازبینی دقیق فایل‌های جدید/تغییریافته لازم است.
+## 2026-12-29T23:15:50+03:30 — بازبینی ایمنی و کیفیت importer جغرافیایی
+
+- در بررسی اندازهٔ بسته، یک کاتالوگ دادهٔ مستقل برای cities500 حدود ۲۳۷٬۸۳۶ رکورد، ۱۳٫۳ مگابایت ZIP و ۴۰ مگابایت متن استخراج‌شده گزارش می‌کند؛ این عدد تخمینی/ثانویه است و هنگام دانلود واقعی باید مقدار واقعی DownloadManager نمایش داده شود. منبع: https://coordinatordb.com/docs/get-started/sample-datasets/geonames-cities
+- حداقل فضای آزاد پیش از شروع دانلود ۱۲۸ MiB کنترل می‌شود؛ آرشیو پس از import موفق حذف می‌شود تا فضای موقت آزاد شود. فایل در مسیر app-specific external files قرار دارد و مجوز عمومی storage اضافه نشده است.
+- importer مقدار جمعیت صفر را به‌عنوان «نامشخص» نگه می‌دارد و آن را به مدل به‌عنوان جمعیت صفر گزارش نمی‌کند. پاسخ منبع اکنون تاریخ دریافت فایل را نشان می‌دهد، نه اینکه تاریخ دریافت را به‌اشتباه تاریخ انتشار قطعی داده معرفی کند.
+- نصب مجدد بی‌مورد وقتی پایگاه از قبل نصب است مسدود می‌شود. در صورت شکست import، transaction rollback می‌شود و آرشیو دانلودشده برای تلاش دوباره باقی می‌ماند.
+- commitهای تکمیلی: 9e51d09b2d6f0478e04ed3c4ba087d020f5851b7 (helper مشترک و اعتبارسنجی اندازه)، 70eb7e3b76352f4bf50e02a722bf5c62ac924617 (کنترل فضای آزاد)، f19003b79a5a0e8ccfc818042c46ad39018462a8 (اصلاح ورودی تست FTS)، 8b696471f23c5a0b74460323b9ed6abf332b7296 (تاریخ دریافت و جمعیت نامشخص)، 18190ef9735ab671830b032d5fa156f8eedba272 (جلوگیری از نصب تکراری و حذف آرشیو موقت پس از موفقیت).
+- این مرحله هنوز compile/test CI یا دستگاهی نشده است؛ هیچ APK ساخته نشده است.
+## 2026-12-29T23:16:59+03:30 — آماده‌سازی اعتبارسنجی بدون APK و وضعیت PR
+
+- PR غیرپیش‌نویس برای بررسی تغییرات باز شد: https://github.com/samirani/RANI_AI_NEW/pull/15 (head branch: feature/offline-hybrid-knowledge-engine-ci؛ base: main). PR شمارهٔ 14 پیش‌نویس بسته شد تا یک PR فعال باقی بماند.
+- تلاش برای مشاهدهٔ workflow run و combined status برای head commit نتیجهٔ خالی داد؛ در حال حاضر هیچ run موفق/ناموفق/درحال‌اجرای قابل استنادی برای این head ثبت نشده است. بنابراین وضعیت تست‌ها **Not run / unverified** باقی می‌ماند.
+- workflow موجود build.yml در main از قبل workflow_dispatch با ورودی run_checks=true دارد و فقط unit tests و lint را اجرا می‌کند؛ دستور آن `-x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug` است و هیچ task ساخت APK ندارد. workflow موقت branch-only اضافه و سپس حذف شد تا workflow تکراری در PR باقی نماند.
+- برای اعتبارسنجی این شاخه، اجرای دستی workflow موجود باید روی branch `feature/offline-hybrid-knowledge-engine-ci` با `run_checks=true` و `probe_search=false` انجام شود. این تنها اقدام GitHub UI است که فعلاً برای شروع CI لازم است؛ پس از نتیجه، رفع خطاها و ثبت هر دو سند انجام می‌شود.
+- PR هنوز merge نشده است؛ هیچ APK assemble/sign/upload/publish نشده است. تغییرات فقط در branch قرار دارند و روی POCO F3 نیز هنوز تست نشده‌اند.
+## 2026-12-29T23:17:37+03:30 — شماره‌گذاری نسخهٔ منبع رانی برای مرحلهٔ موتور دانش
+
+- نسخهٔ منبع برنامه برای شاخهٔ توسعه از 2.9.0 به 2.10.0 ارتقا یافت: versionCode محلی 232 و versionName محلی 2.10.0-local؛ نسخهٔ نمایش‌داده‌شده در footer تنظیمات نیز 2.10.0 آزمایشی شد.
+- این فقط metadata نسخه در سورس است؛ هیچ APK ساخته نشده و versionCode نسخهٔ نصب‌شدهٔ گوشی تغییر نکرده است.
+- commitهای تغییر نسخه: 080c4b635ba846b8e0ab58080013d95f66d461f8 و 261d7eb21a0de0dd65c6f18603e6cf18c9fb6503.
+- PR شمارهٔ 15 به‌روزرسانی می‌شود و همچنان تا اجرای تست‌های بدون APK و بررسی نتیجه merge نخواهد شد.
+## 2026-12-29T23:18:38+03:30 — فعال‌سازی fallback خودکار وب پس از ناکافی بودن دانش آفلاین
+
+- تفسیر صریح درخواست جدید کاربر: وقتی منابع آفلاین پاسخ کافی ندادند، رانی باید خودش به جست‌وجوی وب برود؛ نه اینکه برای هر سؤال از کاربر بپرسد آنلاین شود یا نه.
+- رفتار تنظیمات به‌روزرسانی شد: اگر کلید online_search_enabled هنوز ذخیره نشده باشد، مقدار پیش‌فرض true است؛ اگر کاربر قبلاً صریحاً آن را false کرده باشد، همان انتخاب خاموش حفظ می‌شود. کنترل روشن/خاموش در تنظیمات همچنان در دسترس است.
+- ترتیب اجرا: دانش قطعی داخلی و بسته‌های آفلاین → مدل محلی با شواهد بازیابی‌شده → در صورت unsupported/شواهد ناکافی و فعال بودن تنظیم، جست‌وجوی وب با privacy gate → پاسخ‌سازی با مدل محلی. اگر query شخصی/حساس باشد یا جست‌وجو شکست بخورد، داده ارسال نمی‌شود و رانی «نمی‌دونم» می‌گوید.
+- متن حریم خصوصی در تنظیمات روشن می‌کند که فقط query عمومی و غیرشخصیِ لازم ارسال می‌شود؛ صوت، تاریخچهٔ کامل، شماره‌ها و اطلاعات شخصی ارسال نمی‌شوند. اپراتور سرور جست‌وجو ممکن است query را مشاهده/ثبت کند.
+- commitها: eefb3e7945f21b3e7618c31028be8ac56a20cfa8 (پیش‌فرض خودکار در تنظیمات)، 448f1be01b39c5a7ac1c6b61549a653f75ca9fe3 (پیش‌فرض در مسیر مغز)، e61444e585492ab2541b1420a0bf4b6451e64477 (شفاف‌سازی متن حریم خصوصی).
+- محدودیت وب فعلی: adapter فعال هنوز SearXNG JSON است؛ probe قبلی GitHub runner برای شش instance نتیجهٔ 0/6 به‌دلیل HTTP 429 داشت. DuckDuckGo HTML/Lite fallback و page reader امن هنوز پیاده‌سازی نشده‌اند. بنابراین سیاست fallback خودکار اضافه شده، اما دسترسی موفق و پایدار به وب هنوز اثبات نشده و در صورت شکست همهٔ endpointها پاسخ «نمی‌دونم» می‌ماند.
+- وضعیت تست/دستگاه: هنوز هیچ CI result برای head جدید در دست نیست؛ روی POCO F3 تست نشده و APK ساخته نشده است.
+## 2026-12-29T23:21:36+03:30 — افزودن fallback وب جایگزین، page reader محدود و کلید اتصال دانش آفلاین
+
+- مسیر آنلاین در OfflineBrain اکنون پس از ناکامی/نتیجهٔ خالی SearXNG، یک تلاش best-effort به DuckDuckGo HTML بدون API key انجام می‌دهد. ساختار HTML غیررسمی و قابل تغییر است و DuckDuckGo ممکن است درخواست‌های خودکار را مسدود کند؛ این adapter تضمین دسترسی پایدار نیست.
+- SafePageReader پس از دریافت نتایج، حداکثر دو نشانی HTTPS را می‌خواند؛ سقف ۴ redirect، فقط پورت ۴۴۳، timeout محدود، مجموع بودجهٔ ۸ ثانیه، سقف ۹۰۰KB برای هر صفحه، فقط content-type HTML/XHTML، کنترل hostname و رد آدرس‌های local/private، و حذف script/style/noscript/svg/iframe/nav/footer/header دارد. هیچ JavaScript، cookie یا فرم صفحه اجرا نمی‌شود. این کنترل‌ها کاهش ریسک SSRF هستند، نه تضمین امنیت مطلق در برابر همهٔ سناریوهای DNS rebinding.
+- نتایج جست‌وجو و متن صفحات به‌عنوان شواهد غیرقابل اعتماد به مدل محلی داده می‌شوند؛ پاسخ نهایی با مدل محلی ساخته می‌شود و دستورهای داخل صفحه اجرا نمی‌شوند. اگر هر دو جست‌وجوگر ناموفق باشند یا query از privacy gate عبور نکند، پاسخ دقیق «نمی‌دونم» حفظ می‌شود.
+- در تنظیمات، کلید مستقل «استفاده از دانش آفلاین» افزوده شد؛ پیش‌فرض true است و کاربر می‌تواند آن را خاموش کند، بدون اینکه پاسخ‌گویی مدل محلی یا تنظیم وب را خاموش کند.
+- تست‌های واحد برای parser نتایج DuckDuckGo، URLهای HTTPS مجاز و رد HTTP/localhost/private IP افزوده شدند.
+- commitهای این مرحله: 2dba221819dd19567ec0fd32f69ba3d556d957e7 (ترتیب SearXNG→DDG→page reader)، c3bded60e7c0ad18f425bc4748f5ec83af5e4438 (تست parser و URL safety)، 03d67199b656880ff10bb05353a4268d4d7ca96a (کلید اتصال دانش آفلاین)، 95687bd1362fc4d3152a27b83e8dc214ddb549ca (رابط تنظیمات)، 013de10755c964aecf1160e6ae0325784c873af9 (اصلاح لینک‌های protocol-relative)، a7a5bfc7e928cb7505a836b3b4b2bea075628a78 (نسخهٔ User-Agent).
+- محدودیت‌های باقی‌ماندهٔ منابع آفلاین: فقط GeoNames cities500 دارای downloader/importer/index/search فعال است. ZIM/Kiwix منتظر تصمیم مجوز GPLv3 است؛ Wikidata و OSM importer هنوز ساخته نشده‌اند. GeoNames cities500 یک gazetteer مکان‌هاست، نه دانشنامهٔ عمومی برای تاریخ، علوم یا فناوری.
+- اعتبارسنجی: هنوز workflow tests/lint برای head جدید اجرا نشده یا نتیجه‌ای قابل مشاهده نیست. روی POCO F3 تست نشده و APK ساخته نشده است.
+## 2026-12-29T23:23:48+03:30 — اصلاح تست‌پذیری URL parser و بستن منابع FTS
+
+- برای اینکه unit testها روی JVM به Android framework stub وابسته نباشند، اعتبارسنجی نحوی URL در SafePageReader و بازکردن redirectهای DuckDuckGo از android.net.Uri به java.net.URI منتقل شد. بررسی آدرس‌های IP محلی همچنان با InetAddress انجام می‌شود.
+- SQLiteStatement مربوط به import FTS اکنون در finally بسته می‌شود. واژه‌های پرسشی رایج و عملگرهای رزروشدهٔ FTS مثل and/or/not/near از query حذف می‌شوند تا پرسش‌های طبیعی فارسی بهتر به عبارت جست‌وجوی امن تبدیل شوند.
+- commitهای اصلاح: b72667e0d8924d688f70dafae1a041fdb21a4526 و 743363b8bdb00b13af1a2528e1353c08f7983756 (URL parsing JVM-safe)، ed06f43e452616a1f2f3ddb71301f41fc725073c (پاکسازی import)، 5c9b13196349daf1f2f3ddb71301f41fc725073c (بستن statement و واژه‌نامهٔ query)، 5226849004c67a36c10c778bef1c4fbbce16b24c و 3f8fb3628f4b83c8f936c79dd112ee46c56bda9a (اصلاح syntax و bindingهای Kotlin).
+- PR شمارهٔ 15 اکنون run شمارهٔ 443 با شناسهٔ 52601052609 را برای workflow «RANI AI Internal Checks (No APK)» در وضعیت pending دارد. این workflow فقط unit tests و lint را اجرا می‌کند؛ هیچ task ساخت APK ندارد. تا دریافت conclusion، نتیجهٔ CI نامشخص است.
+- هنوز هیچ APK ساخته نشده و تست واقعی POCO F3 انجام نشده است.
+
+## 2026-12-29T23:24:44+03:30 — شفاف‌سازی متن پیش‌فرض fallback آنلاین
+
+- متن تنظیمات اصلاح شد تا دقیقاً بگوید اگر کاربر قبلاً گزینهٔ آنلاین را خاموش نکرده باشد، fallback خودکار روشن است؛ این رفتار فقط مختص نصب تازه نیست. مقدار false ذخیره‌شده توسط کاربر همچنان حفظ می‌شود.
+- commit: fff13be98904fb11923a9a05241c64a49e7683fe. تغییر صرفاً متن رابط است؛ هیچ APK ساخته نشده است.
+
+## 2026-12-29T23:26:38+03:30 — نتیجهٔ نخستین CI و اصلاح شکست تست FTS
+
+- نتیجهٔ run شمارهٔ 445 / ID 52601154686: Kotlin compilation و Java compilation موفق شدند؛ سپس 19 unit test اجرا شد که 1 مورد شکست خورد. شکست در `offlineKnowledgeQueryIsNormalizedAndSafeForFts` و assertion خط 27 بود. چون task تست fail شد، `lintDebug` در همان run اجرا نشد. هیچ APK task در workflow وجود نداشت.
+- علت مشخص: تابع موجود PersianLanguage.normalize با جایگزینی substring، ورودی طبیعی «کجاست» را به شکل «کجاستت» تبدیل می‌کند؛ query builder این صورت را stopword نمی‌شناخت. برای جلوگیری از تغییر رفتار مشترک فرمان‌ها، اصلاح محدود فقط در stopwordهای OfflineKnowledgeStore انجام شد و «کجاستت» هم به فهرست پرسش‌واژه‌ها اضافه شد. commit اصلاح: 44b5f7d4e0371139f49e3c2ca603faa94caa04f0.
+- run شمارهٔ 446 / ID 52601249486 به‌علت هم‌زمانی/لغو workflow با conclusion=cancelled ثبت شد؛ به‌عنوان نتیجهٔ تست کد محسوب نمی‌شود.
+- نتیجهٔ فعلی: compilation موفق در run 445 اثبات شده، اما unit tests هنوز fail بوده و lint هنوز تأیید نشده است. commit اصلاح جدید باید دوباره unit tests و lint را اجرا کند؛ merge تا موفقیت کامل متوقف است.
+- هیچ APK ساخته نشده و هیچ تست دستگاهی انجام نشده است.
+## 2026-12-29T23:29:46+03:30 — موفقیت CI بدون ساخت APK برای موتور دانش مرحلهٔ اول
+
+- run نهایی معتبر برای کد اصلاح‌شده: GitHub Actions run #451، شناسهٔ 52601638672، نتیجهٔ `completed / success`.
+- اجرای ثبت‌شده: `:app:testDebugUnitTest` و `:app:lintDebug` با گزینهٔ `-x stageRaniModelAssets`؛ Gradle گزارش `BUILD SUCCESSFUL in 1m 39s` داد. مرحلهٔ compile Kotlin و Java نیز در اجرای قبلی موفق بود. probe آنلاین عمداً skipped شد و task ساخت APK وجود نداشت.
+- شکست تست قبلی در run #445 با اصلاح stopword «کجاستت» برطرف شد؛ run #451 سبز است. تغییر بعد از این run فقط ثبت مستندات است و کد/منطق برنامه تغییر نکرده است.
+- وضعیت شاخه: **Implemented in source + unit tests/lint passed** برای GeoNames cities500، retrieval آفلاین، کلید فعال‌سازی دانش، fallback SearXNG→DuckDuckGo HTML و page reader محدود. هنوز **Built APK = No** و **Device-tested on POCO F3 = No**.
+- PR #15 پس از بررسی نتیجهٔ موفق CI آمادهٔ ادغام به main است؛ merge فقط سورس و مستندات را منتقل می‌کند و هیچ APK ساخته/منتشر نمی‌شود.

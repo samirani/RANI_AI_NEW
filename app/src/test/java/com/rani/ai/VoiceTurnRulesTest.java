@@ -4,6 +4,31 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class VoiceTurnRulesTest {
+    @Test public void duckDuckGoParserExtractsTitlesSnippetsAndSafeHttpsLinks() {
+        String html = "<div class='result'>"
+                + "<a class='result__a' href='https://example.com/a'>Example &amp; Test</a>"
+                + "<a class='result__snippet'>Useful &amp; public snippet</a></div>";
+        String parsed = DuckDuckGoHtmlSearchClient.parseResults(html);
+        assertNotNull(parsed);
+        assertTrue(parsed.contains("Example & Test"));
+        assertTrue(parsed.contains("https://example.com/a"));
+        assertTrue(parsed.contains("Useful & public snippet"));
+    }
+
+    @Test public void pageReaderRejectsInsecureAndPrivateTargets() {
+        assertFalse(SafePageReader.isSyntacticallySafeUrl("http://example.com"));
+        assertFalse(SafePageReader.isSyntacticallySafeUrl("https://localhost/page"));
+        assertFalse(SafePageReader.isSyntacticallySafeUrl("https://127.0.0.1/page"));
+        assertFalse(SafePageReader.isSyntacticallySafeUrl("https://192.168.1.1/page"));
+        assertTrue(SafePageReader.isSyntacticallySafeUrl("https://example.com/page"));
+    }
+
+    @Test public void offlineKnowledgeQueryIsNormalizedAndSafeForFts() {
+        assertEquals("تهران* AND ایران*", OfflineKnowledgeStore.buildMatchQuery("تهران، ایران کجاست"));
+        assertNull(OfflineKnowledgeStore.buildMatchQuery("این چیست و کجا"));
+        assertNull(OfflineKnowledgeStore.buildMatchQuery(") *"));
+    }
+
     @Test public void searxngTimeoutNeverExceedsRemainingBudgetOrConfiguredCap() {
         assertEquals(0, SearxngSearchClient.boundedTimeoutMs(0L, 7000));
         assertEquals(0, SearxngSearchClient.boundedTimeoutMs(-1L, 7000));
@@ -130,7 +155,7 @@ public class VoiceTurnRulesTest {
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, false, false));
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, true, true));
         assertTrue(OnlineFallbackPolicy.shouldSearch(true, true, false));
-        assertEquals("نمی‌تونم", OnlineFallbackPolicy.unavailableMessage());
+        assertEquals("نمی‌دونم", OnlineFallbackPolicy.unavailableMessage());
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("این برنامه روی گوشی پیدا نشد."));
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("نتونستم این فرمان رو اجرا کنم."));
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("برای کنترل چراغ‌قوه، اجازه دوربین لازم است."));

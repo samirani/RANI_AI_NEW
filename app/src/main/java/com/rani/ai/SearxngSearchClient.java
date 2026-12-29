@@ -81,7 +81,7 @@ public final class SearxngSearchClient {
                 connection.setReadTimeout(readTimeout);
                 connection.setInstanceFollowRedirects(true);
                 connection.setRequestProperty("Accept", "application/json");
-                connection.setRequestProperty("User-Agent", "RANI-AI/2.9 (Android; optional search)");
+                connection.setRequestProperty("User-Agent", "RANI-AI/2.10 (Android; optional search)");
                 int status = connection.getResponseCode();
                 if (status != HttpURLConnection.HTTP_OK) {
                     if (prefs != null) {
