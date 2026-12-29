@@ -62,6 +62,12 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
                         result == TextToSpeech.LANG_NOT_SUPPORTED) {
                     result = tts.setLanguage(new Locale("fa"));
                 }
+                // Sherpa-ONNX's official Persian TTS Engine reports the ISO 639-3
+                // language code "fas"; try it after Android's common ISO 639-1 "fa".
+                if (result == TextToSpeech.LANG_MISSING_DATA ||
+                        result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    result = tts.setLanguage(new Locale("fas"));
+                }
 
                 boolean languageAvailable = result != TextToSpeech.LANG_MISSING_DATA
                         && result != TextToSpeech.LANG_NOT_SUPPORTED
@@ -128,13 +134,22 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
             List<Voice> result = new ArrayList<>();
             for (Voice voice : all) {
                 if (voice == null || voice.getName() == null || voice.getLocale() == null || voice.isNetworkConnectionRequired()) continue;
-                if ("fa".equalsIgnoreCase(voice.getLocale().getLanguage())) result.add(voice);
+                if (isPersianLocale(voice.getLocale())) result.add(voice);
             }
             result.sort(Comparator.comparing(Voice::getName, String.CASE_INSENSITIVE_ORDER));
             return result;
         } catch (Exception e) {
             return Collections.emptyList();
         }
+    }
+
+    // Android engines may expose Persian as ISO 639-1 "fa" or ISO 639-3 "fas"/"per".
+    static boolean isPersianLocale(Locale locale) {
+        if (locale == null) return false;
+        String language = locale.getLanguage();
+        return "fa".equalsIgnoreCase(language)
+                || "fas".equalsIgnoreCase(language)
+                || "per".equalsIgnoreCase(language);
     }
 
     private Voice chooseInitialPersianVoice() {
