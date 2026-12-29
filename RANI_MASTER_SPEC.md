@@ -2575,3 +2575,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Added JUnit 4.13.2 test dependency and `VoiceTurnRulesTest.java` cases covering suffix-only endpointing, middle-of-sentence «اوکی», suffix stripping, exact sleep phrase, and embedded mention. This adds real unit-test coverage where the prior test source set was empty.
 - Files: `app/build.gradle`, `app/src/main/java/com/rani/ai/VoiceService.java`, new `app/src/main/java/com/rani/ai/VoiceTurnRules.java`, new `app/src/test/java/com/rani/ai/VoiceTurnRulesTest.java`.
 - Earlier CI run 52413866398 passed Gradle internal checks after the Kotlin brace correction but before this test class was added. The new test suite still requires its own CI result; no APK task was run.
+
+
+### 2026-12-29T03:44:00+03:30 — Speech recovery wording and CI result
+- Corrected the speech-recognition recovery prompt in `VoiceService.java`: it now instructs the user to end the turn with «اوکی», not the retired «تموم شد» phrase. Source scan found no remaining old endpoint phrase in the active VoiceService source.
+- GitHub Actions run 52414032010 completed successfully for Gradle internal checks after the Kotlin brace fix and optional-search UI/status updates. This run preceded the added `VoiceTurnRulesTest` suite and the final recovery-prompt wording correction; a newer run is required for those exact latest sources.
+- No APK build, signing, upload, or release was run.
