@@ -3176,3 +3176,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - CI داخلی اصلاح locale و JUnit نیز موفق است: run 361 و run 362 هر دو conclusion=success. companion رسمی Piper هم با run 52494442085 موفق verify شد و hash/امضا/ABI/manifest آن ثبت شده است.
 - وضعیت پذیرش: build، تست‌های واحد، lint، model staging، APK signature، package، ABI و integrity در runner تأیید شده‌اند. نصب/به‌روزرسانی روی POCO F3، انتخاب Sherpa TTS Engine به‌عنوان موتور Android، شناسایی voice فارسی، تولید صدای واقعی، ادامهٔ صف پس از پایان/توقف و عملکرد در Airplane mode از راه دور قابل اثبات نیستند و هنوز Device-tested/Accepted اعلام نمی‌شوند. این موارد تنها مانع پذیرش نهایی‌اند و نیازمند اجرای نصب و تست روی خود گوشی هستند.
 - workflow موقت build فقط روی شاخهٔ rani-apk-validation-final-2026-12-29 اجرا شده؛ workflow اصلی main همچنان Internal Checks (No APK) است و build خودکار روی main فعال نشده است.
+
+
+## 2026-12-29 — Owner voice verification request and integration authorization
+
+- User explicitly authorized integrating and debugging owner-speaker recognition without further per-step confirmation. Expected behavior: after explicit enrollment by the owner using three spoken sentences, RANI should accept owner voice commands and reject other speakers, including when several people are nearby.
+- Safety boundary: preserve the existing `main` branch and current application behavior. Work is isolated on `feature/owner-speaker-verification-sherpa`; do not merge to `main` or replace the known-good APK until checks pass and a separate release decision is recorded.
+- Current `main` HEAD at start: `d3459dc3fa36ba43ce3fa7be1d4a50a7af58cd02`. Existing project baseline uses Sherpa-ONNX v2.0.4, Nava Nano streaming ASR, and `HybridSpeechManager.kt`; the old Vosk spike branch is not compatible with this baseline and must not be copied wholesale.
+- Old spike findings: Vosk `spk` JSON x-vectors, three-sample averaging and cosine threshold 0.78 were implemented in a separate historical branch, but its `VoskManager` downloads `vosk-model-spk-0.4.zip` at runtime. That violates the fully-offline runtime requirement and the current master rule not to restore Vosk.
+- Official Sherpa-ONNX documentation confirms a local `SpeakerEmbeddingExtractor` Java API and speaker embedding model support on Android. This is the preferred integration direction, subject to exact v2.0.4 API compatibility, model provenance/license/hash, packaging size, performance, and test verification.
+- No application source, dependency, manifest, APK, or runtime configuration has been changed in this checkpoint. First implementation checkpoint is documentation-only and audit-led. Enrollment must be explicit, profile data stays app-private/on-device, missing/invalid embeddings fail closed, and voice similarity must not be represented as liveness/anti-replay security.
+- Timestamp: 2026-12-29T14:00:52+03:30.
+- Status: Requested / integration authorized / implementation not yet verified / device test pending.
