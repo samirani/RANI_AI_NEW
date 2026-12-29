@@ -141,7 +141,7 @@ public class RaniAccessibilityService extends AccessibilityService {
         AccessibilityNodeInfo selected = matches.get(0);
         boolean success = false;
         try { success = selected.performAction(AccessibilityNodeInfo.ACTION_CLICK); }
-        finally { selected.recycle(); }
+        finally { releaseNode(selected); }
         if (!success) lastActionError = "گزینه پیدا شد، اما اندروید اجازه کلیک روی آن را نداد.";
         return success;
     }
