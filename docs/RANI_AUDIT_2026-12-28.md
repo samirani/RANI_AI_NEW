@@ -2433,3 +2433,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - فایل‌های تغییرکرده: `RaniAccessibilityService.java`, `accessibility_service_config.xml`, `AccessibilityButtonState.java` (جدید), `VoiceTurnRulesTest.java`, `SearxngSearchClient.java`، و هر دو سند مرجع.
 - هیچ تغییری در manifest، مجوزها، dependency، معماری سرویس صوتی یا رابط اصلی برنامه انجام نشد. هیچ APK ساخته، assemble، امضا، منتشر یا نصب نشد.
 - وضعیت در زمان این ثبت: کد و تست واحد اضافه شده‌اند؛ نتیجهٔ CI مربوط به commit جدید هنوز pending است و تست واقعی POCO F3 / Android 13 انجام نشده است. وجود سورس به‌تنهایی به معنی عملکرد تأییدشده روی دستگاه نیست.
+
+
+## 2026-12-29T19:59:51.254+03:30 — اصلاح طراحی دکمهٔ شناور پس از خطای CI شمارهٔ 404
+
+- اجرای CI #404 (run ID `52563855206`) روی commit `d18a55c70f9c8fd60f49676e1f5d3170864bbc68` پس از رفع خطای SearXNG به مرحلهٔ کامپایل رسید، اما به‌دلیل استفاده از APIهای ناموجود در `AccessibilityService` شکست خورد: `onAccessibilityButtonClicked()`, `announceForAccessibility(String)` و `setAccessibilityButtonDrawable(Drawable)`.
+- بررسی API رسمی اندروید روشن کرد دکمهٔ استاندارد Accessibility از `AccessibilityButtonController` و callback ثبت‌شده استفاده می‌کند و روش مستندی برای تنظیم drawable رنگیِ دلخواه در API استفاده‌شدهٔ پروژه در دسترس نیست؛ بنابراین این راه برای الزام تغییر رنگ آیکون مناسب نیست. مرجع: https://developer.android.com/reference/android/accessibilityservice/AccessibilityButtonController
+- طرح قبلی callback سیستمی کنار گذاشته شد و با overlay اختصاصی `WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY` جایگزین شد. این overlay از خود `RaniAccessibilityService` ساخته می‌شود، به `SYSTEM_ALERT_WINDOW` نیاز ندارد و Activity باز نمی‌کند.
+- آیکون متنی R به‌صورت دایره‌ای شناور ساخته می‌شود؛ لمس آن سرویس واقعی `VoiceService` را روشن/خاموش می‌کند، کشیدن آن محل نمایش را تغییر می‌دهد و رنگ با وضعیت واقعی سرویس (خاموش/درحال‌آماده‌سازی/آماده) همگام می‌شود.
+- دریافت broadcast وضعیت، debounce لمس‌ها، کنترل مجوز میکروفون، مدیریت خطای start/stop و پاک‌سازی overlay/receiver در `onDestroy` در طراحی جدید لحاظ شده‌اند.
+- تنظیم XML به حالت قبلی برگشت و درخواست دکمهٔ سیستمی حذف شد؛ هیچ مجوز یا dependency جدیدی اضافه نشد.
+- فایل‌های تغییرکرده در این اصلاح: `RaniAccessibilityService.java`, `accessibility_service_config.xml`، و هر دو سند مرجع. کلاس `AccessibilityButtonState.java` و تست‌هایش حفظ شدند.
+- وضعیت: اصلاح جدید در انتظار CI است؛ تست روی POCO F3 / Android 13 هنوز انجام نشده است. هیچ APK ساخته یا نصب نشده است.

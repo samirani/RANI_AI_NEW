@@ -3823,25 +3823,25 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - وضعیت تست پس از commit: در زمان ثبت این یادداشت هنوز نتیجهٔ CI مربوط به commit اصلاحی دریافت نشده است؛ نتیجه پس از مشاهدهٔ run به همین دو سند افزوده خواهد شد.
 
 
-## 11. Floating accessibility button: direct assistant master toggle
+## 11. Floating accessibility overlay: direct assistant master toggle
 
 ### User-approved behavior
-- The user approved a floating/system accessibility button that toggles the real RANI voice service without opening `MainActivity`, the chat screen, or another app page.
-- One press requests service start; the next press requests service stop. The separate speech-output mute setting is not changed.
-- The button's drawable color reflects the actual service state: red = off, amber = starting/not yet ready, green = ready.
-- If microphone permission is missing, the button must not open the app or silently bypass Android permission. It displays/announces a short instruction to grant microphone permission in Android app settings and leaves the service off.
+- The user approved a floating RANI icon that toggles the real voice service without opening `MainActivity`, the chat screen, or another app page.
+- One tap requests service start; the next tap requests service stop. The separate speech-output mute setting is not changed.
+- The floating icon is draggable and changes its background color from the actual service state: red = off, amber = starting/not yet ready, green = ready.
+- If microphone permission is missing, the icon must not open the app or silently bypass Android permission. It displays a short instruction to grant microphone permission in Android app settings and leaves the service off.
 
 ### Implementation design
-- Use Android's AccessibilityService button callback (`FLAG_REQUEST_ACCESSIBILITY_BUTTON` / `onAccessibilityButtonClicked`) rather than a separate overlay window or Activity launch.
-- Update the button drawable from the service-state broadcast and current `VoiceService.isRunning()` value. The state mapping is isolated in `AccessibilityButtonState` and unit-tested.
-- Start the existing `VoiceService` as a foreground service on Android O+; stop that same service on the second press. The existing `VoiceService.onDestroy()` remains responsible for stopping recorder/TTS, releasing resources, and persisting the OFF state.
-- Debounce repeated button presses to reduce duplicate start/stop requests.
-- Android/OEM accessibility-button placement and drawable rendering still require validation on the POCO F3 / Android 13. The Android system may place the button according to the user's navigation/accessibility shortcut settings; no custom overlay permission is introduced.
+- Use a custom `TYPE_ACCESSIBILITY_OVERLAY` view owned by the already user-enabled `RaniAccessibilityService`; do not launch an Activity and do not request `SYSTEM_ALERT_WINDOW`.
+- Use the existing service-state broadcast plus `VoiceService.isRunning()` to refresh the icon; state mapping is isolated in `AccessibilityButtonState` and unit-tested.
+- Start the existing `VoiceService` as a foreground service on Android O+; stop that same service on the next tap. The existing `VoiceService.onDestroy()` remains responsible for stopping recorder/TTS, releasing resources, and persisting the OFF state.
+- Debounce repeated taps; support dragging the icon to a more convenient screen position.
+- Remove the overlay and unregister its receiver when the accessibility service is destroyed. Android/OEM restrictions and actual placement/touch behavior still require validation on POCO F3 / Android 13.
 
 ### Acceptance checks
 - Press while off: no Activity opens; foreground voice service starts; icon turns amber while loading and green only after the service reports ready.
 - Press while running/ready: no Activity opens; voice service stops; microphone recorder is released; icon returns red after the OFF broadcast.
-- Rapid repeated presses do not enqueue duplicate toggles.
-- Missing microphone permission leaves service off and gives a visible/spoken system-level explanation without opening RANI.
+- Dragging repositions the icon; a short tap toggles it; rapid repeated taps do not enqueue duplicate toggles.
+- Missing microphone permission leaves service off and gives a visible instruction without opening RANI.
 - Existing in-app master toggle, speech mute, wake phrase, accessibility phone actions, and offline behavior remain independent and unchanged.
-- Status: source implementation and unit-state tests committed; CI and POCO F3 device behavior must be verified before acceptance.
+- Status: custom overlay source implementation and unit-state tests committed; CI and POCO F3 device behavior must be verified before acceptance.

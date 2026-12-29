@@ -2,7 +2,6 @@ package com.rani.ai;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
-import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -10,9 +9,17 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.PixelFormat;
 import android.graphics.Path;
 import android.os.Build;
 import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.WindowManager;
+import android.graphics.Typeface;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayDeque;
@@ -25,6 +32,15 @@ public class RaniAccessibilityService extends AccessibilityService {
     private static final long TOGGLE_DEBOUNCE_MS = 700L;
     private long lastToggleAt = 0L;
     private boolean stateReceiverRegistered = false;
+    private WindowManager windowManager;
+    private WindowManager.LayoutParams overlayParams;
+    private TextView overlayButton;
+    private long lastToggleAt = 0L;
+    private float touchDownRawX;
+    private float touchDownRawY;
+    private int touchStartX;
+    private int touchStartY;
+    private boolean overlayDragged;
 
     private final BroadcastReceiver serviceStateReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
@@ -37,30 +53,94 @@ public class RaniAccessibilityService extends AccessibilityService {
     @Override public void onServiceConnected() {
         super.onServiceConnected();
         instance = this;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            try {
-                AccessibilityServiceInfo info = getServiceInfo();
-                if (info != null) {
-                    info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
-                    setServiceInfo(info);
-                }
-            } catch (RuntimeException ignored) { }
+        if (!stateReceiverRegistered) {
+            IntentFilter filter = new IntentFilter(VoiceService.ACTION_SERVICE_STATE_CHANGED);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(serviceStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(serviceStateReceiver, filter);
+            }
+            stateReceiverRegistered = true;
         }
-        IntentFilter filter = new IntentFilter(VoiceService.ACTION_SERVICE_STATE_CHANGED);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(serviceStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(serviceStateReceiver, filter);
-        }
-        stateReceiverRegistered = true;
-        updateAccessibilityButtonAppearance();
+        createFloatingButton();
+        updateFloatingButtonAppearance();
     }
 
-    @Override public void onAccessibilityButtonClicked() {
-        super.onAccessibilityButtonClicked();
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+    private void createFloatingButton() {
+        if (overlayButton != null) return;
+        windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
+        if (windowManager == null) return;
+
+        TextView button = new TextView(this);
+        button.setText("R");
+        button.setTextSize(19f);
+        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setTextColor(Color.WHITE);
+        button.setGravity(Gravity.CENTER);
+        button.setContentDescription("روشن و خاموش کردن رانی");
+        button.setClickable(true);
+        button.setFocusable(true);
+        button.setElevation(dp(6));
+        button.setOnClickListener(view -> toggleVoiceService());
+
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                dp(52), dp(52),
+                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                PixelFormat.TRANSLUCENT);
+        params.gravity = Gravity.TOP | Gravity.END;
+        params.x = dp(16);
+        params.y = dp(180);
+        params.setTitle("RANI AI floating toggle");
+
+        int touchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
+        button.setOnTouchListener((view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    touchDownRawX = event.getRawX();
+                    touchDownRawY = event.getRawY();
+                    touchStartX = params.x;
+                    touchStartY = params.y;
+                    overlayDragged = false;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = event.getRawX() - touchDownRawX;
+                    float dy = event.getRawY() - touchDownRawY;
+                    if (!overlayDragged && (Math.abs(dx) > touchSlop || Math.abs(dy) > touchSlop)) {
+                        overlayDragged = true;
+                    }
+                    if (overlayDragged) {
+                        params.x = Math.max(0, touchStartX - Math.round(dx));
+                        params.y = Math.max(dp(8), touchStartY + Math.round(dy));
+                        try { windowManager.updateViewLayout(button, params); }
+                        catch (RuntimeException ignored) { }
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if (!overlayDragged) view.performClick();
+                    return true;
+                case MotionEvent.ACTION_CANCEL:
+                    return true;
+                default:
+                    return true;
+            }
+        });
+
+        try {
+            windowManager.addView(button, params);
+            overlayButton = button;
+            overlayParams = params;
+        } catch (RuntimeException error) {
+            overlayButton = null;
+            overlayParams = null;
+            Toast.makeText(this, "نمایش آیکون شناور رانی ممکن نشد.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void toggleVoiceService() {
         long now = SystemClock.elapsedRealtime();
-        if (now - lastToggleAt < TOGGLE_DEBOUNCE_MS) return;
+        if (lastToggleAt != 0L && now - lastToggleAt < TOGGLE_DEBOUNCE_MS) return;
         lastToggleAt = now;
 
         Intent voiceIntent = new Intent(this, VoiceService.class);
@@ -69,15 +149,14 @@ public class RaniAccessibilityService extends AccessibilityService {
             String message = stopRequested
                     ? "درخواست خاموش‌شدن رانی ارسال شد."
                     : "خاموش‌کردن رانی انجام نشد؛ وضعیت سرویس را بررسی کن.";
-            announceForAccessibility(message);
             Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
         } else {
             if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
                     != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                String message = "برای روشن‌کردن رانی، ابتدا مجوز میکروفون را از تنظیمات برنامه فعال کن.";
-                announceForAccessibility(message);
-                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-                updateAccessibilityButtonAppearance();
+                Toast.makeText(this,
+                        "برای روشن‌کردن رانی، ابتدا مجوز میکروفون را از تنظیمات برنامه فعال کن.",
+                        Toast.LENGTH_LONG).show();
+                updateFloatingButtonAppearance();
                 return;
             }
             try {
@@ -86,9 +165,9 @@ public class RaniAccessibilityService extends AccessibilityService {
                 } else {
                     startService(voiceIntent);
                 }
-                String message = "درخواست روشن‌شدن رانی ارسال شد؛ تا آماده‌شدن میکروفون صبر کن.";
-                announceForAccessibility(message);
-                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                Toast.makeText(this,
+                        "درخواست روشن‌شدن رانی ارسال شد؛ تا آماده‌شدن میکروفون صبر کن.",
+                        Toast.LENGTH_SHORT).show();
             } catch (RuntimeException error) {
                 String detail = "شروع سرویس ناموفق بود: " + error.getClass().getSimpleName()
                         + (error.getMessage() == null ? "" : ": " + error.getMessage());
@@ -99,15 +178,14 @@ public class RaniAccessibilityService extends AccessibilityService {
                         .putString("voice_service_detail", detail)
                         .apply();
                 broadcastServiceState();
-                announceForAccessibility("رانی روشن نشد؛ " + detail);
                 Toast.makeText(this, "رانی روشن نشد؛ " + detail, Toast.LENGTH_LONG).show();
             }
         }
-        updateAccessibilityButtonAppearance();
+        updateFloatingButtonAppearance();
     }
 
-    private void updateAccessibilityButtonAppearance() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+    private void updateFloatingButtonAppearance() {
+        if (overlayButton == null) return;
         SharedPreferences prefs = getSharedPreferences("rani_settings", MODE_PRIVATE);
         String status = prefs.getString("voice_service_status", "off");
         int state = AccessibilityButtonState.resolve(VoiceService.isRunning(), status);
@@ -120,9 +198,13 @@ public class RaniAccessibilityService extends AccessibilityService {
         drawable.setShape(GradientDrawable.OVAL);
         drawable.setColor(color);
         drawable.setStroke(dp(2), Color.WHITE);
-        drawable.setSize(dp(24), dp(24));
-        try { setAccessibilityButtonDrawable(drawable); }
-        catch (RuntimeException ignored) { }
+        overlayButton.setBackground(drawable);
+        overlayButton.setTextColor(Color.WHITE);
+        overlayButton.setContentDescription(state == AccessibilityButtonState.READY
+                ? "رانی روشن است؛ لمس برای خاموش کردن"
+                : state == AccessibilityButtonState.STARTING
+                    ? "رانی در حال آماده‌سازی است"
+                    : "رانی خاموش است؛ لمس برای روشن کردن");
     }
 
     private int dp(int value) {
@@ -134,6 +216,17 @@ public class RaniAccessibilityService extends AccessibilityService {
         update.setPackage(getPackageName());
         sendBroadcast(update);
     }
+
+    private void removeFloatingButton() {
+        if (overlayButton != null && windowManager != null) {
+            try { windowManager.removeView(overlayButton); }
+            catch (RuntimeException ignored) { }
+        }
+        overlayButton = null;
+        overlayParams = null;
+        windowManager = null;
+    }
+
     @Override public void onAccessibilityEvent(android.view.accessibility.AccessibilityEvent event) { }
     @Override public void onInterrupt() { }
     @Override public void onDestroy() {
@@ -141,6 +234,7 @@ public class RaniAccessibilityService extends AccessibilityService {
             try { unregisterReceiver(serviceStateReceiver); } catch (IllegalArgumentException ignored) { }
             stateReceiverRegistered = false;
         }
+        removeFloatingButton();
         if (instance == this) instance = null;
         super.onDestroy();
     }
