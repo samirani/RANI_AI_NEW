@@ -4,6 +4,12 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class VoiceTurnRulesTest {
+    @Test public void offlineKnowledgeQueryIsNormalizedAndSafeForFts() {
+        assertEquals("تهران* AND ایران*", OfflineKnowledgeStore.buildMatchQuery("تهران، ایران کجاست"));
+        assertNull(OfflineKnowledgeStore.buildMatchQuery("این چیست و کجا"));
+        assertNull(OfflineKnowledgeStore.buildMatchQuery(") OR *"));
+    }
+
     @Test public void searxngTimeoutNeverExceedsRemainingBudgetOrConfiguredCap() {
         assertEquals(0, SearxngSearchClient.boundedTimeoutMs(0L, 7000));
         assertEquals(0, SearxngSearchClient.boundedTimeoutMs(-1L, 7000));
@@ -130,7 +136,7 @@ public class VoiceTurnRulesTest {
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, false, false));
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, true, true));
         assertTrue(OnlineFallbackPolicy.shouldSearch(true, true, false));
-        assertEquals("نمی‌تونم", OnlineFallbackPolicy.unavailableMessage());
+        assertEquals("نمی‌دونم", OnlineFallbackPolicy.unavailableMessage());
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("این برنامه روی گوشی پیدا نشد."));
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("نتونستم این فرمان رو اجرا کنم."));
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("برای کنترل چراغ‌قوه، اجازه دوربین لازم است."));
