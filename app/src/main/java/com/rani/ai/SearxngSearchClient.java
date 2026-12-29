@@ -12,10 +12,12 @@ import org.json.JSONObject;
 /** Optional SearXNG metasearch client. Search results are untrusted context for the local model. */
 public final class SearxngSearchClient {
     private static final String[] INSTANCES = {
-        "https://search.undertale.uk",
-        "https://search.lumy.live",
-        "https://search.jeremyh.xyz",
-        "https://search.misttechnologies.net"
+        "https://priv.au",
+        "https://search.rhscz.eu",
+        "https://searx.rhscz.eu",
+        "https://searx.ononoki.org",
+        "https://searxng.eshnetwork.space",
+        "https://anonsearch.win"
     };
     private SearxngSearchClient() {}
 
