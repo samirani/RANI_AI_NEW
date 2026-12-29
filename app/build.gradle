@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace 'com.rani.ai'
+    namespace = 'com.rani.ai'
     compileSdk 35
 
     // All distributed builds use the same private keystore so Android can
@@ -15,9 +15,9 @@ android {
             storePassword System.getenv('RANI_KEYSTORE_PASSWORD')
             keyAlias System.getenv('RANI_KEY_ALIAS')
             keyPassword System.getenv('RANI_KEY_PASSWORD')
-            enableV1Signing true
-            enableV2Signing true
-            enableV3Signing true
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 
