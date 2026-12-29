@@ -1837,3 +1837,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Stage 2 plan: explicit owner-enrollment action from settings; prompt three fixed sentences; collect PCM in memory only; use the local embedding engine; persist embeddings only; require owner verification at wake activation and for every command turn; fail closed when no profile, insufficient audio, model error or mismatch; provide clear/reset/re-enroll path; keep existing ASR/TTS/chat flow otherwise intact.
 - Rejected speaker audio must not become a user chat message, execute commands, or receive a spoken response. Until enrollment succeeds, the voice wake phrase is ignored and the user must start enrollment explicitly from the app UI.
 - Single-channel speaker embeddings cannot guarantee separation of simultaneous overlapping voices and are not anti-replay/liveness security. Device calibration and practical tests remain mandatory; no claim of perfect rejection will be made.
+
+
+## 2026-12-29T14:06:48+03:30 — CI #364 failure: exact Kotlin API mismatch found
+
+- Run #364 for PR #13 failed during `:app:compileDebugKotlin`, with unresolved `SpeakerEmbeddingExtractorConfig.builder()` and `SpeakerEmbeddingExtractor.getDim()` in `SpeakerEmbeddingEngine.kt`.
+- Diagnosis: the project dependency resolves Sherpa-ONNX v2.0.4 Android Kotlin API. The exact source under `android/SherpaOnnxAar/sherpa_onnx/src/main/java/com/k2fsa/sherpa/onnx/` defines `SpeakerEmbeddingExtractorConfig` as a Kotlin data class (constructor properties `model`, `numThreads`, `debug`, `provider`), and the extractor method is `dim()`. The Java API docs use builder/getDim and were the wrong binding for this project.
+- Correction required: instantiate `SpeakerEmbeddingExtractorConfig(model=..., numThreads=1, debug=false, provider="cpu")`, pass it as `SpeakerEmbeddingExtractor(config=...)`, and use `dim()`. Keep Sherpa dependency v2.0.4 unchanged.
+- In parallel, stage 2 service/UI code was added: explicit three-prompt enrollment, transient in-memory PCM, speaker check before wake activation and each command, reject without chat/TTS, and UI controls to enroll or clear the profile. Latest CI run is pending; none of these latest changes is considered verified until a successful CI result.
+- PR #13 remains draft/unmerged; `main` unchanged; no APK built/published. Device tests and threshold calibration are still required.
