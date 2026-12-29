@@ -131,10 +131,14 @@ public final class OfflineBrain {
         }
         String searchContext = SearxngSearchClient.search(context, userText);
         if (searchContext == null || searchContext.trim().isEmpty()) {
+            searchContext = DuckDuckGoHtmlSearchClient.search(userText);
+        }
+        if (searchContext == null || searchContext.trim().isEmpty()) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
-        // Web snippets are untrusted evidence. Let the local model summarize them;
-        // if the model remains unavailable, show retrieved snippets, not an invented answer.
+        // Read only a small number of public HTTPS pages after validating every URL and redirect.
+        // Search snippets and page bodies remain untrusted evidence; reasoning stays on-device.
+        searchContext = SafePageReader.enrich(searchContext);
         String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         String onlineAnswer = handleAiDecision(context, onlineDecision);
         if (onlineAnswer != null) return onlineAnswer;
