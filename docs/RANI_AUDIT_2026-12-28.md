@@ -1530,3 +1530,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - پیام کامپایل Java مبنی بر استفاده از API منسوخ همچنان دیده می‌شود؛ کامپایلر فقط پیام کلی داده و نام API را نشان نداده است. برای یافتن محل دقیق، مرحلهٔ تشخیصی بعدی باید -Xlint:deprecation را فعال کند؛ تا شناسایی دقیق، کد تغییر داده نشود.
 - job جست‌وجو در همین run از ۶ endpoint عمومی SearXNG، صفر مورد را پذیرفت؛ هر دو زبان فارسی و انگلیسی برای همهٔ endpointها HTTP 429 گرفتند. job از نظر اجرای probe کامل شد اما سرویس جست‌وجو هنوز قابل‌اتکا/تأیید نیست.
 - هیچ APK ساخته یا منتشر نشد؛ تست واقعی روی POCO F3 انجام نشده است. وضعیت اصلاحات Gradle DSL: Implemented + CI verified؛ وضعیت API منسوخ Java، Gradle 9/AGP 9 و جست‌وجوی آنلاین همچنان باز است.
+
+
+## 2026-12-29T11:20:23+03:30 — فعال‌سازی تست خودکار PR در workflow اصلی
+- workflow اصلی در main اکنون برای pull requestهای هدف main که فایل‌های app، build.gradle، gradle.properties یا خود workflow را تغییر دهند نیز اجرا می‌شود؛ شرط job checks هم pull_request را می‌پذیرد.
+- این تغییر لازم بود چون GitHub workflow جدیدی را که فقط داخل شاخهٔ تازهٔ PR معرفی شده بود، تا وقتی workflow مشابه در base branch موجود نباشد اجرا نمی‌کند.
+- این commit فقط مسیر CI را فعال می‌کند؛ نسخه‌های main همچنان AGP 8.13.2، Kotlin 2.4.0 و Gradle 8.14.9 هستند. هیچ تغییری در سورس اپ یا APK اعمال نشد.
+- PR آزمایشی شمارهٔ 12 پس از این تغییر باید با یک commit تازه در head دوباره trigger شود؛ سپس نتیجهٔ تست AGP 9.4.1/Gradle 9.8.1 و -Xlint:deprecation بررسی خواهد شد.
