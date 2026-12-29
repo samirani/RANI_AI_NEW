@@ -4172,7 +4172,7 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 
 ## 2026-12-29T19:19:36.104Z — نتیجهٔ آزمون نخست و اصلاح شمارش endpointهای SearXNG
 
-- اصلاح در commit 610e4441c30493d23dfbe5cdf2f2f1d2f9faeae9d? (canonical commit: 610e4441c30493d23dfbe5cdf2f2f1d2f9aeae9d) انجام شد: بررسی cooldown پیش از افزایش شمارنده قرار گرفت و شمارنده فقط برای endpoint خارج از cooldown و درست پیش از مسیر درخواست HTTP افزایش می‌یابد. سقف چهار درخواست و deadline ده‌ثانیه‌ای دست‌نخورده ماند.
+- اصلاح در commit 610e4441c30493d23dfbe5cdf2f2f1d2f9aeae9d انجام شد: بررسی cooldown پیش از افزایش شمارنده قرار گرفت و شمارنده فقط برای endpoint خارج از cooldown و درست پیش از مسیر درخواست HTTP افزایش می‌یابد. سقف چهار درخواست و deadline ده‌ثانیه‌ای دست‌نخورده ماند.
 - آزمون واحد `searxngCooldownEndpointsDoNotConsumeAttemptBudget` به VoiceTurnRulesTest.java افزوده شد تا cooldown فعال، منقضی‌شده و مرز زمانی را پوشش دهد. commit تست: 1404e853b2a0a06604b67e2ad40d95d875d39d6a.
 - GitHub Actions run 52594710333 برای commit اصلاح کد (run #412) با conclusion=success تمام شد؛ job checks موفق بود و فرمان workflow شامل `:app:testDebugUnitTest` و `:app:lintDebug` بود. این workflow APK نمی‌سازد. run بعدی برای commit تست (52594731262) هنگام ثبت این گزارش هنوز در حال اجرا بود.
 - probe واقعی GitHub runner روی هر شش instance و هر دو query فارسی/انگلیسی اجرا شد: هر ۱۲ درخواست HTTP 429 دادند؛ خلاصهٔ probe برابر 0/6 instance بود. job به‌علت `continue-on-error: true` در workflow سبز گزارش شده، اما خود probe شکست خورده است. بنابراین هیچ endpoint عمومی فعلی از این probe به‌عنوان سالم تأیید نمی‌شود. این نتیجه فقط از شبکهٔ GitHub runner است و وضعیت POCO F3/شبکهٔ ایران را تعیین نمی‌کند.
