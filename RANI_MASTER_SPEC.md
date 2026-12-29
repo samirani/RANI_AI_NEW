@@ -4500,3 +4500,13 @@ The user explicitly authorized coordinated implementation and source-level remed
 - The current source still pins the Qwen artifact at revision 2670e142a0d16a1b685be6604e5b4f2b31a826d7, 343,490,560 bytes, SHA-256 bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0. Earlier repository CI evidence documented a successful exact-size and SHA-256 verification for these same pinned bytes. The current no-APK workflow deliberately excludes stageRaniModelAssets, so this latest run did not re-download/re-verify model payloads.
 - Remaining non-sleep product limits: current imported offline dataset is GeoNames cities500 (place gazetteer, not a general encyclopedia); Kiwix/ZIM, Wikidata and OpenStreetMap importers are not complete. Persian TTS still depends on a compatible installed offline Android voice and must be checked on the phone.
 - Device acceptance remains pending by design. No APK has been created; after the user authorizes a test APK, verify on POCO F3 Android 13: 3-minute timeout, «شب خوش رانی اوکی», mic/service/notification shutdown, manual wake, no duplicate service/listener, CPU/PSS/RAM, temperature and battery delta. Only measured evidence can close those acceptance items.
+
+
+## 2026-12-30T01:00+03:30 — ایجاد workflow دستی ساخت APK
+
+- بنا به دستور صریح کاربر، workflow مستقل `.github/workflows/build-apk.yml` برای ساخت دستی APK اضافه شد؛ workflow موجودِ Internal Checks دست‌نخورده باقی می‌ماند و همچنان روی push/PR فقط تست و lint اجرا می‌کند.
+- workflow جدید فقط با `workflow_dispatch` فعال می‌شود و ورودی اجباری `confirm_build` با مقدار پیش‌فرض false دارد؛ هیچ APK روی push یا pull_request ساخته نمی‌شود.
+- با تأیید ورودی، job تست‌های واحد و lint را اجرا می‌کند و سپس `:app:assembleDebug` را می‌سازد. به دلیل وابستگی `app:preBuild` به `stageRaniModelAssets`، مدل‌های pinned Nava/Qwen در این مسیر stage می‌شوند و کنترل اندازه و SHA-256 موجود در Gradle باید موفق شود؛ هیچ‌کدام از این کنترل‌ها با `-x` حذف نمی‌شوند.
+- خروجی مورد انتظار `app/build/outputs/apk/debug/app-debug.apk` به‌همراه فایل SHA256 به‌صورت GitHub Actions artifact با مهلت نگهداری ۱۴ روز بارگذاری می‌شود.
+- این workflow خروجی **debug** می‌دهد. در صورت نبود secretهای keystore، Gradle از debug signing پیش‌فرض استفاده می‌کند؛ بنابراین سازگاری امضای آن با نصب فعلی رانی تضمین نیست و در صورت mismatch نباید برنامهٔ موجود حذف شود. این artifact برای نصب روی نسخهٔ فعلی فقط پس از تطبیق امضا قابل استفاده است.
+- workflow روی branch تغییرات اضافه شده است؛ تا پیش از ادغام PR و اجرای دستی آن با `confirm_build=true` هیچ build یا artifact تولید نمی‌شود. تست POCO F3 همچنان پس از نصب مجاز و امن لازم است.
