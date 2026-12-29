@@ -1885,3 +1885,20 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Replacement candidate: official WeSpeaker ResNet34 VoxCeleb ONNX from `https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34`, pinned file commit `ff1ac5bca8ef11e90662b879aa923979e0bd277b`, filename `voxceleb_resnet34.onnx`, source SHA-256 `9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1`, model card license Apache-2.0. The official page identifies it as a WeSpeaker ONNX model. Source: https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34/blob/ff1ac5bca8ef11e90662b879aa923979e0bd277b/voxceleb_resnet34.onnx.
 - Sherpa-ONNX v2.0.4 C++ source requires ONNX metadata keys `output_dim`, `sample_rate`, `normalize_samples`, `language`, and `framework`; allowed framework values are `wespeaker` and `3d-speaker`. Sherpa's own model preparation script for WeSpeaker adds this metadata. The official WeSpeaker source file must be prepared reproducibly at build time before it is packaged.
 - Current app source and CI still contain the CAM++ candidate at this timestamp; it is not approved for release. Next change will replace it with WeSpeaker, add a metadata preparation script, and verify the prepared model with ONNX tooling and a new CI run. No APK or merge to main.
+
+
+## 2026-12-29T14:17:08+03:30 — Stage 3 implementation: replace CAM++ with official WeSpeaker artifact
+
+### Source and license
+- Withdrawn CAM++ artifact removed from build configuration. New source is official WeSpeaker model: `https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34`, file commit `ff1ac5bca8ef11e90662b879aa923979e0bd277b`, file `voxceleb_resnet34.onnx`, SHA-256 `9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1`, model card license Apache-2.0.
+- WeSpeaker model page identifies the official WeSpeaker model and Apache-2.0 license: https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34. The model is English VoxCeleb-trained; Persian cross-language quality remains unverified.
+
+### Implementation
+- `app/build.gradle`: source asset is staged to a temporary path and checked against the source SHA; Gradle then runs the preparation script, writes the prepared model to `rani_models/speaker_wespeaker/voxceleb_resnet34.onnx`, records source/prepared hashes and metadata in the model manifest, and deletes the raw source before APK packaging.
+- New `tools/prepare_speaker_model.py`: validates one input/output, expected 80-d feature input, discovers embedding dimension, adds Sherpa v2.0.4 metadata, reloads the model, performs a CPU smoke inference with finite output, and reports prepared SHA-256 and size. It changes ONNX metadata only; model weights are unchanged.
+- `BundledModelInstaller.kt`: updated to use the WeSpeaker prepared-asset path. Runtime SHA-256 is intentionally pending until the next CI run emits the prepared hash; the placeholder must be replaced before an APK can pass runtime model verification.
+- `.github/workflows/build.yml`: installs pinned `onnx==1.17.0` and `onnxruntime==1.20.1` and runs speaker-only Gradle staging, then internal unit tests/Lint. No APK task is run.
+
+### Validation still pending
+- Need a successful CI run of the new source download, metadata injection, CPU ONNX smoke inference, prepared SHA output, and internal checks. Update `SPEAKER_SHA256` in `BundledModelInstaller.kt` with that exact prepared SHA, then rerun CI.
+- Actual APK packaging, Sherpa native model load, audio embedding inference, target POCO F3 performance, Persian cross-language accuracy, threshold calibration, false-accept/reject testing, and simultaneous-speaker behavior remain unverified. No main merge or APK distribution.
