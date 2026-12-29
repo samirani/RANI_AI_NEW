@@ -7,6 +7,8 @@ on:
     branches: [main, upgrade/agp-9.4.1-gradle-9.8.1-diagnostics]
     paths:
       - "app/**"
+      - "build.gradle"
+      - "gradle.properties"
       - ".github/workflows/build.yml"
   pull_request:
     branches: [main]
