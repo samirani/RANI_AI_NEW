@@ -2,7 +2,7 @@
 
 RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 / Android 13**. The project is developed through GitHub and mobile-friendly workflows; a laptop or Android Studio is not assumed.
 
-> **Current state: source remediation only. Automatic APK builds are disabled. The manual GitHub Actions workflow can run unit tests and lint only; it does not assemble, sign, upload, or publish an APK. Do not build an APK until internal tests are complete and the user authorizes the release step.**
+> **Current state: source remediation only. The main-branch workflow runs unit tests and lint on relevant pushes/PRs or manual dispatch; it does not assemble, sign, upload, or publish an APK. A separate owner-speaker trial workflow still auto-builds an APK on pushes to its feature branch; that branch must not receive pushes until the trial workflow is hard-disabled and the user separately authorizes a build.**
 
 ## Product requirements
 
@@ -45,7 +45,7 @@ The main-branch GitHub Actions workflow runs unit tests/lint only and has no APK
 ## Current blockers
 
 1. Main source commit `a971d4b2da1fceb65f4287376ba2cd6bf0183d9d` passed Gradle compile, unit tests and lint in workflow run #402. The run excluded `stageRaniModelAssets`; it did not assemble an APK, install it, or test on POCO F3. The two test classes contain 10 pure unit-test methods; no Android instrumentation tests exist.
-2. The pinned build-time asset staging task and first-run extraction path have not yet been compiled or run; APK size and free-storage needs are estimates.
+2. Historical model-staging/build runs exist on older commits, but workflow #402 skipped `stageRaniModelAssets`; current main's model staging and first-run extraction have not been revalidated on the exact current source snapshot. APK size and free-storage needs remain estimates.
 3. Qwen3 memory preflight and runtime behavior need validation on the POCO F3; the app now fails gracefully when available memory is below its configured reserve.
 4. Nava Nano standard-Persian and colloquial-Persian recognition accuracy, endpoint behavior, latency and thermal impact need target-device validation.
 5. Two pure test classes exist (`VoiceTurnRulesTest` and `RaniTTSLocaleTest`) with 10 test methods. Coverage is narrow: no contact/call, wake-remainder, speaker, model-inference, network, SAF, reminder-alarm or Android lifecycle integration tests; no `androidTest` suite exists.
@@ -54,9 +54,17 @@ The main-branch GitHub Actions workflow runs unit tests/lint only and has no APK
 8. A male Persian TTS voice cannot be guaranteed by the installed Android TTS engine; voice selection is best-effort and system volume remains the loudness limit.
 9. Chat history is app-private but not encrypted at rest and currently retains up to 300 messages. If notification access is enabled, up to 12 recent notification entries (maximum 500 characters each) are also stored locally and are not encrypted at rest.
 
-The source code may contain changes that have not yet been compiled. Treat all newly implemented behavior as **unverified until a later authorized build and device test pass**.
+The main-source snapshot used by run #402 compiled and passed unit tests/lint, but no current APK or POCO F3 device test exists. Any behavior requiring runtime/device validation remains **unverified until a later authorized build and device test pass**.
 
 
 ## Current implementation baseline and approved online-search roadmap
 
 The checked-in main source includes optional SearXNG metasearch and declares INTERNET/ACCESS_NETWORK_STATE permissions; no Gemini, ChatGPT or external AI-provider integration or AI API key is used. A UI toggle, spoken commands «آنلاین شو» / «آفلاین شو», and custom HTTPS endpoint setting control whether search requests are permitted. The local Qwen model analyzes returned web context and writes the final Persian answer. In workflow run #402, all six public endpoints returned HTTP 429 from the GitHub runner (0/6); the probe step was continue-on-error, and the user's own endpoint/network has not been tested. Offline ASR and local responses must continue when search is off or unavailable.
+
+
+## Current branch and no-build caveats (2026-12-29)
+
+- Main package ID is `com.rani.ai`. The owner-speaker trial branch uses debug suffix `.speakertrial` and package ID `com.rani.ai.speakertrial`, so it installs as a separate app rather than updating main.
+- Draft PR #13 is open and not merged. Its current source uses WeSpeaker VoxCeleb ResNet34, although the PR body still says CAM++. The model repository advertises Apache-2.0, while upstream WeSpeaker documentation states pretrained model licensing follows the dataset and cites CC BY 4.0 for VoxCeleb; preserve notices and resolve this before redistribution.
+- The trial branch is 56 commits ahead and 80 behind main. Do not merge it wholesale. It needs selective porting after source reconciliation, Persian/noisy-environment validation, speaker failure diagnostics, longer command-audio support, approved enrollment phrases and UI/consent review.
+- The main app has no general offline knowledge pack/RAG and no complete file manager. The 106-rule `OfflineKnowledge` table is not a downloadable knowledge base; the SAF picker is not a file manager.
