@@ -91,7 +91,7 @@ public final class LocalMemoryStore {
             case FORGET_ONE:
                 return forget(context, parsed.value) ? "آن مورد از حافظهٔ محلی حذف شد." : "موردی با این متن در حافظه پیدا نکردم.";
             case FORGET_ALL:
-                return clear(context) ? "تمام یادآوری‌های ذخیره‌شده از حافظهٔ محلی پاک شد."
+                return clear(context) ? "همهٔ موارد حافظهٔ شخصی از فضای محلی پاک شد."
                         : "پاک‌کردن حافظهٔ محلی در سیستم ذخیره‌سازی ناموفق بود.";
             case LIST:
                 if (!isEnabled(context)) return "حافظهٔ محلی خاموش است.";
