@@ -68,9 +68,9 @@ public class RaniAccessibilityService extends AccessibilityService {
             android.os.Bundle args=new android.os.Bundle();
             args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE,value);
             boolean ok=focus.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT,args);
-            focus.recycle();
+            releaseNode(focus);
             return ok;
-        } finally { root.recycle(); }
+        } finally { releaseNode(root); }
     }
 
     private boolean scroll(boolean forward) {
@@ -82,13 +82,13 @@ public class RaniAccessibilityService extends AccessibilityService {
                 AccessibilityNodeInfo n = q.removeFirst();
                 if (n.isScrollable()) {
                     boolean ok = n.performAction(forward ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
-                    if (n != root) n.recycle(); recycle(q); return ok;
+                    if (n != root) releaseNode(n); recycle(q); return ok;
                 }
                 for (int i=0;i<n.getChildCount();i++) { AccessibilityNodeInfo child=n.getChild(i); if(child!=null) q.add(child); }
-                if (n != root) n.recycle();
+                if (n != root) releaseNode(n);
             }
             return false;
-        } finally { recycle(q); root.recycle(); }
+        } finally { recycle(q); releaseNode(root); }
     }
 
     private boolean clickText(String target) {
@@ -120,11 +120,11 @@ public class RaniAccessibilityService extends AccessibilityService {
                     AccessibilityNodeInfo child = node.getChild(i);
                     if (child != null) q.add(child);
                 }
-                if (node != root) node.recycle();
+                if (node != root) releaseNode(node);
             }
         } finally {
             recycle(q);
-            root.recycle();
+            releaseNode(root);
         }
 
         ArrayList<AccessibilityNodeInfo> matches = !exact.isEmpty() ? exact : partial;
@@ -147,21 +147,21 @@ public class RaniAccessibilityService extends AccessibilityService {
     }
 
     private AccessibilityNodeInfo clickableAncestor(AccessibilityNodeInfo node) {
-        AccessibilityNodeInfo current = AccessibilityNodeInfo.obtain(node);
+        AccessibilityNodeInfo current = copyNode(node);
         for (int depth = 0; current != null && depth <= 5; depth++) {
             if (current.isClickable()) return current;
             AccessibilityNodeInfo parent = current.getParent();
-            current.recycle();
+            releaseNode(current);
             current = parent;
         }
-        if (current != null) current.recycle();
+        if (current != null) releaseNode(current);
         return null;
     }
 
     private static void addUnique(ArrayList<AccessibilityNodeInfo> nodes, AccessibilityNodeInfo candidate) {
         for (AccessibilityNodeInfo existing : nodes) {
             if (existing.equals(candidate)) {
-                candidate.recycle();
+                releaseNode(candidate);
                 return;
             }
         }
@@ -170,7 +170,7 @@ public class RaniAccessibilityService extends AccessibilityService {
 
     private static void recycleNodes(ArrayList<AccessibilityNodeInfo> nodes) {
         for (AccessibilityNodeInfo node : nodes) {
-            try { node.recycle(); } catch (Exception ignored) { }
+            try { releaseNode(node); } catch (Exception ignored) { }
         }
         nodes.clear();
     }
@@ -185,5 +185,5 @@ public class RaniAccessibilityService extends AccessibilityService {
     }
     private static String afterAny(String s,String... starts){for(String start:starts){int p=s.indexOf(start);if(p>=0)return s.substring(p+start.length()).trim();}return "";}
     private static boolean has(String s,String... words){for(String w:words)if(s.contains(IntentNormalizer.normalize(w)))return true;return false;}
-    private static void recycle(ArrayDeque<AccessibilityNodeInfo> q){while(!q.isEmpty()){AccessibilityNodeInfo n=q.removeFirst();try{n.recycle();}catch(Exception ignored){}}}
+    private static void recycle(ArrayDeque<AccessibilityNodeInfo> q){while(!q.isEmpty()){AccessibilityNodeInfo n=q.removeFirst();try{releaseNode(n);}catch(Exception ignored){}}}
 }
