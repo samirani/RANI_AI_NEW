@@ -109,9 +109,12 @@ public final class OfflineBrain {
 
         String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
 
-        // Search installed open-data packages before asking the local model.
+        // Search installed open-data packages before asking the local model when enabled.
         // Retrieved records are evidence only; the model must assess relevance and cite the source.
-        String offlineEvidence = OfflineSourceManager.search(context, userText);
+        boolean offlineKnowledgeEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
+                .getBoolean("offline_knowledge_enabled", true);
+        String offlineEvidence = offlineKnowledgeEnabled
+                ? OfflineSourceManager.search(context, userText) : null;
 
         // Local-first: the on-device model gets the first and only initial attempt.
         // No network request is made when the local model returns a usable decision.
