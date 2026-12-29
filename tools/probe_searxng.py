@@ -15,10 +15,12 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 CANDIDATES = (
-    "https://search.undertale.uk",
-    "https://search.lumy.live",
-    "https://search.jeremyh.xyz",
-    "https://search.misttechnologies.net",
+    "https://priv.au",
+    "https://search.rhscz.eu",
+    "https://searx.rhscz.eu",
+    "https://searx.ononoki.org",
+    "https://searxng.eshnetwork.space",
+    "https://anonsearch.win",
 )
 QUERIES = (
     ("fa", "آزمایش موتور جستجوی رانی"),
