@@ -1185,3 +1185,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - The SearXNG runner probe completed with 0/4 public instances passing both Persian and English JSON requests: `search.undertale.uk` returned HTTP 403, `search.lumy.live` HTTP 429, `search.jeremyh.xyz` returned non-JSON, and `search.misttechnologies.net` HTTP 429. This is evidence only for those requests from the GitHub runner at that time; it does not establish behavior on the POCO F3 network. No endpoint is considered verified or reliable.
 - Corrective change: close the `LocalLanguageEngine` object explicitly. Keep the SearXNG probe visible but non-blocking for compile/test CI, because public-instance rate limits/403 must not prevent unrelated local-app tests from running. Do not treat the failed probe as a successful integration test.
 - Next validation: rerun Gradle unit tests and lint after the source fix; retain the no-APK workflow. Further feature work must be incremental and tested. No APK is authorized before all internal tests pass.
+
+
+### 2026-12-29T03:38:00+03:30 — Reconcile online-search architecture and user-facing status
+- Updated the master specification's project goal, AI architecture, capability limitations, and manifest baseline: local model remains the only reasoning engine; SearXNG is an optional, explicitly user-enabled web-evidence source; no cloud AI assistant/provider or personal-data upload is permitted.
+- Corrected the generic “do you have internet?” response so it reflects the actual shared online-search setting instead of always claiming the app is disconnected. Updated the main header subtitle to describe local intelligence plus optional web search.
+- Search remains OFF by default and current public instances are unverified; failure must leave local functionality available. No change to model assets or signing. This documentation/UI correction is not a claim that web search works on the target phone.
