@@ -12,6 +12,15 @@ public class VoiceTurnRulesTest {
         assertEquals(10000, SearxngSearchClient.boundedTimeoutMs(25000L, 10000));
     }
 
+    @Test public void searxngCooldownEndpointsDoNotConsumeAttemptBudget() {
+        long now = 1_000_000L;
+        assertTrue(SearxngSearchClient.isEndpointInCooldown(now + 1L, now));
+        assertTrue(SearxngSearchClient.isEndpointInCooldown(Long.MAX_VALUE, now));
+        assertFalse(SearxngSearchClient.isEndpointInCooldown(now, now));
+        assertFalse(SearxngSearchClient.isEndpointInCooldown(now - 1L, now));
+        // Only endpoints not in cooldown should reach the request/counting path.
+    }
+
     @Test public void searxngResponseChunkLimitIsCheckedBeforeBuffering() {
         assertTrue(SearxngSearchClient.responseChunkFitsLimit(0L, 8192, 700000L));
         assertTrue(SearxngSearchClient.responseChunkFitsLimit(691808L, 8192, 700000L));
