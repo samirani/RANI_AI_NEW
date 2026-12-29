@@ -31,7 +31,10 @@ public final class ReminderManager {
                 String id = UUID.randomUUID().toString();
                 if (!save(context, id, parsed.text, parsed.triggerAtMillis))
                     return "یادآوری در حافظهٔ گوشی ذخیره نشد.";
-                schedule(context, id, parsed.text, parsed.triggerAtMillis);
+                if (!schedule(context, id, parsed.text, parsed.triggerAtMillis)) {
+                    onTriggered(context, id);
+                    return "اندروید نتوانست یادآوری را زمان‌بندی کند؛ یادآوری ذخیره‌شده هم پاک شد.";
+                }
                 NotificationManager nm = context.getSystemService(NotificationManager.class);
                 boolean notificationsOn = nm != null && nm.areNotificationsEnabled();
                 String time = new SimpleDateFormat("HH:mm، d MMMM", new Locale("fa", "IR"))
@@ -65,14 +68,19 @@ public final class ReminderManager {
         } catch (Exception ignored) { return new JSONArray(); }
     }
 
-    private static void schedule(Context context, String id, String text, long when) {
-        AlarmManager alarms = context.getSystemService(AlarmManager.class);
-        if (alarms == null) return;
-        Intent intent = new Intent(context, ReminderReceiver.class)
-                .putExtra("reminder_id", id).putExtra("reminder_text", text);
-        PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode(), intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
+    private static boolean schedule(Context context, String id, String text, long when) {
+        try {
+            AlarmManager alarms = context.getSystemService(AlarmManager.class);
+            if (alarms == null) return false;
+            Intent intent = new Intent(context, ReminderReceiver.class)
+                    .putExtra("reminder_id", id).putExtra("reminder_text", text);
+            PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode(), intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pending);
+            return true;
+        } catch (Exception error) {
+            return false;
+        }
     }
 
     public static synchronized void onTriggered(Context context, String id) {
