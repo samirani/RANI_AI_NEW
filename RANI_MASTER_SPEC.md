@@ -3227,3 +3227,16 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Corrective change: switch the engine to `SpeakerEmbeddingExtractorConfig(model=..., numThreads=1, debug=false, provider="cpu")`, construct `SpeakerEmbeddingExtractor(config=...)`, and call `dim()`. No dependency upgrade or API/architecture change is needed.
 - Stage 2 service/UI integration has been added on the feature branch: three prompted sentences, in-memory PCM collection, owner check before wake activation and each voice command, no user-history insertion or TTS response for rejected speakers, and a reset control. CI for the latest commits is pending; these changes are not yet build-verified.
 - Main remains unchanged; PR #13 remains draft and unmerged. Device testing and threshold calibration remain pending.
+
+
+## 2026-12-29T14:09:34+03:30 — Owner enrollment and voice gating connected
+
+- Connected the speaker engine to `VoiceService.java`. The service loads the bundled speaker model locally at startup and fails closed if it cannot be loaded or verified.
+- Added settings controls in `MainActivity.java` to begin/re-enroll owner voice and clear the stored profile. Enrollment is explicit and requires microphone permission.
+- Enrollment speaks three fixed Persian sentences, records only transient in-memory PCM, checks speech energy/quality, computes one embedding per sentence, and saves only three embeddings plus a centroid. No raw audio is written to storage.
+- Wake phrase is checked against the owner profile before RANI speaks/enters a session. Every subsequent voice command is checked again before it is added to chat history or passed to OfflineBrain. Rejected speakers are silently ignored (no command execution, user chat entry, or TTS response).
+- The 3-second rolling wake window and the verified wake audio are used as the first command's audio seed, so a command spoken immediately after “سلام رانی” can still be checked. Commands longer than the 12-second in-memory audio cap fail closed.
+- Enrollment state suppresses wake processing during enrollment; pending wake callbacks are ignored if enrollment starts. Re-enrollment/cancellation resets the service's wake state. Profile-change broadcasts update the UI.
+- Files changed in stage 2: `VoiceService.java`, `MainActivity.java`; the earlier model/engine/profile/test files remain in place. A follow-up correction also updated `SpeakerEmbeddingEngine.kt` to the exact v2.0.4 Kotlin API and retained the verified wake audio for the first command.
+- CI: runs #364/#365 failed on the earlier Java-vs-Kotlin API mismatch. The correct API has now been applied. Run #370 is still in progress at this checkpoint; latest code after the wake-audio correction has a newer run pending. Do not mark the branch build-verified until a latest-head run passes.
+- Remaining: CI success, actual model asset staging/download/hash verification, model inference on POCO F3, threshold calibration with owner and non-owner samples, false-accept/reject checks, noisy and overlapping-speaker trials, and battery/performance measurements. Simultaneous overlapping speakers cannot be guaranteed to be separated by a single-channel embedding model.
