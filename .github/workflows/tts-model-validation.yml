@@ -28,7 +28,7 @@ jobs:
       - name: Install isolated Sherpa-ONNX 1.13.3 validation runtime
         run: |
           python -m pip install --upgrade pip
-          python -m pip install sherpa-onnx==1.13.3
+          python -m pip install sherpa-onnx==1.13.3 soundfile
       - name: Download complete Amir bundle and generate Persian audio offline
         run: python tools/tts_validation/run_piper_validation.py
       - name: Upload complete model bundle and generated WAV for inspection
