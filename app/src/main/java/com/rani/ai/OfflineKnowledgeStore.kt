@@ -51,7 +51,14 @@ object OfflineKnowledgeStore {
         }
     }
 
-    private fun helper(context: Context) = Helper(context.applicationContext)
+    @Volatile private var sharedHelper: Helper? = null
+
+    private fun helper(context: Context): Helper {
+        sharedHelper?.let { return it }
+        return synchronized(this) {
+            sharedHelper ?: Helper(context.applicationContext).also { sharedHelper = it }
+        }
+    }
 
     /** Build a safe FTS4 prefix query from normalized Persian/English text. */
     @JvmStatic
@@ -99,7 +106,7 @@ object OfflineKnowledgeStore {
      */
     @JvmStatic
     fun importGeoNamesCities(context: Context, archive: File): Int {
-        require(archive.isFile && archive.length() in 1..MAX_ARCHIVE_BYTES) {
+        require(archive.isFile && archive.length() > 0L && archive.length() <= MAX_ARCHIVE_BYTES) {
             "فایل دانلودشده وجود ندارد یا اندازهٔ آن خارج از محدودهٔ مجاز است."
         }
         val db = helper(context).writableDatabase
