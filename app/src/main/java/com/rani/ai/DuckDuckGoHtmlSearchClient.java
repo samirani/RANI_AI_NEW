@@ -1,11 +1,11 @@
 package com.rani.ai;
 
-import android.net.Uri;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -105,25 +105,38 @@ public final class DuckDuckGoHtmlSearchClient {
 
     private static String unwrapRedirect(String href) {
         try {
-            Uri parsed;
+            URI parsed;
             if (href.startsWith("//")) {
-                parsed = Uri.parse("https:" + href);
+                parsed = new URI("https:" + href);
             } else if (href.startsWith("/")) {
-                Uri relative = Uri.parse(href);
-                parsed = Uri.parse("https://duckduckgo.com").buildUpon()
-                        .encodedPath(relative.getEncodedPath()).encodedQuery(relative.getEncodedQuery()).build();
+                parsed = new URI("https://duckduckgo.com" + href);
             } else {
-                parsed = Uri.parse(href);
+                parsed = new URI(href);
             }
             if ("duckduckgo.com".equalsIgnoreCase(parsed.getHost())
                     && parsed.getPath() != null && parsed.getPath().startsWith("/l/")) {
-                String target = parsed.getQueryParameter("uddg");
+                String target = queryParameter(parsed.getRawQuery(), "uddg");
                 if (target != null) return target;
             }
             return parsed.toString();
         } catch (Exception ignored) {
             return null;
         }
+    }
+
+    private static String queryParameter(String query, String name) {
+        if (query == null) return null;
+        for (String pair : query.split("&")) {
+            int equals = pair.indexOf('=');
+            if (equals <= 0) continue;
+            try {
+                String key = java.net.URLDecoder.decode(pair.substring(0, equals), "UTF-8");
+                if (name.equals(key)) {
+                    return java.net.URLDecoder.decode(pair.substring(equals + 1), "UTF-8");
+                }
+            } catch (Exception ignored) { return null; }
+        }
+        return null;
     }
 
     private static String cleanText(String html) {
