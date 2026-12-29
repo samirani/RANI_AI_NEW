@@ -3176,3 +3176,146 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - CI داخلی اصلاح locale و JUnit نیز موفق است: run 361 و run 362 هر دو conclusion=success. companion رسمی Piper هم با run 52494442085 موفق verify شد و hash/امضا/ABI/manifest آن ثبت شده است.
 - وضعیت پذیرش: build، تست‌های واحد، lint، model staging، APK signature، package، ABI و integrity در runner تأیید شده‌اند. نصب/به‌روزرسانی روی POCO F3، انتخاب Sherpa TTS Engine به‌عنوان موتور Android، شناسایی voice فارسی، تولید صدای واقعی، ادامهٔ صف پس از پایان/توقف و عملکرد در Airplane mode از راه دور قابل اثبات نیستند و هنوز Device-tested/Accepted اعلام نمی‌شوند. این موارد تنها مانع پذیرش نهایی‌اند و نیازمند اجرای نصب و تست روی خود گوشی هستند.
 - workflow موقت build فقط روی شاخهٔ rani-apk-validation-final-2026-12-29 اجرا شده؛ workflow اصلی main همچنان Internal Checks (No APK) است و build خودکار روی main فعال نشده است.
+
+
+## 2026-12-29 — Owner voice verification request and integration authorization
+
+- User explicitly authorized integrating and debugging owner-speaker recognition without further per-step confirmation. Expected behavior: after explicit enrollment by the owner using three spoken sentences, RANI should accept owner voice commands and reject other speakers, including when several people are nearby.
+- Safety boundary: preserve the existing `main` branch and current application behavior. Work is isolated on `feature/owner-speaker-verification-sherpa`; do not merge to `main` or replace the known-good APK until checks pass and a separate release decision is recorded.
+- Current `main` HEAD at start: `d3459dc3fa36ba43ce3fa7be1d4a50a7af58cd02`. Existing project baseline uses Sherpa-ONNX v2.0.4, Nava Nano streaming ASR, and `HybridSpeechManager.kt`; the old Vosk spike branch is not compatible with this baseline and must not be copied wholesale.
+- Old spike findings: Vosk `spk` JSON x-vectors, three-sample averaging and cosine threshold 0.78 were implemented in a separate historical branch, but its `VoskManager` downloads `vosk-model-spk-0.4.zip` at runtime. That violates the fully-offline runtime requirement and the current master rule not to restore Vosk.
+- Official Sherpa-ONNX documentation confirms a local `SpeakerEmbeddingExtractor` Java API and speaker embedding model support on Android. This is the preferred integration direction, subject to exact v2.0.4 API compatibility, model provenance/license/hash, packaging size, performance, and test verification.
+- No application source, dependency, manifest, APK, or runtime configuration has been changed in this checkpoint. First implementation checkpoint is documentation-only and audit-led. Enrollment must be explicit, profile data stays app-private/on-device, missing/invalid embeddings fail closed, and voice similarity must not be represented as liveness/anti-replay security.
+- Timestamp: 2026-12-29T14:00:52+03:30.
+- Status: Requested / integration authorized / implementation not yet verified / device test pending.
+
+
+## 2026-12-29T14:01:53+03:30 — Sherpa speaker embedding API and model verified
+
+- Exact Sherpa-ONNX v2.0.4 Java source was inspected. `SpeakerEmbeddingExtractorConfig.builder().setModel(...).setNumThreads(...).build()`, `SpeakerEmbeddingExtractor.createStream()`, `OnlineStream.acceptWaveform(float[], 16000)`, `OnlineStream.inputFinished()`, `SpeakerEmbeddingExtractor.isReady(stream)`, `compute(stream)`, `getDim()`, and `release()` are present in the pinned v2.0.4 source. No additional Sherpa dependency is required.
+- Selected initial candidate model: 3D-Speaker CAM++ VoxCeleb English 16 kHz ONNX, pinned to Hugging Face repository `csukuangfj/speaker-embedding-models`, revision `0743f301363dec56491a490f6d6cbc9d67f9a3bf`. Candidate size 29,596,978 bytes; SHA-256 `357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b`. Model card identifies Apache-2.0 and upstream 3D-Speaker project; this is a cross-language candidate and Persian speaker discrimination still requires evaluation.
+- The model will be staged at build time and copied/verified locally. It must not be downloaded by the installed app at runtime. No Vosk dependency or model will be restored.
+- Important limitation: a single-channel mixed recording cannot guarantee separation of overlapping speakers. A voiceprint match is similarity-based owner verification, not liveness detection or replay protection. Simultaneous-speaker rejection needs conservative thresholds and real device testing; no guarantee is claimed before that testing.
+- Next implementation slice: package the pinned model, add an isolated Sherpa embedding wrapper and robust local profile/vector logic, then add unit tests before wiring into the service/UI.
+
+
+## 2026-12-29T14:03:04+03:30 — Speaker model packaging and isolated engine implemented
+
+- On `feature/owner-speaker-verification-sherpa`, added a pinned 3D-Speaker CAM++ ONNX model to Gradle build-time staging. SHA-256 and exact minimum size are pinned; model metadata and Apache-2.0 attribution are emitted in the generated model manifest and third-party notices.
+- Extended `BundledModelInstaller.kt` with a separate speaker-model install group, app-private destination, marker validation, and SHA-256 verification. The installer does not use network access; runtime installation reads the model from APK assets.
+- Added `SpeakerEmbeddingEngine.kt` using the existing Sherpa-ONNX v2.0.4 API. It validates 16 kHz PCM16 duration, RMS level and clipping, creates a local embedding stream, and releases native resources. It does not record or persist raw audio.
+- Added `SpeakerVerifier.kt` for three-sample local enrollment, normalized vectors, centroid plus per-sample cosine checks, fail-closed invalid/mismatch handling, cancellation, and clearing. Profile is stored in app-private SharedPreferences; no cloud transfer exists.
+- Added initial pure vector unit tests in `SpeakerVerifierTest.kt`. CI compilation/tests/lint are not yet run at this checkpoint. The similarity thresholds (centroid 0.72, per-sample 0.66) are experimental only and must be calibrated on POCO F3 before any production claim.
+- Existing VoiceService and MainActivity are not yet connected to this new engine in this stage. Therefore no user-facing enrollment or owner-only wake gating is implemented yet.
+- Files changed: `app/build.gradle`, `app/src/main/java/com/rani/ai/BundledModelInstaller.kt`, new `SpeakerEmbeddingEngine.kt`, new `SpeakerVerifier.kt`, new `app/src/test/java/com/rani/ai/SpeakerVerifierTest.kt`.
+- Status: model packaging and isolated implementation present; build/test pending; service/UI integration pending; device test pending.
+
+
+## 2026-12-29T14:04:19+03:30 — Stage 1 CI and stage 2 integration plan
+
+- Draft PR #13 opened from `feature/owner-speaker-verification-sherpa` to `main`; it is not merged. The PR workflow run #52501928577 (run number 364) has started; the internal checks job is still in progress at this timestamp. No APK is built by this workflow.
+- Stage 1 source files are committed. The initial CI result is pending; do not treat code as compile-verified until the workflow completes.
+- Stage 2 scope: add a settings control to explicitly begin three prompted voice samples; collect PCM only in memory; compute embeddings locally; store only embeddings; require owner similarity before accepting the wake phrase and before executing each voice turn; reject missing/poor-quality/mismatched samples without executing commands; support profile reset; preserve the existing ASR stream, TTS, chat and service behavior.
+- Owner gating is fail-closed. Until three valid samples are enrolled, voice wake activation is intentionally disabled; user must initiate enrollment from the app UI. A rejected speaker is not to be added to chat history or answered with TTS.
+- Simultaneous overlapping voices remain a known technical limitation of single-channel embeddings; this implementation must not claim perfect speaker separation. Conservative rejection and real POCO F3 testing remain mandatory.
+
+
+## 2026-12-29T14:06:48+03:30 — CI failure diagnosis and Sherpa Kotlin API correction
+
+- PR CI run #364 failed at Kotlin compilation in `SpeakerEmbeddingEngine.kt`: `SpeakerEmbeddingExtractorConfig.builder()` and `getDim()` were unresolved.
+- Root cause found by inspecting the exact Sherpa-ONNX v2.0.4 Android Kotlin API sources (not the separate Java API examples): `SpeakerEmbeddingExtractorConfig` is a Kotlin data class constructed with named parameters, and the extractor exposes `dim()`, not Java-style `getDim()`. The existing project already uses this Kotlin API.
+- Corrective change: switch the engine to `SpeakerEmbeddingExtractorConfig(model=..., numThreads=1, debug=false, provider="cpu")`, construct `SpeakerEmbeddingExtractor(config=...)`, and call `dim()`. No dependency upgrade or API/architecture change is needed.
+- Stage 2 service/UI integration has been added on the feature branch: three prompted sentences, in-memory PCM collection, owner check before wake activation and each voice command, no user-history insertion or TTS response for rejected speakers, and a reset control. CI for the latest commits is pending; these changes are not yet build-verified.
+- Main remains unchanged; PR #13 remains draft and unmerged. Device testing and threshold calibration remain pending.
+
+
+## 2026-12-29T14:09:34+03:30 — Owner enrollment and voice gating connected
+
+- Connected the speaker engine to `VoiceService.java`. The service loads the bundled speaker model locally at startup and fails closed if it cannot be loaded or verified.
+- Added settings controls in `MainActivity.java` to begin/re-enroll owner voice and clear the stored profile. Enrollment is explicit and requires microphone permission.
+- Enrollment speaks three fixed Persian sentences, records only transient in-memory PCM, checks speech energy/quality, computes one embedding per sentence, and saves only three embeddings plus a centroid. No raw audio is written to storage.
+- Wake phrase is checked against the owner profile before RANI speaks/enters a session. Every subsequent voice command is checked again before it is added to chat history or passed to OfflineBrain. Rejected speakers are silently ignored (no command execution, user chat entry, or TTS response).
+- The 3-second rolling wake window and the verified wake audio are used as the first command's audio seed, so a command spoken immediately after “سلام رانی” can still be checked. Commands longer than the 12-second in-memory audio cap fail closed.
+- Enrollment state suppresses wake processing during enrollment; pending wake callbacks are ignored if enrollment starts. Re-enrollment/cancellation resets the service's wake state. Profile-change broadcasts update the UI.
+- Files changed in stage 2: `VoiceService.java`, `MainActivity.java`; the earlier model/engine/profile/test files remain in place. A follow-up correction also updated `SpeakerEmbeddingEngine.kt` to the exact v2.0.4 Kotlin API and retained the verified wake audio for the first command.
+- CI: runs #364/#365 failed on the earlier Java-vs-Kotlin API mismatch. The correct API has now been applied. Run #370 is still in progress at this checkpoint; latest code after the wake-audio correction has a newer run pending. Do not mark the branch build-verified until a latest-head run passes.
+- Remaining: CI success, actual model asset staging/download/hash verification, model inference on POCO F3, threshold calibration with owner and non-owner samples, false-accept/reject checks, noisy and overlapping-speaker trials, and battery/performance measurements. Simultaneous overlapping speakers cannot be guaranteed to be separated by a single-channel embedding model.
+
+
+## 2026-12-29T14:11:48+03:30 — Speaker-only model staging validation added to CI
+
+- Added a Gradle property `-PraniStageSpeakerOnly` so the existing `stageRaniModelAssets` task can stage only the pinned speaker model while leaving all other model assets untouched. Default builds still stage the complete existing model set.
+- Updated `.github/workflows/build.yml` to run `:app:stageRaniModelAssets` with that property before unit tests/Lint. This downloads only the 29.6 MB speaker model to the CI asset staging directory and exercises the same Gradle staging code that the APK build will use; exact SHA-256 and minimum size are checked by the existing task. No APK is assembled or published.
+- The internal checks still run with `-x stageRaniModelAssets` so the model is not downloaded twice. This validation is intended to prove source URL reachability, model bytes/hash, and Gradle asset staging—not native model inference or device behavior.
+- Workflow change and build task change are on the feature branch only. Latest CI result is pending.
+
+
+## 2026-12-29T14:15:42+03:30 — Speaker model licensing review: CAM++ candidate withdrawn
+
+- A deeper rights review found that the CAM++ source repository has Apache-2.0 code licensing, but the upstream Hugging Face model repository has no model card/license metadata; a public issue requests clarification for the exact ONNX model weights. A third-party mirror's Apache-2.0 statement is not sufficient provenance from the rights holder. Do not ship or redistribute the CAM++ weights until the model-weight license is confirmed.
+- The earlier CAM++ model candidate and its CI download/hash success are withdrawn as a release candidate. That CI result only proved file retrieval/integrity, not redistribution rights or inference suitability.
+- Replacement candidate selected for evaluation: official WeSpeaker ResNet34 VoxCeleb ONNX model, source repository `https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34`, immutable file revision `ff1ac5bca8ef11e90662b879aa923979e0bd277b`, file `voxceleb_resnet34.onnx`, source SHA-256 `9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1`, source model card license Apache-2.0. The official WeSpeaker model page identifies it as the project's model. Attribution and license notice will be included.
+- The official WeSpeaker ONNX model must be enriched with Sherpa-required ONNX metadata (`framework=wespeaker`, `sample_rate=16000`, `output_dim`, `normalize_samples=0`, language and provenance) before use. Sherpa v2.0.4 source explicitly requires these metadata keys and accepts framework values `wespeaker` or `3d-speaker`. The current direct model file cannot be assumed Sherpa-ready without this preparation.
+- Next: replace the CAM++ artifact with the official WeSpeaker source, add a reproducible build-time metadata preparation script, validate ONNX input/output metadata and prepared hash in CI, then rerun the model staging and internal checks. No change to `main`; no APK built/published.
+
+
+## 2026-12-29T14:17:08+03:30 — CAM++ replaced with official WeSpeaker model preparation
+
+- Replaced the withdrawn CAM++ candidate in `app/build.gradle` with the official WeSpeaker ResNet34 VoxCeleb ONNX source, pinned to file commit `ff1ac5bca8ef11e90662b879aa923979e0bd277b`, source SHA-256 `9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1`, source model card Apache-2.0.
+- Added `tools/prepare_speaker_model.py`: checks ONNX input/output dimensions, injects only Sherpa-required metadata (`framework=wespeaker`, `sample_rate=16000`, `output_dim`, `normalize_samples=0`, language and provenance), reloads the result with ONNX Runtime, runs a finite-output CPU smoke inference, and prints prepared asset SHA-256/size. Model weights remain unchanged.
+- Gradle stages the raw source into a temporary asset subdirectory, verifies its source SHA, runs the preparation script, writes the prepared asset to `rani_models/speaker_wespeaker/voxceleb_resnet34.onnx`, records source and prepared hashes in the generated model manifest, then deletes the raw source so only the prepared model is packaged.
+- `BundledModelInstaller.kt` now points at the WeSpeaker asset. Its prepared SHA is temporarily marked pending and must be replaced with the exact hash emitted by the next successful CI run before runtime use.
+- `.github/workflows/build.yml` installs pinned ONNX tooling (`onnx==1.17.0`, `onnxruntime==1.20.1`) and runs the isolated speaker-only Gradle staging task before tests/Lint. No APK is built or published.
+- Outstanding: CI model preparation and prepared hash, update runtime hash, final CI success, actual APK packaging, Sherpa native load/inference and POCO F3 calibration/device tests. No merge to main.
+
+
+## 2026-12-29T14:21:21+03:30 — WeSpeaker preparation hash pinned; CI passed
+
+- CI run #382 completed successfully on commit `6400f91d0e992c224920d15ca0031b7ae684d073`: speaker-only Gradle staging succeeded; the official WeSpeaker source SHA was verified; ONNX metadata preparation and CPU smoke inference succeeded; `:app:testDebugUnitTest` and `:app:lintDebug` both succeeded.
+- Prepared model output: 26,534,528 bytes; output dimension 256; SHA-256 `fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e`.
+- Pinned the prepared SHA and exact size in `BundledModelInstaller.kt`; Gradle now checks the prepared hash against the same expected value before generating the model manifest or packaging. The raw WeSpeaker source is deleted after metadata injection, so only the prepared model asset is packaged.
+- Gradle manifest schema advanced to v2 and records source and prepared hashes, model preparation tool and pinned ONNX tooling. Third-party notice includes official WeSpeaker source, revision, Apache-2.0 attribution and prepared hash.
+- Removed two Gradle deprecation warnings from the model staging task by capturing the speaker-only property during configuration and using `providers.exec` for the Python preparation script.
+- This run validates source download, source hash, metadata injection, ONNX Runtime CPU inference, prepared hash, Kotlin/Java compile, unit tests and Lint. It does not validate Sherpa native loading on Android, APK packaging, or POCO F3 behavior. A fresh CI run on the latest hash-pinned commit is pending.
+
+
+## 2026-12-29T14:23:13+03:30 — Voice embedding privacy and audio quality hardening
+
+- `SpeakerVerifier.kt` now encrypts pending enrollment vectors, the three enrolled embeddings and centroid with AES-256-capable Android Keystore AES-GCM (`AES/GCM/NoPadding`); the non-exportable key alias is app-local. Preferences contain ciphertext only. The profile remains app-private and the app manifest has `allowBackup=false`.
+- Clearing the owner profile also deletes the Android Keystore key. If the key is lost/unavailable or decryption fails, the profile is treated as not enrolled (fail closed) and the owner must enroll again. Raw audio is never persisted.
+- `SpeakerEmbeddingEngine.kt` now tolerates odd PCM byte counts by discarding the final incomplete byte, trims leading/trailing silence using 20 ms energy frames, then validates usable speech duration, RMS and clipping before computing embeddings. This prevents a 3-second wake ring with silence from failing the RMS gate solely due to silence.
+- `VoiceService.java` captures the engine reference for background verification tasks to avoid a null-field race during service shutdown; startup now reports ready before beginning enrollment.
+- These are code-hardening changes; Android Keystore behavior and audio thresholds still require real POCO F3 testing. Latest CI run #389 is pending.
+
+
+## 2026-12-29T14:25:35+03:30 — Hash-pinned WeSpeaker and privacy hardening passed CI
+
+- CI run #389 completed successfully on code commit `3838c1f...` (see Actions run 52505087681). Speaker-only staging downloaded and verified the official WeSpeaker source; the preparation script reproduced the pinned 26,534,528-byte model with SHA-256 `fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e`; ONNX CPU smoke inference passed.
+- The Gradle task checked the prepared hash against the pinned expected hash. No Gradle deprecation warnings from the model staging task appeared in this run.
+- `:app:testDebugUnitTest` and `:app:lintDebug` both passed after the Android Keystore AES-GCM profile encryption, silence trimming/odd-byte handling, and service engine-lifecycle fixes.
+- This confirms Kotlin/Java compile, unit tests, Lint, source and prepared model integrity, metadata preparation, and ONNX Runtime CPU smoke inference. It still does not confirm Sherpa JNI native loading inside Android, APK assembly/install, or microphone/voice behavior on POCO F3.
+- Next stage is an isolated debug trial APK with a distinct application ID suffix, so it can be installed alongside the currently working RANI app without uninstalling/replacing it. Main remains untouched; PR #13 remains draft.
+
+
+## 2026-12-29T14:26:15+03:30 — Isolated POCO trial APK pipeline added
+
+- Added debug-only `applicationIdSuffix '.speakertrial'` and label `RANI AI Speaker Trial` on the feature branch. This creates package `com.rani.ai.speakertrial`, allowing installation beside the current `com.rani.ai` app without uninstalling or overwriting its data. This suffix must be removed before merging/releasing to main.
+- Added `.github/workflows/owner-speaker-trial-apk.yml`, scoped to pushes on `feature/owner-speaker-verification-sherpa` (plus manual dispatch). It installs pinned Python/ONNX tooling, runs full `:app:assembleDebug` (therefore stages all existing offline models plus the prepared WeSpeaker model), verifies the APK exists, prints size/SHA-256, and uploads a 7-day artifact. It does not publish a release or touch main.
+- The APK is a separate trial package and will be signed with the configured release key only if the workflow environment provides it; otherwise Gradle uses its debug key. Because the package ID differs, it can still be installed alongside the currently working app.
+- Build workflow run is pending. Do not share/install until artifact upload completes and the APK checksum/package are verified. POCO F3 native model loading and real voice verification remain user-device tests.
+
+
+## 2026-12-29T14:29:59+03:30 — Trial APK built, uploaded, downloaded and checksum-verified
+
+- Branch-only workflow run #1 / run ID `52505594791` completed successfully. Full `:app:assembleDebug` staged all offline model assets (including WeSpeaker preparation) and built the debug APK; upload artifact succeeded.
+- Artifact: `rani-owner-speaker-trial-debug-apk`, artifact ID `18137163700`, expires `2027-01-05T10:58:00Z`. GitHub Actions run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52505594791.
+- APK path inside artifact: `app-debug.apk`; exact size 513,281,599 bytes; SHA-256 `59986774f9c620949ed0be7e04d0ff050dd5174e02dd1cd621fd77de6dde19c3`. Artifact ZIP was downloaded and extracted in the working container; the APK file exists and its size/SHA match the workflow log.
+- Debug package is configured as `com.rani.ai.speakertrial` with label `RANI AI Speaker Trial`; it is separate from `com.rani.ai` so it can be installed alongside the current app. This suffix is temporary and must be removed before merge/release.
+- This confirms APK assembly and artifact integrity only. No Android device install, Sherpa JNI native load/inference, owner enrollment, false-accept/reject test, or POCO F3 performance test has yet been performed. User must install the trial package and perform these device tests; do not uninstall the existing app.
+
+
+## 2026-12-29T14:30:38+03:30 — Latest debug-trial branch checks passed
+
+- Internal CI run #397 completed successfully on commit `b070c20ce19085a0097c9e83691548a06f50696d`, including speaker-only model staging, `:app:testDebugUnitTest`, and `:app:lintDebug`. This run includes the debug trial application ID suffix and the latest owner verification implementation.
+- Full APK workflow run #1 also succeeded on commit `7bc03cf7ba3efae5ef7f3b04da54b7625788881a`; the 513,281,599-byte APK artifact was uploaded and downloaded/verified separately (see previous entry).
+- The APK trial is ready for user-device testing only. It has not been installed or run on POCO F3 by this assistant. No source merge to `main`, no replacement of the user's existing APK, and no release publication.

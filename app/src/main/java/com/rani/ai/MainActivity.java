@@ -62,10 +62,14 @@ public class MainActivity extends Activity {
                 requestPermissionFromVoice(
                         intent.getStringExtra(VoiceService.EXTRA_PERMISSION_NAME),
                         intent.getStringExtra(VoiceService.EXTRA_PERMISSION_REASON));
+            } else if (VoiceService.ACTION_OWNER_PROFILE_CHANGED.equals(action)) {
+                refreshOwnerVoiceStatus();
             }
         }
     };
     private Button voiceButton, speechButton;
+    private TextView ownerVoiceStatus;
+    private Button ownerVoiceEnrollButton;
     private boolean speechEnabled = true;
     private RaniTTS speaker;
     private boolean assistantEnabled;
@@ -455,6 +459,48 @@ public class MainActivity extends Activity {
         });
         voiceSection.addView(chooseTtsVoiceButton, params(-1, dp(42), 0, 2, 0, 8));
 
+        ownerVoiceStatus = text("", 12, Color.rgb(190, 205, 224), false);
+        ownerVoiceStatus.setPadding(0, dp(7), 0, dp(5));
+        voiceSection.addView(ownerVoiceStatus, params(-1, -2, 0, 2, 0, 4));
+        ownerVoiceEnrollButton = actionButton("ثبت صدای صاحب رانی (۳ جمله)", Color.rgb(38, 125, 95), Color.WHITE);
+        ownerVoiceEnrollButton.setOnClickListener(v -> {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                    != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQUEST_PERMISSIONS);
+                addMessage("برای ثبت صدای صاحب، ابتدا اجازه میکروفون را بده.", false);
+                return;
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle("ثبت صدای صاحب رانی")
+                    .setMessage("رانی سه جمله را پخش می‌کند. هر جمله را فقط خودت، با صدای طبیعی و در محیط نسبتاً آرام بخوان. تا پایان ثبت، میکروفون فقط برای ساخت الگوی صوتی استفاده می‌شود.")
+                    .setPositiveButton("شروع ثبت", (dialog, which) -> {
+                        Intent enroll = new Intent(this, VoiceService.class)
+                                .setAction(VoiceService.ACTION_ENROLL_OWNER_VOICE);
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(enroll);
+                            else startService(enroll);
+                            addMessage("فرایند ثبت صدای صاحب شروع شد؛ سه جمله را طبق راهنمای صوتی بخوان.", false);
+                        } catch (Exception error) {
+                            addMessage("شروع ثبت صدا ممکن نشد؛ ابتدا سرویس رانی را روشن کن و دوباره امتحان کن.", false);
+                        }
+                    })
+                    .setNegativeButton("انصراف", null)
+                    .show();
+        });
+        voiceSection.addView(ownerVoiceEnrollButton, params(-1, dp(44), 0, 0, 0, 5));
+        Button clearOwnerVoiceButton = actionButton("پاک کردن الگوی صدای ثبت‌شده", Color.rgb(92, 54, 60), Color.WHITE);
+        clearOwnerVoiceButton.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("پاک کردن الگوی صوتی")
+                .setMessage("الگوی صدای صاحب از حافظه خصوصی برنامه پاک شود؟ پس از آن، برای فعال‌شدن شنیدن صوتی باید دوباره سه جمله را ثبت کنی.")
+                .setPositiveButton("پاک کن", (dialog, which) -> {
+                    SpeakerVerifier.clear(this);
+                    refreshOwnerVoiceStatus();
+                    addMessage("الگوی صدای صاحب پاک شد؛ برای استفاده صوتی دوباره ثبتش کن.", false);
+                })
+                .setNegativeButton("انصراف", null)
+                .show());
+        voiceSection.addView(clearOwnerVoiceButton, params(-1, dp(42), 0, 0, 0, 8));
+        refreshOwnerVoiceStatus();
 
         LinearLayout languageSection = new LinearLayout(this);
         languageSection.setOrientation(LinearLayout.VERTICAL);
@@ -474,6 +520,19 @@ public class MainActivity extends Activity {
         addOfflineButton(settings, "بستن", null);
         root.addView(settingsScroll, params(-1, dp(280), 0, 8, 0, 0));
         settingsScroll.setTag("settings");
+    }
+
+    private void refreshOwnerVoiceStatus() {
+        if (ownerVoiceStatus == null) return;
+        boolean enrolled = SpeakerVerifier.isEnrolled(this);
+        ownerVoiceStatus.setText(enrolled
+                ? "وضعیت: الگوی صدای صاحب ثبت شده و فقط صدای تأییدشده برای بیدارباش/فرمان پذیرفته می‌شود."
+                : "وضعیت: هنوز صدای صاحب ثبت نشده؛ تا ثبت سه نمونه، بیدارباش صوتی فعال نمی‌شود.");
+        if (ownerVoiceEnrollButton != null) {
+            ownerVoiceEnrollButton.setText(enrolled
+                    ? "بازثبت / تغییر الگوی صدای صاحب (۳ جمله)"
+                    : "ثبت صدای صاحب رانی (۳ جمله)");
+        }
     }
 
     private void addSettingsCategory(LinearLayout parent, String title, String subtitle,
@@ -866,11 +925,13 @@ public class MainActivity extends Activity {
         filter.addAction(VoiceService.ACTION_CHAT_HISTORY_UPDATED);
         filter.addAction(VoiceService.ACTION_SERVICE_STATE_CHANGED);
         filter.addAction(VoiceService.ACTION_PERMISSION_NEEDED);
+        filter.addAction(VoiceService.ACTION_OWNER_PROFILE_CHANGED);
         ContextCompat.registerReceiver(this, chatReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         chatReceiverRegistered = true;
         renderConversationHistory(false);
         showVoiceDraft(ChatMessageStore.getDraft(this));
         if (statusText != null) refreshState();
+        refreshOwnerVoiceStatus();
         String pendingPermission = prefs.getString("pending_voice_permission", null);
         if (pendingPermission != null && !pendingPermission.trim().isEmpty()) {
             requestPermissionFromVoice(pendingPermission,

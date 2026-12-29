@@ -14,6 +14,10 @@ import java.security.MessageDigest
 object BundledModelInstaller {
     private const val ASR_ASSET_ROOT = "rani_models/nava_nano_q8"
     private const val QWEN_ASSET_ROOT = "rani_models/qwen3"
+    private const val SPEAKER_ASSET_ROOT = "rani_models/speaker_wespeaker"
+    private const val SPEAKER_FILE = "voxceleb_resnet34.onnx"
+    private const val SPEAKER_SHA256 = "fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e"
+    private const val SPEAKER_MIN_BYTES = 26_534_528L
     private const val STORAGE_ROOT = "rani_models"
     private const val STORAGE_SAFETY_MARGIN = 128L * 1024L * 1024L
     @Volatile private var lastErrorMessage: String = ""
@@ -64,6 +68,18 @@ object BundledModelInstaller {
 
     @Synchronized
     @JvmStatic
+    fun ensureSpeakerModelInstalled(context: Context): Boolean {
+        val asset = ModelAsset(
+            "$SPEAKER_ASSET_ROOT/$SPEAKER_FILE",
+            "speaker_wespeaker/$SPEAKER_FILE",
+            SPEAKER_SHA256,
+            SPEAKER_MIN_BYTES
+        )
+        return installGroup(context, "speaker_wespeaker", listOf(asset))
+    }
+
+    @Synchronized
+    @JvmStatic
     fun ensureQwenInstalled(context: Context): Boolean {
         val asset = ModelAsset(
             "$QWEN_ASSET_ROOT/$QWEN_FILE",
@@ -83,6 +99,19 @@ object BundledModelInstaller {
                 file.isFile && file.length() >= asset.minBytes
             }
     }
+
+    @JvmStatic
+    fun isSpeakerModelReady(context: Context): Boolean {
+        val file = getSpeakerModelFile(context)
+        val marker = File(File(context.filesDir, STORAGE_ROOT), ".speaker_wespeaker.verified")
+        return file.isFile && file.length() >= SPEAKER_MIN_BYTES &&
+            marker.isFile && marker.readText().trim() == SPEAKER_SHA256 &&
+            sha256(file) == SPEAKER_SHA256
+    }
+
+    @JvmStatic
+    fun getSpeakerModelFile(context: Context): File =
+        File(File(context.filesDir, STORAGE_ROOT), "speaker_wespeaker/$SPEAKER_FILE")
 
     @JvmStatic
     fun isQwenReady(context: Context): Boolean {

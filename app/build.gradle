@@ -36,6 +36,10 @@ android {
 
     buildTypes {
         debug {
+            // Keep the speaker trial installable beside the user's current app.
+            // Remove this suffix before merging the feature into main/release.
+            applicationIdSuffix '.speakertrial'
+            resValue 'string', 'app_name', 'RANI AI Speaker Trial'
             // Use the persistent release key when configured. Otherwise Gradle
             // uses its standard debug key for a first test build.
             if (System.getenv('RANI_KEYSTORE_PATH')) {
@@ -106,8 +110,18 @@ def raniModelFiles = [
         sha256: 'bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0',
         minBytes: 343490560L,
         expectedBytes: 343490560L
+    ],
+    [
+        path: 'rani_models/speaker_wespeaker/source/voxceleb_resnet34.onnx',
+        url: 'https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34/resolve/ff1ac5bca8ef11e90662b879aa923979e0bd277b/voxceleb_resnet34.onnx',
+        sha256: '9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1',
+        minBytes: 25000000L
     ]
 ]
+
+def stageSpeakerOnly = providers.gradleProperty('raniStageSpeakerOnly').isPresent()
+def prepareSpeakerModelScript = rootProject.file('tools/prepare_speaker_model.py')
+def expectedPreparedSpeakerSha256 = 'fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e'
 
 tasks.register('stageRaniModelAssets') {
     outputs.dir(raniModelAssetsDir)
@@ -124,7 +138,10 @@ tasks.register('stageRaniModelAssets') {
             }
             digest.digest().collect { String.format('%02x', it & 0xff) }.join()
         }
-        raniModelFiles.each { model ->
+        def selectedModelFiles = stageSpeakerOnly
+                ? raniModelFiles.findAll { it.path.startsWith('rani_models/speaker_wespeaker/') }
+                : raniModelFiles
+        selectedModelFiles.each { model ->
             File destination = new File(root, model.path)
             destination.parentFile.mkdirs()
             if (destination.isFile() && destination.length() >= model.minBytes &&
@@ -285,9 +302,44 @@ tasks.register('stageRaniModelAssets') {
                 }
             }
         }
+        def speakerSourceAsset = raniModelFiles.find { it.path == 'rani_models/speaker_wespeaker/source/voxceleb_resnet34.onnx' }
+        if (speakerSourceAsset == null) {
+            throw new GradleException('Pinned WeSpeaker source asset is not declared')
+        }
+        File speakerSourceFile = new File(root, speakerSourceAsset.path)
+        File speakerPreparedFile = new File(root, 'rani_models/speaker_wespeaker/voxceleb_resnet34.onnx')
+        if (!speakerSourceFile.isFile()) {
+            throw new GradleException('Pinned WeSpeaker source model was not staged')
+        }
+        providers.exec {
+            commandLine 'python3',
+                    prepareSpeakerModelScript.absolutePath,
+                    '--input', speakerSourceFile.absolutePath,
+                    '--output', speakerPreparedFile.absolutePath,
+                    '--source-url', speakerSourceAsset.url
+        }.result.get().assertNormalExitValue()
+        if (!speakerPreparedFile.isFile() || speakerPreparedFile.length() < 25000000L) {
+            throw new GradleException('Prepared WeSpeaker model is missing or unexpectedly small')
+        }
+        String preparedSpeakerSha256 = hashFile(speakerPreparedFile)
+        long preparedSpeakerSize = speakerPreparedFile.length()
+        if (preparedSpeakerSha256 != expectedPreparedSpeakerSha256) {
+            throw new GradleException("Prepared WeSpeaker SHA-256 mismatch: ${preparedSpeakerSha256}")
+        }
+        logger.lifecycle("Prepared WeSpeaker speaker model: ${preparedSpeakerSize} bytes; SHA-256 ${preparedSpeakerSha256}")
+        if (!speakerSourceFile.delete()) {
+            throw new GradleException('Unable to remove raw WeSpeaker source from APK assets after preparation')
+        }
+
         def modelManifest = [
-            schemaVersion: 1,
+            schemaVersion: 2,
             generatedAtBuild: true,
+            speakerModelPreparation: [
+                tool: 'tools/prepare_speaker_model.py',
+                onnxVersion: '1.17.0',
+                onnxRuntimeVersion: '1.20.1',
+                metadataOnlyTransformation: true
+            ],
             models: [
                 [
                     name: 'Nava Nano v1 Q8 streaming ASR',
@@ -306,6 +358,22 @@ tasks.register('stageRaniModelAssets') {
                     files: raniModelFiles.findAll { it.path.startsWith('rani_models/qwen3/') }.collect {
                         [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
                     }
+                ],
+                [
+                    name: 'WeSpeaker ResNet34 VoxCeleb speaker embedding model',
+                    sourceRepository: 'https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34',
+                    revision: 'ff1ac5bca8ef11e90662b879aa923979e0bd277b',
+                    license: 'Apache-2.0',
+                    files: [[
+                        assetPath: 'rani_models/speaker_wespeaker/voxceleb_resnet34.onnx',
+                        sourceAssetPath: speakerSourceAsset.path,
+                        sourceUrl: speakerSourceAsset.url,
+                        sourceSha256: speakerSourceAsset.sha256,
+                        preparedSha256: preparedSpeakerSha256,
+                        expectedPreparedSha256: expectedPreparedSpeakerSha256,
+                        preparedBytes: preparedSpeakerSize,
+                        metadataInjected: true
+                    ]]
                 ]
             ]
         ]
@@ -330,6 +398,18 @@ Source: https://huggingface.co/litert-community/Qwen3-0.6B
 Pinned revision: 2670e142a0d16a1b685be6604e5b4f2b31a826d7
 Bundled file: Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm
 The model file is redistributed unchanged.
+
+WeSpeaker ResNet34 VoxCeleb — Apache License 2.0
+Official source: https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34
+Pinned file revision: ff1ac5bca8ef11e90662b879aa923979e0bd277b
+Source file: voxceleb_resnet34.onnx
+Source SHA-256: 9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1
+Prepared APK asset: rani_models/speaker_wespeaker/voxceleb_resnet34.onnx
+Prepared SHA-256: fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e
+The model weights are from the official WeSpeaker repository and are redistributed
+under Apache-2.0. RANI adds only Sherpa-ONNX metadata at build time; model weights
+are unchanged. The model was trained on VoxCeleb and is English-trained; Persian
+cross-language performance must be evaluated on the target device.
 
 Runtime dependencies included in the APK:
 - sherpa-onnx Android v2.0.4 — Apache-2.0
