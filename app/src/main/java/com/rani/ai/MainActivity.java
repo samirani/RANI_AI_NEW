@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
             searchTestButton.setEnabled(false);
             searchTestButton.setText("در حال آزمایش...");
             new Thread(() -> {
-                String result = SearxngSearchClient.search("آزمایش اتصال موتور جست‌وجو");
+                String result = SearxngSearchClient.search(MainActivity.this, "آزمایش اتصال موتور جست‌وجو");
                 runOnUiThread(() -> {
                     searchTestButton.setEnabled(true);
                     searchTestButton.setText("آزمایش اتصال موتور جست‌وجو");
@@ -273,6 +273,31 @@ public class MainActivity extends Activity {
             }, "RaniSearchProbe").start();
         });
         offlineSection.addView(searchTestButton, params(-1, dp(42), 0, 2, 0, 6));
+        EditText searchEndpointInput = new EditText(this);
+        searchEndpointInput.setSingleLine(true);
+        searchEndpointInput.setTextColor(Color.WHITE);
+        searchEndpointInput.setHintTextColor(Color.rgb(135, 150, 175));
+        searchEndpointInput.setHint("نشانی سرور SearXNG شخصی/مورداعتماد (اختیاری)");
+        searchEndpointInput.setText(prefs.getString("searxng_custom_endpoint", ""));
+        searchEndpointInput.setPadding(dp(10), dp(8), dp(10), dp(8));
+        searchEndpointInput.setBackground(round(Color.rgb(37, 49, 72), 12));
+        offlineSection.addView(searchEndpointInput, params(-1, dp(46), 0, 3, 0, 4));
+        Button saveEndpointButton = actionButton("ذخیره نشانی موتور جست‌وجو", Color.rgb(38, 51, 75), Color.WHITE);
+        saveEndpointButton.setOnClickListener(v -> {
+            String endpoint = searchEndpointInput.getText().toString().trim().replaceAll("/+$", "");
+            if (!endpoint.isEmpty()) {
+                Uri parsed = Uri.parse(endpoint);
+                if (!"https".equalsIgnoreCase(parsed.getScheme()) || parsed.getHost() == null
+                        || parsed.getUserInfo() != null || parsed.getQuery() != null || parsed.getFragment() != null) {
+                    addMessage("نشانی باید یک آدرس HTTPS معتبرِ بدون مسیر یا پارامتر باشد؛ نمونه: https://search.example.org", false);
+                    return;
+                }
+            }
+            prefs.edit().putString("searxng_custom_endpoint", endpoint).apply();
+            addMessage(endpoint.isEmpty() ? "نشانی سفارشی پاک شد؛ فقط نامزدهای پیش‌فرض امتحان می‌شوند."
+                    : "نشانی سفارشی ذخیره شد و در آزمایش بعدی اول امتحان می‌شود.", false);
+        });
+        offlineSection.addView(saveEndpointButton, params(-1, dp(42), 0, 0, 0, 6));
         offlineSection.addView(text("حریم خصوصی: هنگام روشن‌بودن جست‌وجوی آنلاین، فقط عبارت جست‌وجو به یک سرور عمومی مستقل فرستاده می‌شود؛ گردانندهٔ آن سرور ممکن است عبارت را ببیند یا ثبت کند. اطلاعات شخصی، شماره تلفن، متن کامل گفتگو و صدای تو ارسال نمی‌شوند؛ پرسش‌های حساس را با جست‌وجوی آنلاین نفرست.", 11, Color.rgb(190, 170, 150), false), params(-1, -2, 0, 0, 0, 8));
 
         TextView memoryNote = text("حافظه به‌صورت پیش‌فرض خاموش است. فقط مواردی که صریحاً با «یادت باشه…» می‌گویی ذخیره می‌شوند؛ داده‌ها رمزنگاری‌شده و فقط روی همین گوشی نگهداری می‌شوند.", 12, Color.rgb(190, 205, 224), false);
