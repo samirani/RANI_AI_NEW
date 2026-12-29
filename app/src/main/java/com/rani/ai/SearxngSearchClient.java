@@ -21,7 +21,16 @@ public final class SearxngSearchClient {
         "https://searxng.eshnetwork.space",
         "https://anonsearch.win"
     };
+    private static final long TOTAL_SEARCH_TIMEOUT_MS = 30_000L;
+    private static final int CONNECT_TIMEOUT_CAP_MS = 7_000;
+    private static final int READ_TIMEOUT_CAP_MS = 10_000;
+
     private SearxngSearchClient() {}
+
+    static int boundedTimeoutMs(long remainingMillis, int capMillis) {
+        if (remainingMillis <= 0L || capMillis <= 0) return 0;
+        return (int) Math.min(remainingMillis, (long) capMillis);
+    }
 
     public static String search(String query) { return search(null, query); }
 
@@ -29,6 +38,7 @@ public final class SearxngSearchClient {
         String q = query == null ? "" : query.trim();
         if (!isSafeQuery(q)) return null;
         StringBuilder failures = new StringBuilder();
+        long searchDeadline = android.os.SystemClock.elapsedRealtime() + TOTAL_SEARCH_TIMEOUT_MS;
         SharedPreferences prefs = context == null ? null
                 : context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE);
         String custom = prefs == null ? "" : prefs.getString("searxng_custom_endpoint", "");
@@ -36,6 +46,13 @@ public final class SearxngSearchClient {
         if (isValidEndpoint(custom)) endpoints.add(custom.replaceAll("/+$", ""));
         java.util.Collections.addAll(endpoints, INSTANCES);
         for (String base : endpoints) {
+            long remainingMillis = searchDeadline - android.os.SystemClock.elapsedRealtime();
+            if (remainingMillis < 2L) break;
+            int connectTimeout = boundedTimeoutMs(Math.max(1L, remainingMillis / 3L),
+                    CONNECT_TIMEOUT_CAP_MS);
+            int readTimeout = boundedTimeoutMs(remainingMillis - connectTimeout,
+                    READ_TIMEOUT_CAP_MS);
+            if (connectTimeout == 0 || readTimeout == 0) break;
             String cooldownKey = "searxng_cooldown_" + Uri.parse(base).getHost();
             long cooldownUntil = prefs == null ? 0L : prefs.getLong(cooldownKey, 0L);
             if (cooldownUntil > System.currentTimeMillis()) continue;
@@ -45,8 +62,8 @@ public final class SearxngSearchClient {
                         + "&format=json&language=auto&safesearch=1";
                 connection = (HttpURLConnection) new URL(url).openConnection();
                 connection.setRequestMethod("GET");
-                connection.setConnectTimeout(7000);
-                connection.setReadTimeout(10000);
+                connection.setConnectTimeout(connectTimeout);
+                connection.setReadTimeout(readTimeout);
                 connection.setInstanceFollowRedirects(true);
                 connection.setRequestProperty("Accept", "application/json");
                 connection.setRequestProperty("User-Agent", "RANI-AI/2.9 (Android; optional search)");
@@ -64,7 +81,15 @@ public final class SearxngSearchClient {
                 try (BufferedReader reader = new BufferedReader(new InputStreamReader(
                         connection.getInputStream(), StandardCharsets.UTF_8))) {
                     String line;
-                    while ((line = reader.readLine()) != null && body.length() < 700000) body.append(line);
+                    while ((line = reader.readLine()) != null) {
+                        if (android.os.SystemClock.elapsedRealtime() >= searchDeadline) {
+                            throw new java.io.IOException("SearXNG total search deadline exceeded");
+                        }
+                        if ((long) body.length() + line.length() > 700000L) {
+                            throw new java.io.IOException("SearXNG response exceeded the size limit");
+                        }
+                        body.append(line);
+                    }
                 }
                 JSONObject json = new JSONObject(body.toString());
                 JSONArray results = json.optJSONArray("results");
