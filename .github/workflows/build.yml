@@ -46,7 +46,7 @@ jobs:
           gradle-version: '8.14.4'
           cache-provider: basic
       - name: Run internal checks only (no APK tasks)
-        run: gradle --no-daemon --no-build-cache :app:testDebugUnitTest :app:lintDebug
+        run: gradle --no-daemon --no-build-cache -x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug
 
   search_probe:
     if: ${{ github.event_name == 'push' || inputs.probe_search == true }}
