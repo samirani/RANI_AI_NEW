@@ -2611,3 +2611,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - اجرای GitHub Actions شمارهٔ `52465626753` روی commit `279c7b99bf4230f2ddac21c4b5779a9a37dc7019` با موفقیت کامل شد؛ job تست داخلی شامل `:app:testDebugUnitTest :app:lintDebug` موفق بود. این نتیجه تأیید می‌کند اصلاح تبدیل «را» به‌صورت واژهٔ مستقل، خطای قبلی عبارت خواب را برطرف کرده است.
 - این run هنوز شامل تست رگرسیون افزوده‌شده و بستهٔ حافظهٔ محلی بعدی نیست؛ برای آخرین سورس‌ها اجرای CI جداگانه لازم است.
 - توضیح ابتدای `.github/workflows/build.yml` اصلاح شد تا روشن باشد pushهای سورس برنامه به‌طور خودکار تست داخلی و lint را اجرا می‌کنند؛ workflow همچنان هیچ APK نمی‌سازد.
+
+
+## 2026-12-29T10:09:00+03:30 — به‌روزرسانی نامزدهای SearXNG و شفاف‌سازی حریم خصوصی
+- چهار endpoint قبلی در probe عمومی GitHub runner نتیجهٔ قابل استفاده نداده بودند. بر اساس فهرست زندهٔ searx.space، نامزدهای جایگزین فعلی در کلاینت و ابزار probe قرار گرفتند: `priv.au`, `search.rhscz.eu`, `searx.rhscz.eu`, `searx.ononoki.org`, `searxng.eshnetwork.space`, `anonsearch.win`. این‌ها صرفاً نامزد هستند و تا عبور از probe JSON فارسی/انگلیسی تأییدشده محسوب نمی‌شوند.
+- راهنمای رسمی SearXNG تصریح می‌کند که درخواست JSON فقط وقتی کار می‌کند که فرمت JSON در تنظیمات همان نمونه فعال باشد؛ در غیر این صورت پاسخ 403 ممکن است رخ دهد. منابع: https://searx.space/ و https://docs.searxng.org/dev/search_api.html
+- در UI هشدار حریم خصوصی اضافه شد: عبارت جست‌وجو به سرور مستقل می‌رسد و اپراتور ممکن است آن را مشاهده/ثبت کند؛ ارسال دادهٔ شخصی، صوت و تاریخچهٔ کامل گفتگو ممنوع باقی می‌ماند.
+- فایل‌های تغییرکرده: `SearxngSearchClient.java`, `tools/probe_searxng.py`, `MainActivity.java`. نتیجهٔ probe جدید و تست از شبکهٔ POCO F3 هنوز در انتظار است.
