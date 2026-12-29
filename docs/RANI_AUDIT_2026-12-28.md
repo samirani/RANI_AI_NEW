@@ -1178,3 +1178,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - شرط job `search_probe` در `.github/workflows/build.yml` تغییر کرد تا در pushهای مرتبط با کد برنامه نیز اجرا شود؛ در اجرای دستی هم ورودی `probe_search` همچنان قابل استفاده است. این job فقط درخواست‌های JSON به نمونه‌های عمومی را می‌آزماید و هیچ APK نمی‌سازد.
 - commit: `847c8cdd2bc6ac920e3b4867cc12f0d31b5b8533`.
 - اجرای قبلی شمارهٔ 274 هنوز در حال آماده‌سازی Gradle بود و job probe آن به‌دلیل شرط قبلی skipped شده بود. اجرای جدید پس از commit workflow در حال انتظار برای ثبت در API است؛ نتیجهٔ endpointها هنوز دریافت نشده است.
+
+
+### 2026-12-29T03:35:00+03:30 — CI failure diagnosis and corrective action
+- GitHub Actions run 274 (`52412633122`) and run 275 (`52412704318`) both completed with failed Gradle checks. The exact compiler diagnostic is `LocalLanguageEngine.kt:181:6 Syntax error: Missing '}'`; the three-argument `respond`/prompt addition left the Kotlin object unclosed. This is a source compile defect, not a model checksum failure; Gradle successfully staged the pinned Nava and Qwen assets in these runs.
+- The SearXNG runner probe completed with 0/4 public instances passing both Persian and English JSON requests: `search.undertale.uk` returned HTTP 403, `search.lumy.live` HTTP 429, `search.jeremyh.xyz` returned non-JSON, and `search.misttechnologies.net` HTTP 429. This is evidence only for those requests from the GitHub runner at that time; it does not establish behavior on the POCO F3 network. No endpoint is considered verified or reliable.
+- Corrective change: close the `LocalLanguageEngine` object explicitly. Keep the SearXNG probe visible but non-blocking for compile/test CI, because public-instance rate limits/403 must not prevent unrelated local-app tests from running. Do not treat the failed probe as a successful integration test.
+- Next validation: rerun Gradle unit tests and lint after the source fix; retain the no-APK workflow. Further feature work must be incremental and tested. No APK is authorized before all internal tests pass.
