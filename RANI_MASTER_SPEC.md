@@ -4391,3 +4391,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - شکست تست قبلی در run #445 با اصلاح stopword «کجاستت» برطرف شد؛ run #451 سبز است. تغییر بعد از این run فقط ثبت مستندات است و کد/منطق برنامه تغییر نکرده است.
 - وضعیت شاخه: **Implemented in source + unit tests/lint passed** برای GeoNames cities500، retrieval آفلاین، کلید فعال‌سازی دانش، fallback SearXNG→DuckDuckGo HTML و page reader محدود. هنوز **Built APK = No** و **Device-tested on POCO F3 = No**.
 - PR #15 پس از بررسی نتیجهٔ موفق CI آمادهٔ ادغام به main است؛ merge فقط سورس و مستندات را منتقل می‌کند و هیچ APK ساخته/منتشر نمی‌شود.
+## 2026-12-29T23:30:32+03:30 — ادغام مرحلهٔ اول موتور دانش ترکیبی در main
+
+- PR #15 با موفقیت به شاخهٔ main ادغام شد: https://github.com/samirani/RANI_AI_NEW/pull/15
+- merge commit: 772276eacb3f056ced09c1c4d2fffef61d7a1519.
+- محتوای ادغام‌شده: نسخهٔ منبع 2.10.0، SQLite FTS4 knowledge store، دانلود/ایندکس GeoNames cities500، اتصال retrieval آفلاین به مدل محلی، کلید مستقل دانش آفلاین، fallback خودکار privacy-filtered SearXNG→DuckDuckGo HTML، page reader محدود HTTPS، unknown response «نمی‌دونم» و تست‌های واحد.
+- شواهد CI پیش از ادغام: run #451 / 52601638672 با conclusion=success؛ `:app:testDebugUnitTest` و `:app:lintDebug` موفق شدند. workflow از `-x stageRaniModelAssets` استفاده کرد و هیچ task ساخت APK اجرا نشد.
+- **هیچ APK ساخته، امضا، بارگذاری یا منتشر نشده است.** هیچ نسخه‌ای روی گوشی نصب نشده؛ تست واقعی POCO F3 و دانلود/ایندکس واقعی GeoNames هنوز لازم است.
+- منابعی که هنوز در این مرحله فعال نشده‌اند: ZIM/Kiwix (نیازمند تصمیم GPLv3)، Wikidata subset/importer، و OpenStreetMap importer/map data. این موارد همچنان در نقشهٔ راه باقی‌اند؛ مرحلهٔ اول به معنی تکمیل کل موتور دانش نیست.
