@@ -3286,3 +3286,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - `SpeakerEmbeddingEngine.kt` now tolerates odd PCM byte counts by discarding the final incomplete byte, trims leading/trailing silence using 20 ms energy frames, then validates usable speech duration, RMS and clipping before computing embeddings. This prevents a 3-second wake ring with silence from failing the RMS gate solely due to silence.
 - `VoiceService.java` captures the engine reference for background verification tasks to avoid a null-field race during service shutdown; startup now reports ready before beginning enrollment.
 - These are code-hardening changes; Android Keystore behavior and audio thresholds still require real POCO F3 testing. Latest CI run #389 is pending.
+
+
+## 2026-12-29T14:25:35+03:30 — Hash-pinned WeSpeaker and privacy hardening passed CI
+
+- CI run #389 completed successfully on code commit `3838c1f...` (see Actions run 52505087681). Speaker-only staging downloaded and verified the official WeSpeaker source; the preparation script reproduced the pinned 26,534,528-byte model with SHA-256 `fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e`; ONNX CPU smoke inference passed.
+- The Gradle task checked the prepared hash against the pinned expected hash. No Gradle deprecation warnings from the model staging task appeared in this run.
+- `:app:testDebugUnitTest` and `:app:lintDebug` both passed after the Android Keystore AES-GCM profile encryption, silence trimming/odd-byte handling, and service engine-lifecycle fixes.
+- This confirms Kotlin/Java compile, unit tests, Lint, source and prepared model integrity, metadata preparation, and ONNX Runtime CPU smoke inference. It still does not confirm Sherpa JNI native loading inside Android, APK assembly/install, or microphone/voice behavior on POCO F3.
+- Next stage is an isolated debug trial APK with a distinct application ID suffix, so it can be installed alongside the currently working RANI app without uninstalling/replacing it. Main remains untouched; PR #13 remains draft.
