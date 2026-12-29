@@ -157,17 +157,18 @@ object LocalLanguageEngine {
     private fun buildHistoryContext(context: Context, currentUserText: String): String {
         val history = ChatMessageStore.load(context)
         val items = JSONArray()
-        if (history.length() <= 1) return items.toString()
-        val start = (history.length() - 7).coerceAtLeast(0)
-        for (i in start until history.length()) {
-            val item = history.optJSONObject(i) ?: continue
-            val role = item.optString("role", "assistant")
-            val rawText = item.optString("text", "")
-            if (i == history.length() - 1 && role == "user" && rawText == currentUserText) continue
-            val safeItem = JSONObject()
-            safeItem.put("role", if (role == "user") "user" else "assistant")
-            safeItem.put("text", rawText.take(350))
-            if (rawText.isNotBlank()) items.put(safeItem)
+        if (history.length() > 1) {
+            val start = (history.length() - 7).coerceAtLeast(0)
+            for (i in start until history.length()) {
+                val item = history.optJSONObject(i) ?: continue
+                val role = item.optString("role", "assistant")
+                val rawText = item.optString("text", "")
+                if (i == history.length() - 1 && role == "user" && rawText == currentUserText) continue
+                val safeItem = JSONObject()
+                safeItem.put("role", if (role == "user") "user" else "assistant")
+                safeItem.put("text", rawText.take(350))
+                if (rawText.isNotBlank()) items.put(safeItem)
+            }
         }
         val savedMemory = LocalMemoryStore.getMemoryText(context)
         if (savedMemory.isNotBlank()) {
