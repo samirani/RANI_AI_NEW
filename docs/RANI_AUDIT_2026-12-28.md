@@ -1766,3 +1766,37 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - CI داخلی اصلاح locale و JUnit نیز موفق است: run 361 و run 362 هر دو conclusion=success. companion رسمی Piper هم با run 52494442085 موفق verify شد و hash/امضا/ABI/manifest آن ثبت شده است.
 - وضعیت پذیرش: build، تست‌های واحد، lint، model staging، APK signature، package، ABI و integrity در runner تأیید شده‌اند. نصب/به‌روزرسانی روی POCO F3، انتخاب Sherpa TTS Engine به‌عنوان موتور Android، شناسایی voice فارسی، تولید صدای واقعی، ادامهٔ صف پس از پایان/توقف و عملکرد در Airplane mode از راه دور قابل اثبات نیستند و هنوز Device-tested/Accepted اعلام نمی‌شوند. این موارد تنها مانع پذیرش نهایی‌اند و نیازمند اجرای نصب و تست روی خود گوشی هستند.
 - workflow موقت build فقط روی شاخهٔ rani-apk-validation-final-2026-12-29 اجرا شده؛ workflow اصلی main همچنان Internal Checks (No APK) است و build خودکار روی main فعال نشده است.
+
+
+## 2026-12-29T14:00:52+03:30 — Owner voice verification integration: initial audit and plan
+
+**User authorization:** The user explicitly requested integration and debugging of owner-speaker recognition and instructed that each stage be recorded in both reference documents. No further confirmation is required for routine implementation steps within this approved scope.
+
+### Repository checkpoint
+- Repository: `samirani/RANI_AI_NEW`; branch created: `feature/owner-speaker-verification-sherpa`.
+- Main HEAD at branch creation: `d3459dc3fa36ba43ce3fa7be1d4a50a7af58cd02`. Main is preserved; no merge or APK replacement is authorized by this step.
+- Active source architecture: `HybridSpeechManager.kt` uses Sherpa-ONNX v2.0.4 and bundled Nava Nano Q8 streaming ASR. `VoiceService.java` receives 16 kHz mono PCM frames and passes them to the hybrid ASR manager.
+- Existing source has no speaker-enrollment UI or speaker verification path in the current main tree. The existing CI workflow is explicitly checks-only and does not assemble or publish APKs.
+
+### Historical spike audit
+- The old branch `feature/speaker-verification-spike` contains a Vosk-based `SpeakerVerifier.java` that reads `spk` x-vectors from Vosk JSON, enrolls three samples, stores a normalized mean vector in SharedPreferences, and uses cosine similarity with a fixed 0.78 threshold.
+- The spike's `VoskManager.java` downloads `vosk-model-spk-0.4.zip` during runtime when the speaker model is absent. This violates the approved fully-offline runtime requirement. Its VoiceService is also based on the older Vosk architecture and cannot be transplanted into the current service.
+- The fixed threshold is not calibrated for this owner/device/microphone and must not be treated as a validated acceptance threshold. The spike itself warns that embeddings do not provide liveness; replayed recordings may pass.
+
+### Technology research
+- Official Sherpa-ONNX documentation and Java example confirm a local speaker embedding extractor API (create stream, accept waveform, finish input, compute embedding) and Android support. References: https://k2-fsa.github.io/sherpa/onnx/java-api/maven-speaker-diarization.html and https://github.com/k2-fsa/sherpa-onnx/blob/master/java-api-examples/SpeakerIdentification.java.
+- Integration must use the current Sherpa-ONNX dependency rather than reintroducing Vosk. The exact v2.0.4 Java API signature and an immutable speaker-model artifact/license/SHA-256 must be verified before wiring the feature.
+
+### Approved implementation scope and safeguards
+1. Keep changes isolated on the feature branch; do not change `main`.
+2. Add explicit three-utterance owner enrollment, quality checks, local embedding extraction, protected app-private persistence, owner verification before wake activation/command execution, and a way to reset/re-enroll.
+3. Keep the existing Nava ASR pipeline, service lifecycle, chat behavior, and TTS untouched except for narrow integration points.
+4. Runtime speaker model must be bundled or installed in a one-time setup step with integrity verification; no runtime network download.
+5. Missing model, invalid vector, low-quality audio, or uncertain match must fail closed (no owner-only command execution), with a clear recovery path.
+6. Add unit tests for vector validation, normalization, enrollment count, mismatch handling, persistence, and threshold boundaries. Add CI checks only; the current workflow must remain no-APK unless separately authorized.
+7. Do not claim the feature reliably ignores simultaneous speakers until target-device testing demonstrates it. Speaker embeddings are not liveness detection; replay/spoof resistance is not guaranteed.
+
+### Initial change record
+- Created isolated branch `feature/owner-speaker-verification-sherpa` from the exact main HEAD above.
+- No app code, Gradle dependency, manifest, workflow, APK, or runtime settings changed in this checkpoint.
+- Next: verify v2.0.4 Java API and model artifact metadata, then implement the smallest testable slice and record each completed stage in both documents.
