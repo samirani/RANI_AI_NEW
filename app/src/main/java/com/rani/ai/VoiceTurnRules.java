@@ -11,8 +11,9 @@ public final class VoiceTurnRules {
 
     public static String stripTrailingOk(String text) {
         if (text == null) return "";
-        if ("اوکی".equals(PersianLanguage.normalize(text))) return "";
-        return text.replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "")
+        String normalized = PersianLanguage.normalize(text);
+        if ("اوکی".equals(normalized)) return "";
+        return text.replaceFirst("(?iu)(?:^|[\\s\\u200c]+)اوکی[\\s\\p{Punct}،؛؟!,.]*$", "")
                 .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
     }
 

@@ -42,6 +42,18 @@ public class VoiceTurnRulesTest {
         assertEquals("اوکی دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("اوکی دوربین رو باز کن"));
     }
 
+
+    @Test public void typedTurnRequiresTrailingOkAndRemovesControlWord() {
+        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("اوکی دوربین رو باز کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن اوکی بعد چراغ رو روشن کن"));
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، اوکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن اوکی!"));
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن، اوکی"));
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن اوکی!"));
+        assertEquals("", VoiceTurnRules.stripTrailingOk("اوکی!"));
+    }
+
     @Test public void normalizationPreservesRaniAndNormalizesStandaloneRa() {
         assertEquals("رانی", PersianLanguage.normalize("رانی"));
         assertEquals("سلام رانی", PersianLanguage.normalize("سلام رانی"));

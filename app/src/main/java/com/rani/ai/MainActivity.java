@@ -521,9 +521,16 @@ public class MainActivity extends Activity {
     }
 
     private void sendTypedMessage() {
-        String question = messageInput.getText().toString().trim();
-        if (question.isEmpty()) return;
+        String typedText = messageInput.getText().toString().trim();
+        if (typedText.isEmpty()) return;
+
+        // Sending is not an end-of-turn signal. Keep the draft untouched and
+        // do not store/process it until the user explicitly types trailing «اوکی».
+        if (!VoiceTurnRules.endsWithOk(typedText)) return;
+
+        String question = VoiceTurnRules.stripTrailingOk(typedText).trim();
         messageInput.setText("");
+        if (question.isEmpty()) return;
         runOfflineMessage(question);
     }
 
