@@ -3312,3 +3312,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - APK path inside artifact: `app-debug.apk`; exact size 513,281,599 bytes; SHA-256 `59986774f9c620949ed0be7e04d0ff050dd5174e02dd1cd621fd77de6dde19c3`. Artifact ZIP was downloaded and extracted in the working container; the APK file exists and its size/SHA match the workflow log.
 - Debug package is configured as `com.rani.ai.speakertrial` with label `RANI AI Speaker Trial`; it is separate from `com.rani.ai` so it can be installed alongside the current app. This suffix is temporary and must be removed before merge/release.
 - This confirms APK assembly and artifact integrity only. No Android device install, Sherpa JNI native load/inference, owner enrollment, false-accept/reject test, or POCO F3 performance test has yet been performed. User must install the trial package and perform these device tests; do not uninstall the existing app.
+
+
+## 2026-12-29T14:30:38+03:30 — Latest debug-trial branch checks passed
+
+- Internal CI run #397 completed successfully on commit `b070c20ce19085a0097c9e83691548a06f50696d`, including speaker-only model staging, `:app:testDebugUnitTest`, and `:app:lintDebug`. This run includes the debug trial application ID suffix and the latest owner verification implementation.
+- Full APK workflow run #1 also succeeded on commit `7bc03cf7ba3efae5ef7f3b04da54b7625788881a`; the 513,281,599-byte APK artifact was uploaded and downloaded/verified separately (see previous entry).
+- The APK trial is ready for user-device testing only. It has not been installed or run on POCO F3 by this assistant. No source merge to `main`, no replacement of the user's existing APK, and no release publication.
