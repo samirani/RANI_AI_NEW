@@ -191,6 +191,7 @@ public class VoiceService extends Service {
                             .apply();
                     setServiceStatus("starting_mic", "مدل آماده شد؛ در حال شروع ضبط میکروفون");
                     if (!serviceRunning) return;
+                    speakerCheckPending = enrollmentRequested;
                     audioRecorder = new AudioRecorder(this);
                     if (!startRecorder()) {
                         String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
@@ -326,10 +327,15 @@ public class VoiceService extends Service {
             float[] embedding = speakerEmbeddingEngine.computeEmbedding(audio);
             boolean owner = SpeakerVerifier.verify(VoiceService.this, embedding);
             mainHandler.post(() -> {
-                if (!serviceRunning) return;
+                if (!serviceRunning || enrollmentMode) {
+                    speakerCheckPending = false;
+                    return;
+                }
                 speakerCheckPending = false;
                 clearRecentAudio();
                 if (owner) {
+                    resetCommandAudio();
+                    appendCommandAudio(audio, audio.length);
                     wakeWordDetected = true;
                     listeningForCommand = false;
                     commandHandled = false;
@@ -591,13 +597,13 @@ public class VoiceService extends Service {
     }
 
     private void beginCommandListening() {
+        resetCommandAudio();
         beginCommandListening("");
     }
 
     private void beginCommandListening(String initialText) {
         if (!serviceRunning) return;
         clearRecentAudio();
-        resetCommandAudio();
         pendingTurn.setLength(0);
         String initial = initialText == null ? "" : initialText.trim();
         if (!initial.isEmpty()) pendingTurn.append(initial);
