@@ -3775,3 +3775,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - بازخوانی پس از commit تأیید کرد ادعاهای قدیمی «no online search client»، «no test sources»، «no compile»، «second spoken confirmation» و «speaker removed» دیگر در README/مهاجرت باقی نمانده‌اند.
 - hold ساخت APK هنوز در همهٔ شاخه‌ها enforce نشده است: workflow `owner-speaker-trial-apk.yml` در شاخهٔ feature همچنان push-triggered است. در این نوبت عمداً هیچ push/dispatch انجام نشد. این workflow باید پیش از هر توسعهٔ بعدی در آن شاخه hard-disable شود؛ برای تغییر workflow/کد تا تأیید صریح تغییر مشخص صبر شود.
 - وضعیت فعلی: ممیزی read-only اصلی انجام شده و یافته‌ها در هر دو سند مرجع ثبت شده‌اند. تنها تغییرات محصولیِ انجام‌شده در این نوبت اصلاح README و speech migration doc بود. هیچ APK ساخته یا نصب نشد.
+
+
+## 2026-12-29T19:01:36+03:30 — inventory کامل workflowهای APK در تمام شاخه‌های GitHub
+
+- برای همهٔ 18 شاخهٔ فعلی مخزن، Git tree و فایل‌های `.github/workflows/build.yml` بررسی شد. این بررسی فقط read-only بود؛ هیچ workflow dispatch، push، build یا artifact operation انجام نشد.
+- وضعیت main: `.github/workflows/build.yml` فقط unit tests/lint را اجرا می‌کند و هیچ task تولید APK ندارد. شاخه‌های `audit/2026-12-28-regression-tests`، `audit/2026-12-28-second-pass`، `device/poco-f3-android13-compat` و `fix/contacts-command-routing` job ساخت را با `if: false` hard-disable کرده‌اند. شاخهٔ `feature/replace-vosk-shenava` فقط `build.yml.disabled` دارد. شاخهٔ `upgrade/agp-9.4.1-gradle-9.8.1-diagnostics` نیز internal checks only است.
+- **workflowهای APK فعال با push trigger:** `feature/owner-speaker-verification-sherpa` (فایل جداگانهٔ `owner-speaker-trial-apk.yml`)، `feature/persian-offline-piper-tts`، `feature/shenava-rizeh-asr`، `feature/speaker-verification-spike`، `fix/direct-voice-enrollment`، `rani-apk-validation-2026-12-29`، `rani-apk-validation-final-2026-12-29`، `rani-v2-clean`، `rani-v2-real-assistant` و `rani-v2.2-voice-fix` هستند. این شاخه‌ها در صورت push به خود branch می‌توانند APK بسازند؛ برخی workflowها همچنین branchهای قدیمی دیگر را در فهرست trigger دارند.
+- `prebuild/final-audit-2026-12-28` workflow خود را فقط با `workflow_dispatch` اجرا می‌کند، اما شرط job برابر `inputs.allow_build == true` است؛ بنابراین manual build هنوز از نظر فنی ممکن است، هرچند خودکار نیست.
+- چند شاخهٔ قدیمیِ دارای APK workflow همچنین `extract-vosk.yml` یا فایل‌های Vosk دارند. هیچ‌یک نباید trigger یا merge شوند؛ حذف Vosk از main تصمیم صریح کاربر است.
+- پیامد: **no-build hold فعلی سراسری نیست**. README و `docs/SPEECH_ENGINE_MIGRATION.md` با commitهای README `3d9706a20aa4f885a8430804f025bd5d8ed8455b` و migration `29a351bfe8ded44354cd6ab93276853f6a573ee6` اصلاح شدند تا تمام شاخه‌های فعال و workflow دستی prebuild را فهرست کنند.
+- برای حفظ hold، تا hard-disable شدن همهٔ workflowهای APK و تأیید جداگانهٔ کاربر، هیچ push یا dispatch به شاخه‌های فوق انجام نشود. در این نوبت عمداً هیچ شاخه‌ای تغییر داده نشد؛ تغییر workflow نیازمند تأیید مشخص کاربر است.
+- وضعیت: inventory تمام شاخه‌ها انجام و در هر دو سند مرجع ثبت شد؛ هیچ APK ساخته یا منتشر نشد.
