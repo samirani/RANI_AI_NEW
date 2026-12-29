@@ -31,6 +31,17 @@ public class VoiceTurnRulesTest {
         assertEquals(MemoryCommandParser.Action.NONE, MemoryCommandParser.parse("سلام رانی").action);
     }
 
+    @Test public void parsesExplicitRelativeReminderCommands() {
+        long now = 1000000L;
+        ReminderCommandParser.Parsed p = ReminderCommandParser.parse("یادآوری کن ۱۰ دقیقه دیگه آب بخور", now);
+        assertEquals(ReminderCommandParser.Action.CREATE, p.action);
+        assertEquals("آب بخور", p.text);
+        assertEquals(now + 600000L, p.triggerAtMillis);
+        assertEquals(ReminderCommandParser.Action.LIST, ReminderCommandParser.parse("یادآوری هام چیه", now).action);
+        assertEquals(ReminderCommandParser.Action.CLEAR, ReminderCommandParser.parse("یادآوری ها رو پاک کن", now).action);
+        assertEquals(ReminderCommandParser.Action.NONE, ReminderCommandParser.parse("سلام رانی", now).action);
+    }
+
     @Test public void sleepPhraseIsIndependentAndExact() {
         assertTrue(VoiceTurnRules.isSleepPhrase("شب خوش رانی"));
         assertTrue(VoiceTurnRules.isSleepPhrase("شب‌خوش رانی"));
