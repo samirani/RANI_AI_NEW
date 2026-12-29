@@ -1,0 +1,41 @@
+name: RANI Persian Piper Model Validation (No APK)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tools/tts_validation/**"
+      - ".github/workflows/tts-model-validation.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rani-persian-piper-validation
+  cancel-in-progress: false
+
+jobs:
+  model-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated Sherpa-ONNX 1.13.3 validation runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install sherpa-onnx==1.13.3
+      - name: Download complete Amir bundle and generate Persian audio offline
+        run: python tools/tts_validation/run_piper_validation.py
+      - name: Upload complete model bundle and generated WAV for inspection
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rani-persian-piper-amir-validation
+          path: tts-validation-output/
+          if-no-files-found: warn
+          retention-days: 14
