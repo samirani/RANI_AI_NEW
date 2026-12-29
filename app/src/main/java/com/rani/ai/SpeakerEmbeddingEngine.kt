@@ -35,14 +35,14 @@ class SpeakerEmbeddingEngine : AutoCloseable {
             return false
         }
         return try {
-            val config = SpeakerEmbeddingExtractorConfig.builder()
-                .setModel(BundledModelInstaller.getSpeakerModelFile(context).absolutePath)
-                .setNumThreads(1)
-                .setDebug(false)
-                .setProvider("cpu")
-                .build()
-            val loaded = SpeakerEmbeddingExtractor(config)
-            if (loaded.getDim() < 32) {
+            val config = SpeakerEmbeddingExtractorConfig(
+                model = BundledModelInstaller.getSpeakerModelFile(context).absolutePath,
+                numThreads = 1,
+                debug = false,
+                provider = "cpu"
+            )
+            val loaded = SpeakerEmbeddingExtractor(config = config)
+            if (loaded.dim() < 32) {
                 loaded.release()
                 throw IllegalStateException("Speaker model returned an invalid embedding dimension")
             }
@@ -96,7 +96,7 @@ class SpeakerEmbeddingEngine : AutoCloseable {
                 null
             } else {
                 val embedding = SpeakerVerifier.normalizeVector(active.compute(stream))
-                if (embedding == null || embedding.size != active.getDim()) {
+                if (embedding == null || embedding.size != active.dim()) {
                     lastError = "Speaker model returned an invalid embedding"
                     null
                 } else {
