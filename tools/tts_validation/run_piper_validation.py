@@ -8,7 +8,6 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
-import subprocess
 import sys
 import tarfile
 import urllib.request
@@ -105,17 +104,27 @@ def main() -> int:
     )
 
     output_wav = ROOT / "amir-persian-smoke-test.wav"
-    command = [
-        "sherpa-onnx-offline-tts",
-        f"--vits-model={model}",
-        f"--vits-tokens={tokens}",
-        f"--vits-data-dir={espeak_data}",
-        f"--output-filename={output_wav}",
-        "--num-threads=2",
-        TEST_TEXT,
-    ]
-    print("Running offline Persian TTS smoke test:", " ".join(command[:-1]), flush=True)
-    subprocess.run(command, check=True)
+    import sherpa_onnx
+    import soundfile as sf
+
+    config = sherpa_onnx.OfflineTtsConfig(
+        model=sherpa_onnx.OfflineTtsModelConfig(
+            vits=sherpa_onnx.OfflineTtsVitsModelConfig(
+                model=str(model),
+                tokens=str(tokens),
+                data_dir=str(espeak_data),
+            ),
+            num_threads=2,
+        ),
+    )
+    if not config.validate():
+        raise RuntimeError("Sherpa-ONNX rejected the Piper model configuration")
+    print("Generating Persian audio with Sherpa-ONNX Python API 1.13.3", flush=True)
+    tts = sherpa_onnx.OfflineTts(config)
+    audio = tts.generate(text=TEST_TEXT, sid=0, speed=1.0)
+    if audio.samples is None or len(audio.samples) == 0:
+        raise RuntimeError("Sherpa-ONNX returned empty audio samples")
+    sf.write(str(output_wav), audio.samples, samplerate=audio.sample_rate)
 
     if not output_wav.is_file() or output_wav.stat().st_size < 1000:
         raise RuntimeError("TTS command completed but WAV output is missing or too small")
