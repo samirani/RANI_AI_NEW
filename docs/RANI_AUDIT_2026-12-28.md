@@ -3122,3 +3122,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - workflow روی branch تغییرات اضافه شده است؛ تا پیش از ادغام PR و اجرای دستی آن با `confirm_build=true` هیچ build یا artifact تولید نمی‌شود. تست POCO F3 همچنان پس از نصب مجاز و امن لازم است.
 
 - تکمیل مسیر اعتبارسنجی PR: مسیر `.github/workflows/build-apk.yml` به فهرست pathهای `pull_request` در workflow بررسی‌های داخلی اضافه شد تا تغییر workflow ساخت APK نیز باعث اجرای تست و lint شود؛ workflow اصلی همچنان APK نمی‌سازد.
+
+
+## 2026-12-30 — PR #18 ادغام شد؛ آماده‌سازی اجرای دستی ساخت APK
+
+- طبق تصویر ارسالی کاربر، PR #18 با عنوان `Add guarded manual APK build artifact workflow` با موفقیت در شاخهٔ `main` ادغام شد؛ GitHub صفحهٔ PR وضعیت `Branch merged` و merge commit کوتاه `51246d2` را نشان می‌دهد.
+- تصویر قبلی PR نشان می‌داد همهٔ checks موفق و PR آمادهٔ ادغام بوده است. این شواهد، موفقیت checkهای PR را تأیید می‌کند؛ اما به‌تنهایی اجرای workflow ساخت APK یا تولید artifact را ثابت نمی‌کند.
+- اقدام بعدی: از تب Actions، workflow مستقل `RANI AI Manual APK Build` انتخاب و با `workflow_dispatch` اجرا شود؛ ورودی `confirm_build` باید صریحاً true باشد. از اجرای `RANI AI Internal Checks (No APK)` برای ساخت APK استفاده نشود.
+- محدودیت فعلی: هنوز هیچ اجرای دستی ساخت APK، نتیجهٔ build، artifact یا فایل APK تأیید نشده است. پس از اجرای workflow باید run، jobها، نتیجهٔ Gradle، artifact و SHA-256 بررسی شوند.
+- این مرحله صرفاً ثبت ادغام و راهنمای اجرای workflow است؛ هیچ کد برنامه یا APK تغییری نکرده/ساخته نشده است. امضای debug نیز ممکن است با نسخهٔ نصب‌شده سازگار نباشد؛ در صورت signature mismatch، نسخهٔ فعلی حذف نشود.
