@@ -3197,3 +3197,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - The model will be staged at build time and copied/verified locally. It must not be downloaded by the installed app at runtime. No Vosk dependency or model will be restored.
 - Important limitation: a single-channel mixed recording cannot guarantee separation of overlapping speakers. A voiceprint match is similarity-based owner verification, not liveness detection or replay protection. Simultaneous-speaker rejection needs conservative thresholds and real device testing; no guarantee is claimed before that testing.
 - Next implementation slice: package the pinned model, add an isolated Sherpa embedding wrapper and robust local profile/vector logic, then add unit tests before wiring into the service/UI.
+
+
+## 2026-12-29T14:03:04+03:30 — Speaker model packaging and isolated engine implemented
+
+- On `feature/owner-speaker-verification-sherpa`, added a pinned 3D-Speaker CAM++ ONNX model to Gradle build-time staging. SHA-256 and exact minimum size are pinned; model metadata and Apache-2.0 attribution are emitted in the generated model manifest and third-party notices.
+- Extended `BundledModelInstaller.kt` with a separate speaker-model install group, app-private destination, marker validation, and SHA-256 verification. The installer does not use network access; runtime installation reads the model from APK assets.
+- Added `SpeakerEmbeddingEngine.kt` using the existing Sherpa-ONNX v2.0.4 API. It validates 16 kHz PCM16 duration, RMS level and clipping, creates a local embedding stream, and releases native resources. It does not record or persist raw audio.
+- Added `SpeakerVerifier.kt` for three-sample local enrollment, normalized vectors, centroid plus per-sample cosine checks, fail-closed invalid/mismatch handling, cancellation, and clearing. Profile is stored in app-private SharedPreferences; no cloud transfer exists.
+- Added initial pure vector unit tests in `SpeakerVerifierTest.kt`. CI compilation/tests/lint are not yet run at this checkpoint. The similarity thresholds (centroid 0.72, per-sample 0.66) are experimental only and must be calibrated on POCO F3 before any production claim.
+- Existing VoiceService and MainActivity are not yet connected to this new engine in this stage. Therefore no user-facing enrollment or owner-only wake gating is implemented yet.
+- Files changed: `app/build.gradle`, `app/src/main/java/com/rani/ai/BundledModelInstaller.kt`, new `SpeakerEmbeddingEngine.kt`, new `SpeakerVerifier.kt`, new `app/src/test/java/com/rani/ai/SpeakerVerifierTest.kt`.
+- Status: model packaging and isolated implementation present; build/test pending; service/UI integration pending; device test pending.
