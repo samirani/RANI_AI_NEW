@@ -3163,3 +3163,16 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - نتیجه: باینری رسمی companion برای POCO F3 از نظر package، ABI، فایل مدل، native phonemizer، سرویس Android TTS، نبود permission اینترنت و امضا قابل استفاده/قابل نصب به نظر می‌رسد. این بررسی فقط ساختار و امضای APK را ثابت می‌کند؛ تولید صدای فارسی و عملکرد واقعی روی گوشی هنوز باید روی دستگاه تست شود.
 - محدودیت مجوز تأییدشده: phonemizer رسمی Piper تحت GPLv3 است؛ به همین دلیل companion مستقل باقی می‌ماند و در APK اصلی RANI ادغام نمی‌شود. workflow فقط گزارش را ذخیره کرد و باینری GPL را به artifact یا مخزن RANI منتقل نکرد.
 - تست‌های CI اصلاح fa/fas/per: run 361 و run 362 هر دو conclusion=success شدند؛ run 362 شامل تست‌های JUnit جدید locale است. build نهایی RANI با locale fix در run 363 هنوز در حال اجرا است؛ تا تکمیل Verify APK و artifact، نسخهٔ نهایی build تأیید نمی‌شود.
+
+
+## 2026-12-29T13:19:41+03:30 — build نهایی سورس فعلی پس از اصلاح locale موفق شد
+
+- build ایزولهٔ نهایی run 52494286732، run number 363، conclusion=success شد. تمام مراحل Setup، آماده‌سازی کلید persistent، Build APK، Verify APK و Upload artifact موفق‌اند.
+- دستور Gradle شامل :app:testDebugUnitTest، :app:lintDebug و :app:assembleDebug بود. مرحلهٔ stageRaniModelAssets نیز اجرا شد و چهار فایل Nava Nano و فایل Qwen3 را با pinهای تعریف‌شده دریافت کرد؛ Qwen تا byte 343490559 در rangeهای 32MiB دریافت شد. build نهایی در 1m36s موفق شد.
+- APK نهایی: package com.rani.ai؛ versionCode=363؛ versionName=2.9.0-build363؛ compileSdk=35؛ ABI=arm64-v8a؛ حجم 486746966 بایت؛ SHA-256 خود APK برابر 15e0da4477fd694e79aba10018cb6f08d900303cfdc85fb7f44d14b7ab7467d6.
+- امضای APK: V2=true و V3=true؛ گواهی persistent همان certificate شناخته‌شده با SHA-256 برابر 04b888616d1153974a3e2ec30a75cbdc1f15ed088665214b45033e6e55283bd5 است. package metadata، ABI، ZIP alignment و archive integrity همگی verify شدند و خطای ZIP وجود نداشت.
+- artifact نهایی: ID 18132953889؛ نام RANI-AI-APK-HEAD-final؛ حجم ZIP برابر 389853967 بایت؛ SHA-256 ZIP برابر 083611819d8cf1f3bae4d2743f72adcbf756c598bea97c4072ddaaf6eaadde47؛ run URL: https://github.com/samirani/RANI_AI_NEW/actions/runs/52494286732.
+- مقایسهٔ blob SHA بین main و شاخهٔ نهایی نشان داد RaniTTS.java، RaniTTSLocaleTest.java، app/build.gradle، AndroidManifest.xml و VoiceService.java دقیقاً یکسان‌اند؛ بنابراین APK نهایی شامل اصلاح fa/fas/per و تست‌های متناظر است و اختلاف شاخه فقط workflow/ابزارهای اعتبارسنجی و مستندسازی ایزوله است.
+- CI داخلی اصلاح locale و JUnit نیز موفق است: run 361 و run 362 هر دو conclusion=success. companion رسمی Piper هم با run 52494442085 موفق verify شد و hash/امضا/ABI/manifest آن ثبت شده است.
+- وضعیت پذیرش: build، تست‌های واحد، lint، model staging، APK signature، package، ABI و integrity در runner تأیید شده‌اند. نصب/به‌روزرسانی روی POCO F3، انتخاب Sherpa TTS Engine به‌عنوان موتور Android، شناسایی voice فارسی، تولید صدای واقعی، ادامهٔ صف پس از پایان/توقف و عملکرد در Airplane mode از راه دور قابل اثبات نیستند و هنوز Device-tested/Accepted اعلام نمی‌شوند. این موارد تنها مانع پذیرش نهایی‌اند و نیازمند اجرای نصب و تست روی خود گوشی هستند.
+- workflow موقت build فقط روی شاخهٔ rani-apk-validation-final-2026-12-29 اجرا شده؛ workflow اصلی main همچنان Internal Checks (No APK) است و build خودکار روی main فعال نشده است.
