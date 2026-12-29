@@ -2234,3 +2234,38 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - عبارت پایان نوبت فعلی «اوکی» است و UI دکمهٔ پایان ندارد؛ تست end-to-end گوشی باقی است.
 - این نوبت read-only بود و هیچ کد، permission، dependency، manifest، تنظیم، workflow، APK یا داده‌ای تغییر نکرد. ممنوعیت ساخت APK حفظ شد.
 - گام بعدی ممیزی: تکمیل بررسی دقیق ساختار model staging و build workflow فعلی، آزمون‌های موجود/نبود آزمون‌ها، lifecycle سرویس صوتی و خطاهای ASR/TTS؛ سپس ارائهٔ فهرست اصلاحات ایزوله و اولویت‌دار برای تأیید تغییر مشخص، پیش از هر تغییر محصولی.
+
+
+## 2026-12-29T18:51:06+03:30 — ممیزی read-only چرخهٔ ASR، بیدارباش، Qwen و جست‌وجوی آنلاین
+
+- محدودهٔ بررسی: `VoiceService.java`, `VoiceTurnRules.java`, `WakeWordManager.java`, `AudioRecorder.java`, `HybridSpeechManager.kt`, `LocalLanguageEngine.kt`, `RaniTTS.java`, `SearxngSearchClient.java`, `ChatMessageStore.java`, `MainActivity.java`, `app/build.gradle`, `.github/workflows/build.yml`, `VoiceTurnRulesTest.java` و لاگ run #402. فقط read-only؛ هیچ کد یا تنظیمی تغییر نکرد.
+
+### ASR و چرخهٔ گفتار
+- ورودی AudioRecord برابر mono PCM16 با نرخ 16 kHz است؛ Sherpa OnlineRecognizer از Nava Nano Q8 با 16 kHz/80-dim، CPU و دو thread استفاده می‌کند. مسیر پردازش PCM16 به float نرمال می‌شود؛ خطاهای پردازش ASR از `getLastError()` به `failVoiceService()` منتقل می‌شوند.
+- بیدارباش «سلام رانی» از متن ASR تشخیص داده می‌شود و مدل keyword-spotting مستقل وجود ندارد. `WakeWordManager` برای تحمل خطای تشخیص، فاصلهٔ ویرایشی حداکثر 1 را برای واژهٔ «رانی» می‌پذیرد؛ false wake، latency و مصرف باتری روی POCO F3 اندازه‌گیری نشده است.
+- قطعه‌های نهایی ASR در `pendingTurn` جمع می‌شوند و فقط واژهٔ پایانی «اوکی» نوبت را نهایی می‌کند. مکث به‌تنهایی پایان نوبت نیست؛ این با نیازمندی ثبت‌شده سازگار است. دکمهٔ پایان نوبت در UI دیده نشد.
+- **اشکال مشخص در مسیر wake-remainder:** `WakeWordManager.extractAfterWakePhrase()` متن پس از «سلام رانی» را برمی‌گرداند و `VoiceService.beginCommandListening(initialText)` آن را مستقیماً در `pendingTurn` می‌گذارد؛ اما این مسیر قبل از ادامهٔ شنیدن، `VoiceTurnRules.endsWithOk(initialText)` را بررسی نمی‌کند. بنابراین فرمان یک‌نفس مانند «سلام رانی دوربین رو باز کن اوکی» ممکن است در همان نوبت نهایی نشود و رانی دوباره منتظر گفتار/«اوکی» بماند. این مورد یک باگ source-level قابل بازتولید از منطق فعلی است؛ هنوز اصلاح یا تست نشده است.
+- `VoiceService` پس از دریافت فرمان از ASR، کار را به thread جداگانه می‌سپارد؛ پاسخ نهایی در ChatMessageStore ثبت می‌شود و callback صف TTS برای ادامهٔ ضبط استفاده می‌شود. `AudioRecorder.stop()` ضبط را متوقف می‌کند، thread را تا 1.5 ثانیه join می‌کند و سپس recorder را آزاد می‌کند. در کد مرورشده مسیر اصلی خطای میکروفون/ASR به status و stopSelf می‌رسد.
+- TTS از Android TextToSpeech و صدای فارسی آفلاین نصب‌شده استفاده می‌کند؛ اگر صدا آماده نباشد متن پاسخ در چت می‌ماند. آزمون واقعی AvaCore/صدای فارسی و callbackها روی POCO F3 انجام نشده است.
+
+### موتور Qwen و مدیریت خطا
+- Qwen3 فقط با Backend.CPU بارگذاری می‌شود، خروجی حداکثر 220 token دارد، تاریخچهٔ محدود هفت پیام اخیر را می‌سازد و memory شخصی را جداگانه وارد prompt می‌کند.
+- قبل از ایجاد Engine، کد حداقل 2250 MiB حافظهٔ آزاد گزارش‌شده توسط ActivityManager می‌خواهد. این guard بر مبنای گزارش peak RSS دستگاه دیگری طراحی شده؛ نه اندازه‌گیری POCO F3. تغییر آستانه بدون اندازه‌گیری واقعی خطر OOM دارد و در این ممیزی تغییر داده نشد.
+- **اشکال تشخیصی:** `LocalLanguageEngine.respond()` استثناهای `sendMessage/buildPrompt` را با `catch (_: Throwable) { null }` می‌بلعد و خطای inference جداگانه‌ای در `lastInitializationError` ثبت نمی‌کند. در نتیجه OfflineBrain ممکن است فقط پیام عمومی «پاسخ معتبر تولید نکرد» بدهد و علت اصلی inference مشخص نشود. این با الزام خطای دقیق ناسازگار است؛ هنوز اصلاح نشده است.
+- پرامپت سیستم هنوز تماس را منوط به تأیید گفتاری دوم می‌داند؛ این تعارض با نیازمندی تماس ثبت‌شده در بخش 2026-12-29T01:15 قبلاً در ممیزی تماس ثبت شده است.
+
+### جست‌وجوی آنلاین و حریم خصوصی
+- رابط MainActivity امکان روشن/خاموش کردن جست‌وجوی آنلاین، آزمایش اتصال و ثبت endpoint سفارشی HTTPS را دارد؛ endpoint سفارشی باید root URL بدون path/query/userinfo باشد و اول از فهرست عمومی امتحان می‌شود.
+- `SearxngSearchClient` queryهای شخصی/حساس، ایمیل، IP و رشته‌های دارای 7 رقم یا بیشتر را مسدود می‌کند؛ نتیجه‌ها به‌عنوان زمینهٔ غیرقابل اعتماد به Qwen داده می‌شوند. سقف کلی 30 ثانیه، سقف پاسخ 700,000 نویسه و cooldown برای HTTP 403/429 وجود دارد.
+- **اشکال تشخیصی:** رشتهٔ `failures` در کلاینت ساخته و پر می‌شود، اما هیچ‌وقت برگردانده، ذخیره یا در Diagnostics ثبت نمی‌شود؛ خروجی نهایی در شکست‌ها صرفاً `null` است. در نتیجه تفاوت بین 429، timeout، endpoint نامعتبر و نتیجهٔ خالی برای برنامه/کاربر قابل تشخیص نیست. endpointهای عمومی در run #402 از GitHub runner همگی 429 داده‌اند؛ endpoint واقعی کاربر هنوز تست نشده است.
+
+### تاریخچهٔ گفتگو و تست‌ها
+- `ChatMessageStore` حداکثر 300 پیام نهایی را در SharedPreferences به شکل JSON ذخیره می‌کند؛ این داده app-private است اما رمزنگاری at-rest ندارد. حافظهٔ شخصی در `LocalMemoryStore` جداگانه AES-GCM رمزنگاری شده است. هیچ متن خام صدا در این مسیر ذخیره نمی‌شود.
+- تست فعلی `VoiceTurnRulesTest.java` هشت متد تست برای timeout جست‌وجو، پایان «اوکی»، نرمال‌سازی، حافظهٔ صریح، فیلتر query و parser یادآوری دارد. منطق تماس، wake-remainder، AudioRecord، ASR واقعی، مدل Qwen، TTS، SAF فایل و lifecycle سرویس تست واحد/یکپارچهٔ مشاهده‌شده ندارند.
+- لاگ run #402 نشان می‌دهد `:app:compileDebugKotlin`, `:app:compileDebugJavaWithJavac`, `:app:compileDebugUnitTestJavaWithJavac`, `:app:testDebugUnitTest` و `:app:lintDebug` موفق شده‌اند؛ `compileDebugUnitTestKotlin` و `processDebugUnitTestJavaRes` از نوع NO-SOURCE هستند چون تست‌ها Java هستند. workflow عمداً `-x stageRaniModelAssets` می‌زند و هیچ task تولید APK ندارد. این CI برای همان commit معتبر است؛ مدل‌گذاری، APK و runtime گوشی را ثابت نمی‌کند.
+
+### وضعیت و گام بعد
+- یافتهٔ جدید با اولویت بالا: پایان‌نشدن فرمان یک‌نفس در wake-remainder وقتی «اوکی» در همان utterance آمده است.
+- یافتهٔ جدید با اولویت متوسط: بلعیده‌شدن خطاهای inference Qwen و نبود گزارش دقیق شکست endpointهای SearXNG.
+- این نوبت فقط ممیزی read-only بود؛ هیچ کد، permission، dependency، manifest، تنظیم، workflow، APK یا داده‌ای تغییر نکرد. ممنوعیت ساخت APK حفظ شد.
+- ادامهٔ کار: تکمیل بررسی همهٔ مسیرهای باقیمانده و test inventory؛ سپس پس از پایان audit و تأیید تغییر مشخص، اصلاح کوچک wake-remainder با تست واحد، افزودن ثبت خطای inference بدون افشای متن/دادهٔ خصوصی، و وضعیت تشخیصی SearXNG. هیچ آستانهٔ RAM یا منطق wake-word بدون دادهٔ POCO F3 تغییر نکند.
