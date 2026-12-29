@@ -204,7 +204,7 @@ public class MainActivity extends Activity {
         composer.addView(micState);
         root.addView(composer, params(-1, -2, 0, 0, 0, 8));
 
-        TextView footer = text("RANI AI  •  نسخه 2.9.0 آزمایشی", 10, Color.rgb(105, 125, 155), false);
+        TextView footer = text("RANI AI  •  نسخه 2.10.0 آزمایشی", 10, Color.rgb(105, 125, 155), false);
         footer.setGravity(Gravity.CENTER);
         footer.setPadding(0, dp(8), 0, 0);
         root.addView(footer);
