@@ -2896,3 +2896,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - محدودیت/نتیجهٔ مهم: این PASS فقط ثابت می‌کند آرشیو Amir سالم دریافت و با runtime قدیمی Sherpa 1.13.3 روی Linux CPU صدای WAV تولید می‌کند. این نتیجه سازگاری با Sherpa 2.0.4 موجود در RANI را ثابت نمی‌کند؛ در 2.x phonemizer از Sherpa جدا شده است و زنجیرهٔ frontend اندروید/ARM64 و مجوز GPL اجزای eSpeak/Piper phonemizer باید حل شود. همچنین کیفیت شنیداری هنوز باید توسط کاربر با فایل WAV و سپس روی POCO F3 ارزیابی شود.
 - وضعیت AvaCore: تا زمانی که ادغام مستقل با Sherpa 2.0.4، frontend و مجوزها، تست آفلاین روی POCO F3، عملکرد/مصرف منابع و مسیر fallback موفق نشده، AvaCore را غیرفعال یا حذف نکن.
 - وضعیت: **بستهٔ مدل دریافت و صحت‌سنجی اولیه شد؛ WAV مستقل با موفقیت تولید شد؛ ادغام RANI انجام نشده؛ Android/POCO F3 تست نشده؛ APK ساخته نشده است.**
+
+
+## 2026-12-29T11:05:02+03:30 — به‌روزرسانی محافظه‌کارانهٔ ابزار ساخت و رفع هشدار Kotlin
+- پیش از تغییر، HEAD شاخهٔ main برابر `2751fc410cc36523f04cb93bf03bead18aa0c2f7` بود؛ سند مادر، گزارش ممیزی، دو workflow و فایل `HybridSpeechManager.kt` از همان شاخه خوانده شدند.
+- نسخهٔ Gradle در workflow داخلی از 8.14.4 به **8.14.9** ارتقا یافت؛ این آخرین وصلهٔ خط 8.14 و گزینهٔ محافظه‌کارانه برای AGP 8.13.2 فعلی است. مهاجرت به Gradle 9.x و AGP 9.x عمداً انجام نشد، چون تغییر major نیازمند بررسی سازگاری و رفع deprecationهاست و نباید بدون آزمون ریسک regressions ایجاد کند.
+- GitHub Actions: `actions/checkout` از v4 به v5 (Node 24)، `actions/setup-python` از v5 به v7 و `actions/upload-artifact` از v4 به v6 (Node 24) در workflow اعتبارسنجی Piper ارتقا یافتند. در workflow داخلی checkout نیز به v5 ارتقا یافت. نسخه‌های جاوا و setup-gradle حفظ شدند.
+- هشدار کامپایل Kotlin در `HybridSpeechManager.kt:31` بررسی شد: تابع `getLastErrorMessage()` مقدار non-null برمی‌گرداند و Elvis fallback زائد بود؛ عملگر زائد حذف شد، بدون تغییر رفتار خطا.
+- نسخه‌های AGP 8.13.2، Kotlin plugin 2.4.0، Sherpa-ONNX Android 2.0.4 و LiteRT-LM 0.20.0 فعلاً حفظ شدند؛ ارتقای عمدهٔ این اجزا تا دریافت ماتریس سازگاری و تست کامل به تعویق افتاد.
+- اجرای قبلی `52467992603` موفق بود، اما با Gradle 8.14.4 اجرا شده و log آن هشدار «Gradle out of date»، هشدار Elvis زائد و deprecationهای Gradle را نشان می‌داد. این commit باید با CI تازه اعتبارسنجی شود؛ تا پیش از نتیجهٔ CI هیچ ادعای رفع کامل خطاها نمی‌شود.
+- این تغییر فقط ابزار CI و یک هشدار کامپایل را هدف گرفت؛ هیچ APK ساخته/امضا/منتشر نشده و هیچ تستی روی POCO F3 انجام نشده است. AvaCore و مسیر فعلی TTS دست‌نخورده باقی ماندند.
+- موارد باز: اجرای workflowهای پس از commit؛ بررسی deprecationهای Gradle با `--warning-mode all`؛ بررسی وابستگی‌های transitive و نسخه‌های جدید AGP/Kotlin/Sherpa/LiteRT در شاخهٔ آزمایشی جداگانه؛ حل frontend مجاز Piper برای Sherpa 2.0.4؛ تست واقعی روی POCO F3.
+- این ورودی، هر یادداشت قدیمی‌تر دربارهٔ نسخهٔ Gradle 8.14.4 یا هشدار Elvis را به‌عنوان وضعیت تاریخی مشخص می‌کند؛ نتیجهٔ CI پس از این commit مرجع وضعیت جدید خواهد بود.
