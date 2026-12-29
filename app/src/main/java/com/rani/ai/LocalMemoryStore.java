@@ -61,8 +61,8 @@ public final class LocalMemoryStore {
         return removed && write(context, next);
     }
 
-    public static synchronized void clear(Context context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_DATA).commit();
+    public static synchronized boolean clear(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_DATA).commit();
     }
 
     public static synchronized String getMemoryText(Context context) {
@@ -91,8 +91,8 @@ public final class LocalMemoryStore {
             case FORGET_ONE:
                 return forget(context, parsed.value) ? "آن مورد از حافظهٔ محلی حذف شد." : "موردی با این متن در حافظه پیدا نکردم.";
             case FORGET_ALL:
-                clear(context);
-                return "تمام یادآوری‌های ذخیره‌شده از حافظهٔ محلی پاک شد.";
+                return clear(context) ? "تمام یادآوری‌های ذخیره‌شده از حافظهٔ محلی پاک شد."
+                        : "پاک‌کردن حافظهٔ محلی در سیستم ذخیره‌سازی ناموفق بود.";
             case LIST:
                 if (!isEnabled(context)) return "حافظهٔ محلی خاموش است.";
                 String memory = getMemoryText(context);
