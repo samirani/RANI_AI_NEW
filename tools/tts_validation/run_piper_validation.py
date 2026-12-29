@@ -20,7 +20,9 @@ ARCHIVE_URL = (
     "https://github.com/k2-fsa/sherpa-onnx/releases/download/"
     "tts-models/vits-piper-fa_IR-amir-medium.tar.bz2"
 )
-EXPECTED_MODEL_SHA256 = "5a832803df099857d92cf7ec1e340c7ef6910433f089d9aca9ff1ebf9b7fa6c5"
+EXPECTED_ARCHIVE_SHA256 = "46af65c1cdd86ec300db3998f2bf31a68d9e38da930c0655c1ff6f610e84f864"
+EXPECTED_MODEL_SHA256 = "ec6cf5d89067fcf72c410206d42b83ebaf95ee8219ecd169c85c6868a2ab977c"
+EXPECTED_TOKENS_SHA256 = "ef3a7e4a8d1af0c9d4dc45aaae1a6242ebe24a7ed6f3d025a49eb29682784c6d"
 TEST_TEXT = (
     "سلام رانی. حالت چطوره؟ امروز ساعت ۱۸ و ۳۰ دقیقه است. "
     "من می‌خواهم صدای فارسی را کاملاً آفلاین آزمایش کنم."
@@ -51,6 +53,9 @@ def main() -> int:
 
     if ARCHIVE.stat().st_size < 10_000_000:
         raise RuntimeError(f"Model archive unexpectedly small: {ARCHIVE.stat().st_size} bytes")
+    archive_hash = sha256(ARCHIVE)
+    if archive_hash != EXPECTED_ARCHIVE_SHA256:
+        raise RuntimeError(f"Archive SHA-256 mismatch: expected {EXPECTED_ARCHIVE_SHA256}, got {archive_hash}")
 
     with tarfile.open(ARCHIVE, "r:bz2") as bundle:
         bundle.extractall(ROOT, filter="data")
@@ -64,6 +69,9 @@ def main() -> int:
     espeak_data = model_dir / "espeak-ng-data"
     if not tokens.is_file() or tokens.stat().st_size < 100:
         raise RuntimeError("Missing or invalid tokens.txt")
+    tokens_hash = sha256(tokens)
+    if tokens_hash != EXPECTED_TOKENS_SHA256:
+        raise RuntimeError(f"Tokens SHA-256 mismatch: expected {EXPECTED_TOKENS_SHA256}, got {tokens_hash}")
     if not espeak_data.is_dir() or not any(espeak_data.iterdir()):
         raise RuntimeError("Missing or empty espeak-ng-data directory")
 
@@ -81,10 +89,12 @@ def main() -> int:
     metadata = {
         "archive_url": ARCHIVE_URL,
         "archive_bytes": ARCHIVE.stat().st_size,
+        "archive_sha256": archive_hash,
         "model": str(model),
         "model_bytes": model.stat().st_size,
         "model_sha256": model_hash,
         "tokens_bytes": tokens.stat().st_size,
+        "tokens_sha256": tokens_hash,
         "espeak_data_files": sum(1 for p in espeak_data.rglob("*") if p.is_file()),
         "license_and_model_docs": licenses,
         "runtime_test": "Sherpa-ONNX Python 1.13.3 (pre-v2 phonemizer bundled)",
