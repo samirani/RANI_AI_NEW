@@ -1,7 +1,7 @@
 name: RANI AI Internal Checks (No APK)
 
-# Deliberately manual-only during remediation. This workflow never assembles,
-# signs, uploads, or publishes an APK.
+# Pushes to app sources run internal unit tests and lint automatically.
+# This workflow never assembles, signs, uploads, or publishes an APK.
 on:
   push:
     branches: [main]
