@@ -2648,3 +2648,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 ## 2026-12-29T10:13:00+03:30 — بازبینی کامپایل کلاینت جست‌وجو
 - بازبینی ایستای تغییرات endpoint سفارشی یک تعارض نام محلی را در overload جدید `search(Context, String)` آشکار کرد: نام پارامتر Context و StringBuilder نتیجه یکسان بود. StringBuilder به `resultContext` تغییر نام داد تا خطای کامپایل Java رخ ندهد.
 - فایل تغییرکرده: `SearxngSearchClient.java`. این اصلاح پیشگیرانه است و نتیجهٔ CI نهایی هنوز در انتظار است.
+
+
+## 2026-12-29T10:14:00+03:30 — پیاده‌سازی یادآورهای محلی
+- parser فرمان‌های صریح یادآوری اضافه شد؛ از زمان نسبی ثانیه/دقیقه/ساعت و ساعت محلی HH:mm پشتیبانی می‌کند. عبارت‌های فهرست و پاک‌کردن همه نیز پشتیبانی می‌شوند.
+- یادآورها با AlarmManager و `setAndAllowWhileIdle` زمان‌بندی می‌شوند؛ زمان‌بندی عمداً exact نیست تا به مجوز ویژهٔ exact alarm نیاز نباشد. داده‌ها در SharedPreferences محلی ذخیره می‌شوند، اعلان از طریق NotificationCompat نمایش داده می‌شود و پس از راه‌اندازی مجدد دستگاه از `BOOT_COMPLETED` مجدداً زمان‌بندی می‌شوند.
+- اگر اعلان‌های برنامه خاموش باشند، فرمان به کاربر هشدار می‌دهد که برای مشاهدهٔ اعلان مجوز را فعال کند؛ یادآوری‌ها به سرور ارسال نمی‌شوند.
+- فایل‌های جدید: `ReminderCommandParser.java`, `ReminderManager.java`, `ReminderReceiver.java`, `ReminderBootReceiver.java`. فایل‌های تغییرکرده: `OfflineBrain.java`, `AndroidManifest.xml`, `LocalLanguageEngine.kt`, `VoiceTurnRulesTest.java`.
+- تست واحد برای parse فرمان نسبی، فهرست و پاک‌کردن اضافه شد. CI این نسخه هنوز اجرا/تأیید نشده است؛ هیچ APK ساخته نمی‌شود.
