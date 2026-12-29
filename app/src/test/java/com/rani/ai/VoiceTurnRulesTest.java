@@ -23,6 +23,14 @@ public class VoiceTurnRulesTest {
         assertEquals("کتاب رو بده", PersianLanguage.normalize("کتاب را بده"));
     }
 
+    @Test public void memoryCommandsRequireExplicitPhrases() {
+        assertEquals(MemoryCommandParser.Action.REMEMBER, MemoryCommandParser.parse("یادت باشه من قهوه دوست دارم").action);
+        assertEquals("من قهوه دوست دارم", MemoryCommandParser.parse("یادت باشه من قهوه دوست دارم").value);
+        assertEquals(MemoryCommandParser.Action.LIST, MemoryCommandParser.parse("چی یادت هست").action);
+        assertEquals(MemoryCommandParser.Action.FORGET_ALL, MemoryCommandParser.parse("حافظه رانی رو پاک کن").action);
+        assertEquals(MemoryCommandParser.Action.NONE, MemoryCommandParser.parse("سلام رانی").action);
+    }
+
     @Test public void sleepPhraseIsIndependentAndExact() {
         assertTrue(VoiceTurnRules.isSleepPhrase("شب خوش رانی"));
         assertTrue(VoiceTurnRules.isSleepPhrase("شب‌خوش رانی"));
