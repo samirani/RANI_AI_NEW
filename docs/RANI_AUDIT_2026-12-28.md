@@ -2653,3 +2653,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - وضعیت پذیرش: مدل و تولید WAV روی Linux runner = تأییدشده؛ ساختار companion Android = تأییدشده؛ unit locale tests = تأییدشده؛ صدای واقعی در Android، تشخیص Voice توسط RANI، گفتار فارسی در حالت airplane، کیفیت/طبیعی‌بودن صدای مردانه، latency/RAM/CPU/دما/باتری و صف/callback روی POCO F3 = هنوز Device-tested/Accepted نیست.
 - گام بعدی مجاز بدون تغییر APK: نصب companion رسمی arm64-v8a به‌صورت برنامهٔ جدا، انتخاب آن به‌عنوان موتور پیش‌فرض Text-to-Speech در تنظیمات Android، بررسی نمایش Voice فارسی و سپس تست پاسخ رانی در حالت آنلاین و Airplane mode. تا انجام این تست هیچ ادعای «صدای فارسی آفلاین روی گوشی کار می‌کند» ثبت نشود.
 - این مدخل فقط مستندات را به‌روز می‌کند؛ هیچ تغییر سورس یا محصولی مجاز/اعمال نشده است.
+
+
+## 2026-12-29T22:12:00+03:30 — گزارش نصب companion صدای فارسی روی گوشی
+
+- کاربر اعلام کرد فایل APK مستقل موتور رسمی Sherpa-ONNX TTS Engine نسخهٔ 2.0.4 با مدل Piper `fa_IR-amir-medium` را روی گوشی نصب کرده است.
+- این فقط گزارش نصب از سوی کاربر است؛ هنوز انتخاب موتور در تنظیمات Android، شناسایی voice فارسی، تولید و پخش صدای واقعی از RANI، عملکرد آفلاین/Airplane mode، کیفیت/سرعت و مصرف منابع تأیید نشده‌اند.
+- اقدام بعدی بدون تغییر کد: کاربر از تنظیمات Android بخش Text-to-speech output موتور Sherpa-ONNX را انتخاب کند و سپس وجود voice فارسی Amir را بررسی کند. پس از آن RANI در حالت آنلاین و Airplane mode آزمایش شود.
+- هیچ کد، dependency، permission، manifest، تنظیم پروژه یا APK اصلی RANI تغییر نکرده است.
