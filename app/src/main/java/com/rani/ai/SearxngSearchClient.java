@@ -103,7 +103,9 @@ public final class SearxngSearchClient {
     private static boolean isValidEndpoint(String value) {
         if (value == null || value.trim().isEmpty()) return false;
         Uri uri = Uri.parse(value.trim());
+        String path = uri.getPath();
         return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                && (path == null || path.isEmpty() || "/".equals(path))
                 && uri.getUserInfo() == null && uri.getQuery() == null && uri.getFragment() == null;
     }
 }
