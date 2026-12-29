@@ -4,7 +4,7 @@ name: RANI AI Internal Checks (No APK)
 # This workflow never assembles, signs, uploads, or publishes an APK.
 on:
   push:
-    branches: [main]
+    branches: [main, upgrade/agp-9.4.1-gradle-9.8.1-diagnostics]
     paths:
       - "app/**"
       - ".github/workflows/build.yml"
