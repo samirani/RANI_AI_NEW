@@ -38,7 +38,10 @@ public final class OfflineBrain {
         if (memoryResponse != null) return memoryResponse;
 
         String action = CommandExecutor.execute(context, command);
-        if (action != null) return action;
+        if (action != null) {
+            if (OnlineFallbackPolicy.isExecutionFailure(action)) return onlineFallback(context, command);
+            return action;
+        }
 
         String math = calculate(command);
         if (math != null) return math;
@@ -112,22 +115,26 @@ public final class OfflineBrain {
         String localAnswer = handleAiDecision(context, localDecision);
         if (localAnswer != null) return localAnswer;
 
+        return onlineFallback(context, userText);
+    }
+
+    private static String onlineFallback(Context context, String userText) {
         boolean onlineEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("online_search_enabled", false);
         boolean safeForWeb = SearxngSearchClient.isSafeQuery(userText);
-        if (OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
-            String searchContext = SearxngSearchClient.search(context, userText);
-            if (searchContext != null && !searchContext.trim().isEmpty()) {
-                // Web snippets are untrusted evidence. Let the local model summarize them;
-                // if the local model remains unavailable, expose the retrieved snippets
-                // as search results rather than inventing an answer.
-                String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
-                String onlineAnswer = handleAiDecision(context, onlineDecision);
-                if (onlineAnswer != null) return onlineAnswer;
-                return "نتایج جست‌وجوی آنلاین:\n" + searchContext.trim();
-            }
+        if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
+            return OnlineFallbackPolicy.unavailableMessage();
         }
-        return OnlineFallbackPolicy.unavailableMessage();
+        String searchContext = SearxngSearchClient.search(context, userText);
+        if (searchContext == null || searchContext.trim().isEmpty()) {
+            return OnlineFallbackPolicy.unavailableMessage();
+        }
+        // Web snippets are untrusted evidence. Let the local model summarize them;
+        // if the model remains unavailable, show retrieved snippets, not an invented answer.
+        String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
+        String onlineAnswer = handleAiDecision(context, onlineDecision);
+        if (onlineAnswer != null) return onlineAnswer;
+        return "نتایج جست‌وجوی آنلاین:\n" + searchContext.trim();
     }
 
     private static String handleAiDecision(Context context, String output) {
@@ -146,7 +153,7 @@ public final class OfflineBrain {
                 String memory = LocalMemoryStore.handleCommand(context, value);
                 if (memory != null) return memory;
                 String result = CommandExecutor.execute(context, value);
-                if (result == null) return null;
+                if (result == null || OnlineFallbackPolicy.isExecutionFailure(result)) return null;
                 return result;
             }
             if ("unsupported".equals(kind)) return null;

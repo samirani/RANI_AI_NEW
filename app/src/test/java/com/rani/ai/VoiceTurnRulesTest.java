@@ -122,5 +122,10 @@ public class VoiceTurnRulesTest {
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, true, true));
         assertTrue(OnlineFallbackPolicy.shouldSearch(true, true, false));
         assertEquals("نمی‌تونم", OnlineFallbackPolicy.unavailableMessage());
+        assertTrue(OnlineFallbackPolicy.isExecutionFailure("این برنامه روی گوشی پیدا نشد."));
+        assertTrue(OnlineFallbackPolicy.isExecutionFailure("نتونستم این فرمان رو اجرا کنم."));
+        assertTrue(OnlineFallbackPolicy.isExecutionFailure("برای کنترل چراغ‌قوه، اجازه دوربین لازم است."));
+        assertFalse(OnlineFallbackPolicy.isExecutionFailure("چراغ‌قوه روشن شد."));
+        assertFalse(OnlineFallbackPolicy.isExecutionFailure("شماره‌گیر باز شد تا خودت تماس را آغاز کنی."));
     }
 }
