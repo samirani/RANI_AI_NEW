@@ -3153,3 +3153,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - در زمان این بررسی، هیچ artifactی در فهرست artifactهای run وجود نداشت؛ بنابراین هنوز نمی‌توان ساخت موفق یا وجود فایل APK را تأیید کرد.
 - لینک run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52626678040
 - پیگیری لازم: پس از پایان job، conclusion نهایی و artifact شامل app-debug.apk و SHA256SUMS.txt بررسی شود. تا آن زمان فایل APK تحویل‌شده محسوب نمی‌شود.
+
+
+## 2026-12-30T01:55:19+03:30 — نتیجهٔ نهایی ساخت دستی APK
+
+- اجرای GitHub Actions run #1 (ID 52626678040) برای workflow «RANI AI Manual APK Build» روی شاخهٔ main و commit مبنای 3a92628007e6fc9518dfb060152231e4a1818972 با وضعیت completed و conclusion=success پایان یافت.
+- تمام مراحل job موفق شدند: Checkout، آماده‌سازی Java 17 و Gradle، اجرای unit tests و lint، staging و بررسی مدل‌های pin‌شده، assembleDebug، بررسی خروجی APK، بارگذاری artifact و Build summary.
+- artifact معتبر در GitHub ثبت شد: rani-ai-debug-apk-1، artifact ID 18190180849، حجم 389,866,028 بایت، تاریخ انقضا 2027-01-12T22:24:58Z. لینک run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52626678040
+- GitHub برای آرشیو artifact digest برابر sha256:7c16832394b15bc34fe2c05665aaa4fd040355ab3ec88c2cacd5e5de6ce1fa6a گزارش کرده است. این digest مربوط به ZIP artifact است، نه لزوماً خود APK؛ SHA-256 مستقل فایل APK هنوز از داخل آرشیو تأیید نشده است.
+- تلاش برای دریافت آرشیو از اتصال GitHub انجام شد، اما بررسی محتوای ZIP در محیط فعلی به‌علت خطای ابزار container کامل نشد. بنابراین نام دقیق فایل‌های داخل آرشیو و مقدار SHA256SUMS.txt هنوز مستقل خوانده نشده‌اند.
+- نتیجهٔ build و آپلود artifact تأییدشده است؛ اما نصب، سازگاری امضا با نسخهٔ فعلی، و تست عملکرد روی POCO F3/Android 13 هنوز انجام نشده و نباید device-tested یا accepted اعلام شود. در صورت signature mismatch، نسخهٔ فعلی حذف نشود.
