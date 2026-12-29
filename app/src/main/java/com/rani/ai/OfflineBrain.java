@@ -31,6 +31,9 @@ public final class OfflineBrain {
             return "حالت جست‌وجوی آنلاین خاموش شد؛ از این به بعد درخواست جست‌وجوی تازه‌ای ارسال نمی‌شود.";
         }
 
+        String memoryResponse = LocalMemoryStore.handleCommand(context, raw);
+        if (memoryResponse != null) return memoryResponse;
+
         String action = CommandExecutor.execute(context, command);
         if (action != null) return action;
 
