@@ -2581,3 +2581,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Corrected the speech-recognition recovery prompt in `VoiceService.java`: it now instructs the user to end the turn with «اوکی», not the retired «تموم شد» phrase. Source scan found no remaining old endpoint phrase in the active VoiceService source.
 - GitHub Actions run 52414032010 completed successfully for Gradle internal checks after the Kotlin brace fix and optional-search UI/status updates. This run preceded the added `VoiceTurnRulesTest` suite and the final recovery-prompt wording correction; a newer run is required for those exact latest sources.
 - No APK build, signing, upload, or release was run.
+
+
+## 2026-12-29T10:05:00+03:30 — آغاز اجرای جامع قابلیت‌ها با مجوز فراگیر کاربر
+- کاربر دستور داد همهٔ موارد باقی‌مانده بدون درخواست تأیید جداگانه، مرحله‌به‌مرحله اصلاح و تکمیل شوند و پیشرفت در سند مادر همراه با تاریخ و ساعت ثبت شود. این دستور با مجوز فراگیر قبلی سازگار است.
+- پیش از هر تغییر، هر دو سند و آخرین CI بررسی شدند. آخرین commit شاخهٔ main در این بررسی: `d616d17fe257d07cb878f64ba83e700d391f7625`.
+- CI run `52414348430`: کامپایل Kotlin و Java موفق؛ از ۳ تست واحد، ۱ تست شکست خورد: `VoiceTurnRulesTest.sleepPhraseIsIndependentAndExact` در خط ۲۱. job جست‌وجو موفق بود، اما این نتیجه endpoint عمومی یا کارکرد روی POCO F3 را تأیید نمی‌کند.
+- اقدام بعدی: تشخیص و اصلاح حداقلی تست شکست‌خورده، اجرای مجدد unit tests و lint؛ سپس تکمیل مرحله‌ای حافظهٔ رضایت‌محور، یادآورها، فرمان‌ها، کشف برنامه‌ها، تشخیص گوینده و سایر موارد سند مادر، با شواهد تست.
+- قیدها: حفظ نسخهٔ سالم و مسیر آفلاین؛ عدم ارسال دادهٔ شخصی؛ عدم اعتماد به endpoint عمومی تأییدنشده؛ عدم ساخت/امضا/انتشار APK تا موفقیت تمام تست‌های داخلی؛ تست گوشی فقط با اجرای واقعی قابل تأیید است.
+- در این نقطه فقط وضعیت و برنامه ثبت شده؛ سورس برنامه هنوز تغییر نکرده است.
