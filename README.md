@@ -2,7 +2,7 @@
 
 RANI AI is a Persian-first Android voice assistant project for **Xiaomi POCO F3 / Android 13**. The project is developed through GitHub and mobile-friendly workflows; a laptop or Android Studio is not assumed.
 
-> **Current state: source remediation only. The main-branch workflow runs unit tests and lint on relevant pushes/PRs or manual dispatch; it does not assemble, sign, upload, or publish an APK. A separate owner-speaker trial workflow still auto-builds an APK on pushes to its feature branch; that branch must not receive pushes until the trial workflow is hard-disabled and the user separately authorizes a build.**
+> **Current state: source remediation only. The main-branch workflow runs unit tests and lint on relevant pushes/PRs or manual dispatch; it does not assemble, sign, upload, or publish an APK. Several legacy/experimental branches still contain push-triggered APK workflows; no push or dispatch to those branches is allowed until every APK workflow is hard-disabled and the user separately authorizes a build.**
 
 ## Product requirements
 
@@ -40,7 +40,7 @@ Qwen3-0.6B is a compact local fallback, not a substitute for a large general rea
 - Speech engine migration notes: [docs/SPEECH_ENGINE_MIGRATION.md](docs/SPEECH_ENGINE_MIGRATION.md)
 - Legacy Persian specification: [docs/RANI_PROJECT_SPEC_FA.md](docs/RANI_PROJECT_SPEC_FA.md) (historical only; the master spec takes precedence)
 
-The main-branch GitHub Actions workflow runs unit tests/lint only and has no APK assembly, signing, upload, or release steps. However, the separate speaker-trial workflow on `feature/owner-speaker-verification-sherpa` still builds a debug APK on push, so the no-build hold is not yet global. Do not push to that branch or dispatch its workflow. Before any future build, hard-disable that trial workflow and obtain separate build authorization. Future release builds must use a persistent signing key; disposable GitHub debug signing is not acceptable for update installs.
+The main-branch GitHub Actions workflow runs unit tests/lint only and has no APK assembly, signing, upload, or release steps. However, the no-build hold is not global. Active APK workflows remain on `feature/owner-speaker-verification-sherpa`, `feature/persian-offline-piper-tts`, `feature/shenava-rizeh-asr`, `feature/speaker-verification-spike`, `fix/direct-voice-enrollment`, `rani-apk-validation-2026-12-29`, `rani-apk-validation-final-2026-12-29`, `rani-v2-clean`, `rani-v2-real-assistant`, and `rani-v2.2-voice-fix`; `prebuild/final-audit-2026-12-28` also has a manual `allow_build=true` gate. Do not push or dispatch any of these branches. Before any future build, hard-disable all APK-producing workflows and obtain separate build authorization. Future release builds must use a persistent signing key; disposable GitHub debug signing is not acceptable for update installs.
 
 ## Current blockers
 
@@ -68,3 +68,11 @@ The checked-in main source includes optional SearXNG metasearch and declares INT
 - Draft PR #13 is open and not merged. Its current source uses WeSpeaker VoxCeleb ResNet34, although the PR body still says CAM++. The model repository advertises Apache-2.0, while upstream WeSpeaker documentation states pretrained model licensing follows the dataset and cites CC BY 4.0 for VoxCeleb; preserve notices and resolve this before redistribution.
 - The trial branch is 56 commits ahead and 80 behind main. Do not merge it wholesale. It needs selective porting after source reconciliation, Persian/noisy-environment validation, speaker failure diagnostics, longer command-audio support, approved enrollment phrases and UI/consent review.
 - The main app has no general offline knowledge pack/RAG and no complete file manager. The 106-rule `OfflineKnowledge` table is not a downloadable knowledge base; the SAF picker is not a file manager.
+
+
+### Complete no-build branch inventory (2026-12-29)
+
+- Main and the audit/device/contacts branches have a no-APK workflow or hard-false build job.
+- Push-triggered APK workflows remain on: `feature/owner-speaker-verification-sherpa` (separate trial workflow), `feature/persian-offline-piper-tts`, `feature/shenava-rizeh-asr`, `feature/speaker-verification-spike`, `fix/direct-voice-enrollment`, `rani-apk-validation-2026-12-29`, `rani-apk-validation-final-2026-12-29`, `rani-v2-clean`, `rani-v2-real-assistant`, and `rani-v2.2-voice-fix`.
+- `prebuild/final-audit-2026-12-28` is manual-only but still allows an APK when `allow_build=true`. Old branches may also contain Vosk extraction workflows; do not trigger them or restore Vosk assets.
+- The user has not authorized any APK build. No push, dispatch, or build has been performed during this audit.
