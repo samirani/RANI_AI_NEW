@@ -1474,3 +1474,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - گام بعد: نتیجهٔ workflow و artifact را بررسی کن؛ سپس راهکار phonemizer بیرونی با مجوز سازگار با شیوهٔ توزیع RANI و باینری ARM64/Android را جداگانه اثبات کن یا مدل/frontend جایگزین بدون وابستگی GPL انتخاب کن. پس از آن تست واقعی روی POCO F3 و فقط در صورت موفقیت، تصمیم دربارهٔ غیرفعال‌کردن AvaCore.
 - ایمنی تغییر: AvaCore را تا پایان آزمون روی گوشی فعال نگه دار؛ کاربر نباید پیش از اثبات صدای آفلاین جایگزین آن را غیرفعال یا حذف کند.
 - وضعیت هنگام ثبت: فایل‌های آزمون و workflow در main ایجاد شده‌اند؛ اجرای workflow هنوز در انتظار/در حال اجراست؛ دریافت کامل archive، checksum archive، تولید WAV، سازگاری Sherpa 2.0.4 و تست گوشی هنوز تأیید نشده‌اند.
+
+
+## 2026-12-29T10:56:27+03:30 — نتیجهٔ موفق دریافت بسته و تولید WAV فارسی Piper Amir
+- نتیجهٔ نهایی GitHub Actions: run `52472468682`، workflow `RANI Persian Piper Model Validation (No APK)`، job `model-smoke-test` با conclusion=success؛ لینک: https://github.com/samirani/RANI_AI_NEW/actions/runs/52472468682 .
+- آرشیو رسمی `vits-piper-fa_IR-amir-medium.tar.bz2` با حجم 67,180,373 بایت دریافت و استخراج شد؛ SHA-256 آرشیو: `46af65c1cdd86ec300db3998f2bf31a68d9e38da930c0655c1ff6f610e84f864`.
+- فایل مدل `fa_IR-amir-medium.onnx`: 63,152,970 بایت، SHA-256 `ec6cf5d89067fcf72c410206d42b83ebaf95ee8219ecd169c85c6868a2ab977c`. مقدار قبلی 5a832... مربوط به revision/نسخهٔ دیگری بود؛ این checksum جدید بر اساس بایت‌های واقعی آرشیو رسمی دریافت‌شده تثبیت شد.
+- فایل `tokens.txt`: 940 بایت، SHA-256 `ef3a7e4a8d1af0c9d4dc45aaae1a6242ebe24a7ed6f3d025a49eb29682784c6d`. دایرکتوری espeak-ng-data دارای 355 فایل بود. فایل metadata مدل: زبان fa_IR، phoneme frontend espeak، sample rate=22050 Hz، یک speaker، کیفیت مدل medium.
+- پس از اصلاح harness (استفاده از Python API به‌جای CLI موجودنبودن)، Sherpa-ONNX Python 1.13.3 روی runner بدون نیاز به شبکه در مرحلهٔ inference، WAV غیرخالی تولید کرد: 341,510 بایت، 7.74 ثانیه، 22050 Hz، تک‌کاناله. خروجی و کل بسته در artifact `rani-persian-piper-amir-validation` با ID `18123937965` و انقضای 2027-01-12 ذخیره شد.
+- فایل‌های ابزار اعتبارسنجی: `tools/tts_validation/run_piper_validation.py` و `.github/workflows/tts-model-validation.yml`. فایل‌ها در main هستند؛ این ابزارها فقط تست مستقل مدل‌اند و هیچ تغییری در سورس اپ، dependencyهای محصول، manifest یا APK ایجاد نکرده‌اند.
+- محدودیت/نتیجهٔ مهم: این PASS فقط ثابت می‌کند آرشیو Amir سالم دریافت و با runtime قدیمی Sherpa 1.13.3 روی Linux CPU صدای WAV تولید می‌کند. این نتیجه سازگاری با Sherpa 2.0.4 موجود در RANI را ثابت نمی‌کند؛ در 2.x phonemizer از Sherpa جدا شده است و زنجیرهٔ frontend اندروید/ARM64 و مجوز GPL اجزای eSpeak/Piper phonemizer باید حل شود. همچنین کیفیت شنیداری هنوز باید توسط کاربر با فایل WAV و سپس روی POCO F3 ارزیابی شود.
+- وضعیت AvaCore: تا زمانی که ادغام مستقل با Sherpa 2.0.4، frontend و مجوزها، تست آفلاین روی POCO F3، عملکرد/مصرف منابع و مسیر fallback موفق نشده، AvaCore را غیرفعال یا حذف نکن.
+- وضعیت: **بستهٔ مدل دریافت و صحت‌سنجی اولیه شد؛ WAV مستقل با موفقیت تولید شد؛ ادغام RANI انجام نشده؛ Android/POCO F3 تست نشده؛ APK ساخته نشده است.**
