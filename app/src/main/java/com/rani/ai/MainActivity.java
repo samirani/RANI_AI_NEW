@@ -272,6 +272,20 @@ public class MainActivity extends Activity {
             }, "RaniGeoNamesImport").start();
         });
         offlineSection.addView(installGeoNamesButton, params(-1, dp(42), 0, 2, 0, 5));
+        boolean offlineKnowledgeEnabled = prefs.getBoolean("offline_knowledge_enabled", true);
+        Button offlineKnowledgeToggle = actionButton(
+                offlineKnowledgeEnabled ? "استفاده از دانش آفلاین: روشن" : "استفاده از دانش آفلاین: خاموش",
+                Color.rgb(38, 51, 75), Color.WHITE);
+        offlineKnowledgeToggle.setOnClickListener(v -> {
+            boolean nextEnabled = !prefs.getBoolean("offline_knowledge_enabled", true);
+            prefs.edit().putBoolean("offline_knowledge_enabled", nextEnabled).apply();
+            offlineKnowledgeToggle.setText(nextEnabled
+                    ? "استفاده از دانش آفلاین: روشن" : "استفاده از دانش آفلاین: خاموش");
+            addMessage(nextEnabled
+                    ? "رانی از این پس ابتدا منابع دانش دانلودشده را جست‌وجو می‌کند."
+                    : "جست‌وجوی منابع دانش دانلودشده خاموش شد؛ پاسخ‌گویی محلی مدل و تنظیم جست‌وجوی وب جداگانه باقی می‌مانند.", false);
+        });
+        offlineSection.addView(offlineKnowledgeToggle, params(-1, dp(42), 0, 2, 0, 5));
         TextView plannedSourcesNote = text(
                 "منابع بعدی: ویکی‌پدیای فارسی/ZIM، Wikidata و OpenStreetMap. اتصال ZIM به بررسی مجوز کتابخانهٔ رسمی نیاز دارد؛ parser و واردکنندهٔ Wikidata و نقشه نیز هنوز باید ساخته و آزمایش شوند. تا آن زمان این منابع قابل دانلود/استفاده نیستند.",
                 11, Color.rgb(190, 170, 150), false);
