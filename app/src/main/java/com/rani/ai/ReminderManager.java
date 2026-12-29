@@ -44,8 +44,8 @@ public final class ReminderManager {
             case LIST:
                 return list(context);
             case CLEAR:
-                clearAll(context);
-                return "همهٔ یادآوری‌های زمان‌بندی‌شده پاک شدند.";
+                return clearAll(context) ? "همهٔ یادآوری‌های زمان‌بندی‌شده پاک شدند."
+                        : "پاک‌کردن فهرست یادآوری‌ها در حافظهٔ گوشی ناموفق بود.";
             default:
                 return null;
         }
@@ -93,19 +93,22 @@ public final class ReminderManager {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_ITEMS, next.toString()).apply();
     }
 
-    public static synchronized void clearAll(Context context) {
+    public static synchronized boolean clearAll(Context context) {
         JSONArray old = read(context);
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         for (int i = 0; i < old.length(); i++) {
             JSONObject item = old.optJSONObject(i);
-            if (item == null || alarms == null) continue;
+            if (item == null) continue;
             String id = item.optString("id", "");
             Intent intent = new Intent(context, ReminderReceiver.class).putExtra("reminder_id", id);
             PendingIntent pending = PendingIntent.getBroadcast(context, id.hashCode(), intent,
                     PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
-            if (pending != null) { alarms.cancel(pending); pending.cancel(); }
+            if (pending != null) {
+                if (alarms != null) alarms.cancel(pending);
+                pending.cancel();
+            }
         }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_ITEMS).commit();
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_ITEMS).commit();
     }
 
     public static synchronized void rescheduleAll(Context context) {
