@@ -2999,3 +2999,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - برای حفظ سازگاری minSdk 24، recycle روی Android 12L و پایین‌تر حفظ می‌شود و روی Android 13+ که recycle دیگر لازم نیست اجرا نمی‌شود؛ helperهای copy/release با suppression محدود deprecation اضافه شدند. متد TTS به overload دارای errorCode تغییر کرد. هشدار سازندهٔ Notification قدیمی فقط برای مسیر fallback زیر Android 8 با suppression محدود شد؛ مسیر کانال اعلان Android 8+ تغییر نکرد.
 - commitهای این دور: AndroidX Core `be7c2a63148a03d0341f9bdfc82954801fdf29ae`؛ Accessibility `ccac9ee7b2e944291685dcde495c48bc923694da`؛ TTS `43390f1cb51d1610421d9b2c46cf3212116c9414`؛ Notification `15c3c35099fc5fe090d13827e9644e1713c92940`.
 - CI بعدی باید تأیید کند خطای ContextCompat برطرف شده، Kotlin 2.4 metadata با KGP 2.5.0 پذیرفته شده، تست و lint اجرا می‌شوند و هیچ deprecationهای Java شناخته‌شده باقی نمانده‌اند. هنوز هیچ APK ساخته نشده و همهٔ این تغییرات فقط در شاخهٔ آزمایشی هستند.
+
+
+## 2026-12-29T11:31:38+03:30 — تکمیل helperهای سازگاری Accessibility
+- بازبینی پس از patch نشان داد helperهای releaseNode/copyNode در انتهای RaniAccessibilityService.java هنوز اضافه نشده بودند؛ این نقص همان لحظه تکمیل شد و هر دو helper اکنون تعریف شده‌اند.
+- releaseNode فقط روی APIهای پایین‌تر از 33 recycle را اجرا می‌کند و روی API 33+ آن را حذف می‌کند؛ copyNode عملیات clone قدیمی را پشت suppression محدود نگه می‌دارد. مسیرهای پاک‌سازی root، focus، child و صف‌ها از helper مشترک استفاده می‌کنند.
+- commit: `11011b4ef770cc92793827fb2cde1c400b5c961b`. باید در CI بررسی شود که کلاس بدون هشدار compile شود و رفتارهای صف/کلیک/اسکرول تغییر نکنند.
