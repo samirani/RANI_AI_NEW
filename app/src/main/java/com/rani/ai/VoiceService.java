@@ -355,7 +355,7 @@ public class VoiceService extends Service {
         currentPartialText = "";
         String combinedSleepPhrase = pendingTurn.length() == 0 ? (text == null ? "" : text)
                 : pendingTurn.toString() + " " + (text == null ? "" : text);
-        if ("شب خوش رانی".equals(PersianLanguage.normalize(combinedSleepPhrase))) {
+        if (VoiceTurnRules.isSleepPhrase(combinedSleepPhrase)) {
             endConversation();
             return;
         }
@@ -375,12 +375,9 @@ public class VoiceService extends Service {
         // command-only and must not rewrite ordinary Persian conversation.
         // Use a narrow suffix check solely to detect the explicit end-of-turn phrase.
         String combined = pendingTurn.length() == 0 ? value : pendingTurn.toString() + " " + value;
-        String endCheck = PersianLanguage.normalize(combined);
-        boolean okEnd = endCheck.equals("اوکی") || endCheck.endsWith(" اوکی");
-        boolean end = okEnd;
+        boolean end = VoiceTurnRules.endsWithOk(combined);
         if (end) {
-            combined = combined.replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "")
-                    .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
+            combined = VoiceTurnRules.stripTrailingOk(combined);
             pendingTurn.setLength(0);
             if (!combined.isEmpty()) pendingTurn.append(combined);
         } else {
