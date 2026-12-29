@@ -36,6 +36,8 @@ public class VoiceTurnRulesTest {
         assertFalse(SearxngSearchClient.isSafeQuery("شماره تلفن من 09123456789"));
         assertFalse(SearxngSearchClient.isSafeQuery("داروی بیماری من چیست"));
         assertFalse(SearxngSearchClient.isSafeQuery("my private email test@example.com"));
+        assertFalse(SearxngSearchClient.isSafeQuery("weather near me"));
+        assertFalse(SearxngSearchClient.isSafeQuery("my car model"));
     }
 
     @Test public void parsesExplicitRelativeReminderCommands() {
