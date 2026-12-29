@@ -3,8 +3,8 @@ package com.rani.ai;
 import android.net.Uri;
 import android.content.Context;
 import android.content.SharedPreferences;
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +30,11 @@ public final class SearxngSearchClient {
     static int boundedTimeoutMs(long remainingMillis, int capMillis) {
         if (remainingMillis <= 0L || capMillis <= 0) return 0;
         return (int) Math.min(remainingMillis, (long) capMillis);
+    }
+
+    static boolean responseChunkFitsLimit(long currentBytes, int chunkBytes, long maxBytes) {
+        return currentBytes >= 0L && chunkBytes >= 0 && maxBytes >= 0L
+                && currentBytes <= maxBytes && (long) chunkBytes <= maxBytes - currentBytes;
     }
 
     public static String search(String query) { return search(null, query); }
@@ -77,21 +82,30 @@ public final class SearxngSearchClient {
                     failures.append(base).append(": HTTP ").append(status).append("; ");
                     continue;
                 }
-                StringBuilder body = new StringBuilder();
-                try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-                        connection.getInputStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        if (android.os.SystemClock.elapsedRealtime() >= searchDeadline) {
+                ByteArrayOutputStream body = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                try (InputStream input = connection.getInputStream()) {
+                    while (true) {
+                        long remaining = searchDeadline - android.os.SystemClock.elapsedRealtime();
+                        int readTimeout = boundedTimeoutMs(remaining, READ_TIMEOUT_CAP_MS);
+                        if (readTimeout == 0) {
                             throw new java.io.IOException("SearXNG total search deadline exceeded");
                         }
-                        if ((long) body.length() + line.length() > 700000L) {
+                        // Recompute the socket timeout for every read. A trickling response
+                        // cannot keep one read operation alive beyond the remaining budget.
+                        connection.setReadTimeout(readTimeout);
+                        int count = input.read(buffer);
+                        if (count < 0) break;
+                        if (!responseChunkFitsLimit(body.size(), count, 700000L)) {
                             throw new java.io.IOException("SearXNG response exceeded the size limit");
                         }
-                        body.append(line);
+                        body.write(buffer, 0, count);
                     }
                 }
-                JSONObject json = new JSONObject(body.toString());
+                if (android.os.SystemClock.elapsedRealtime() >= searchDeadline) {
+                    throw new java.io.IOException("SearXNG total search deadline exceeded");
+                }
+                JSONObject json = new JSONObject(new String(body.toByteArray(), StandardCharsets.UTF_8));
                 JSONArray results = json.optJSONArray("results");
                 if (results == null || results.length() == 0) {
                     failures.append(base).append(": empty results; ");

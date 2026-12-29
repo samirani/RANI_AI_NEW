@@ -12,6 +12,15 @@ public class VoiceTurnRulesTest {
         assertEquals(10000, SearxngSearchClient.boundedTimeoutMs(25000L, 10000));
     }
 
+    @Test public void searxngResponseChunkLimitIsCheckedBeforeBuffering() {
+        assertTrue(SearxngSearchClient.responseChunkFitsLimit(0L, 8192, 700000L));
+        assertTrue(SearxngSearchClient.responseChunkFitsLimit(691808L, 8192, 700000L));
+        assertTrue(SearxngSearchClient.responseChunkFitsLimit(699999L, 1, 700000L));
+        assertFalse(SearxngSearchClient.responseChunkFitsLimit(699999L, 2, 700000L));
+        assertFalse(SearxngSearchClient.responseChunkFitsLimit(700001L, 0, 700000L));
+        assertFalse(SearxngSearchClient.responseChunkFitsLimit(-1L, 1, 700000L));
+    }
+
     @Test public void acceptsOkOnlyAtEnd() {
         assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، اوکی"));
         assertTrue(VoiceTurnRules.endsWithOk("اوکی"));
