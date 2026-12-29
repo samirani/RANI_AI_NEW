@@ -2931,3 +2931,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - اصلاحات `settings.gradle` و `app/build.gradle` در main ثبت شده‌اند؛ workflow جدید `52475059227` (run #340) برای commit `c2b16ee5f57b71bd4bbb192326e8f627a827ab6d` مشاهده شد.
 - هنگام این ثبت، job `checks` هنوز `in_progress` بود و job `search_probe` خاتمه یافته بود؛ بنابراین نتیجهٔ تست بعد از تبدیل انتساب‌ها به syntax جدید هنوز تأیید نشده و نباید PASS فرض شود.
 - گام اجباری بعدی: نتیجهٔ run #340 و log کامل را بخوان؛ تأیید کن deprecationهای Groovy DSL حذف شده‌اند. هشدار Java deprecated API و notice مربوط به Gradle 9.x همچنان جداگانه باز هستند.
+
+
+## 2026-12-29T11:15:22+03:30 — PASS نهایی CI برای اصلاحات Gradle DSL
+- اجرای پس از اصلاح settings.gradle و app/build.gradle موفق شد: GitHub Actions run 52475059227، jobهای checks و search_probe با conclusion=success؛ :app:testDebugUnitTest و :app:lintDebug اجرا و BUILD SUCCESSFUL ثبت شد.
+- بررسی log با --warning-mode all تأیید کرد deprecationهای Groovy property assignment (برای url، namespace و signing flags) حذف شده‌اند. هشدار Elvis Kotlin و هشدار Node 20 نیز در این run وجود نداشتند.
+- هشدار اطلاع‌رسانی setup-gradle مبنی بر قدیمی‌بودن Gradle 8.14.9 نسبت به Gradle 9.x هنوز وجود دارد؛ این خطا نیست و به‌دلیل نگه‌داشتن AGP 8.13.2 روی خط Gradle 8 باقی مانده تا مهاجرت major بدون تست انجام نشود.
+- پیام کامپایل Java مبنی بر استفاده از API منسوخ همچنان دیده می‌شود؛ کامپایلر فقط پیام کلی داده و نام API را نشان نداده است. برای یافتن محل دقیق، مرحلهٔ تشخیصی بعدی باید -Xlint:deprecation را فعال کند؛ تا شناسایی دقیق، کد تغییر داده نشود.
+- job جست‌وجو در همین run از ۶ endpoint عمومی SearXNG، صفر مورد را پذیرفت؛ هر دو زبان فارسی و انگلیسی برای همهٔ endpointها HTTP 429 گرفتند. job از نظر اجرای probe کامل شد اما سرویس جست‌وجو هنوز قابل‌اتکا/تأیید نیست.
+- هیچ APK ساخته یا منتشر نشد؛ تست واقعی روی POCO F3 انجام نشده است. وضعیت اصلاحات Gradle DSL: Implemented + CI verified؛ وضعیت API منسوخ Java، Gradle 9/AGP 9 و جست‌وجوی آنلاین همچنان باز است.
