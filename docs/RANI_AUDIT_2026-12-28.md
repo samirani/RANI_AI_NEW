@@ -3091,3 +3091,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - GitHub Actions run #455 / ID 52606157896 با conclusion=success تمام شد. کامپایل Kotlin و Java، task تست‌های واحد :app:testDebugUnitTest و lint :app:lintDebug همگی موفق شدند؛ Gradle گزارش BUILD SUCCESSFUL in 40s و 34 actionable tasks داد. این workflow هیچ APK task اجرا نکرد.
 - در خروجی compile شش warning غیرمسدودکننده از OfflineKnowledgeStore.kt دیده شد: استفادهٔ اضافی از !! برای SQLiteStatement پس از انتساب قطعی. پاک‌سازی محدود در branch fix/clean-offline-knowledge-compiler-warnings انجام شده: statement محلی non-null نگه داشته می‌شود و close در finally بدون تغییر باقی می‌ماند. نتیجهٔ CI این پاک‌سازی هنوز در انتظار است.
 - هیچ APK ساخته یا نصب نشده و تست دستگاهی POCO F3 انجام نشده است؛ مصرف باتری، CPU/RAM/PSS، دما، آزادشدن میکروفون و wake lock و بیدارسازی دستی هنوز نیازمند آزمایش واقعی گوشی‌اند.
+
+
+## 2026-12-29T23:56:39+03:30 — حذف warningهای Kotlin، CI موفق و ادغام نهایی
+
+- در PR #17 شش warning غیرمسدودکنندهٔ SQLiteStatement در OfflineKnowledgeStore.kt حذف شد: پس از ساخت statement یک مرجع محلی non-null استفاده می‌شود و متغیر nullable فقط برای بستن منبع در finally حفظ شده است. رفتار transaction و close تغییر نکرد.
+- GitHub Actions run #456 / ID 52606631739 با موفقیت کامل شد: کامپایل Kotlin/Java، تست‌های واحد و lint همگی سبز؛ BUILD SUCCESSFUL in 48s و 34 task. در خروجی کامپایل warningهای قبلی دیده نشدند.
+- PR #17 در main ادغام شد؛ merge commit: 0a0946310ed125d16b162613c2fe7ab3a8dfb640.
+- هیچ APK ساخته/امضا/بارگذاری/منتشر نشد؛ workflow فقط unit test و lint را اجرا کرد و staging مدل را کنار گذاشت.
+- هشدار ابزار باقی‌مانده: GitHub Action نسخهٔ Gradle 8.14.9 را قدیمی اعلام می‌کند. ارتقای Gradle/AGP تغییر سازگاری جداگانه‌ای است و برای جلوگیری از مخلوط‌شدن ریسک‌ها در این مرحله انجام نشد.
+- تست واقعی POCO F3 و اندازه‌گیری باتری، CPU/RAM/PSS، دما، توقف میکروفون/wake lock و بیدارسازی دستی همچنان پس از ساخت و نصب APK مجاز لازم است.

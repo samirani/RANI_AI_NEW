@@ -4481,3 +4481,13 @@ The user explicitly authorized coordinated implementation and source-level remed
 - GitHub Actions run #455 / ID 52606157896 completed successfully. The no-APK workflow executed Java/Kotlin compilation, :app:testDebugUnitTest, and :app:lintDebug; Gradle reported BUILD SUCCESSFUL in 40s (34 tasks). No APK task was requested or executed.
 - Compilation surfaced six non-blocking Kotlin warnings in OfflineKnowledgeStore.kt: redundant non-null assertions on the SQLite insert statement after it had already been assigned. A follow-up source-only cleanup replaces those assertions with a local non-null statement reference; it preserves the existing finally-close behavior. This cleanup is on branch fix/clean-offline-knowledge-compiler-warnings and requires its own CI result before merge.
 - Device acceptance is still unverified: no APK has been built or installed, and no POCO F3 measurements of battery, CPU, RAM/PSS, temperature, microphone, or wake-lock behavior are available. Do not label the feature device-accepted.
+
+
+## 14. Follow-up compiler-warning cleanup validated and merged (2026-12-29T23:56:39+03:30)
+
+- The six redundant Kotlin non-null assertion warnings in OfflineKnowledgeStore.kt were removed by using a local non-null SQLiteStatement reference after compilation. The existing nullable field remains only for finally-based close; transaction behavior is unchanged.
+- PR #17 passed GitHub Actions run #456 / ID 52606631739: Kotlin/Java compilation, :app:testDebugUnitTest, and :app:lintDebug all succeeded; Gradle reported BUILD SUCCESSFUL in 48s (34 tasks). The compile output contained no remaining Kotlin compiler warnings from the prior six assertions.
+- PR #17 was merged into main as merge commit 0a0946310ed125d16b162613c2fe7ab3a8dfb640.
+- No APK was assembled, signed, uploaded, or published. The CI workflow explicitly ran only unit tests and lint with model staging excluded.
+- A non-blocking tooling notice remains: Gradle 8.14.9 is reported by the setup action as out of date. No Gradle/AGP upgrade was attempted because it is a separate compatibility change and must not be mixed into the sleep fix.
+- POCO F3 device acceptance remains unverified until a separately authorized APK is installed and tested.
