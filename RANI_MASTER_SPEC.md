@@ -4543,3 +4543,12 @@ The user explicitly authorized coordinated implementation and source-level remed
 - در زمان این بررسی، هیچ artifactی در فهرست artifactهای run وجود نداشت؛ بنابراین هنوز نمی‌توان ساخت موفق یا وجود فایل APK را تأیید کرد.
 - لینک run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52626678040
 - پیگیری لازم: پس از پایان job، conclusion نهایی و artifact شامل app-debug.apk و SHA256SUMS.txt بررسی شود. تا آن زمان فایل APK تحویل‌شده محسوب نمی‌شود.
+
+
+## 2026-12-30T01:55:19+03:30 — نتیجهٔ ساخت APK
+
+- اجرای دستی workflow با run ID 52626678040 روی main با conclusion=success تمام شد. همهٔ مراحل unit tests، lint، staging/verification مدل‌ها، assembleDebug، بررسی خروجی و upload artifact موفق بودند.
+- artifact با نام rani-ai-debug-apk-1، ID 18190180849 و حجم 389,866,028 بایت در دسترس است؛ تا 2027-01-12T22:24:58Z نگهداری می‌شود.
+- digest گزارش‌شده توسط GitHub برای ZIP artifact: sha256:7c16832394b15bc34fe2c05665aaa4fd040355ab3ec88c2cacd5e5de6ce1fa6a. این مقدار SHA-256 خود APK نیست. به‌علت خطای ابزار container، محتوای ZIP و فایل SHA256SUMS.txt هنوز مستقل بررسی نشده‌اند.
+- build موفق است، اما نصب، امضای سازگار و تست روی POCO F3 هنوز تأیید نشده‌اند.
+- Run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52626678040
