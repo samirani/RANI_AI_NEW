@@ -3571,3 +3571,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - job `checks`: checkout و تنظیم Java موفق؛ تنظیم Gradle در حال اجرا؛ مرحلهٔ unit tests/lint هنوز آغاز نشده بود.
 - job `search_probe`: setup و checkout و Python موفق؛ probe endpointهای SearXNG در حال اجرا بود.
 - workflow فقط unit tests/lint و probe شبکه را اجرا می‌کند؛ هیچ task تولید APK در آن تعریف نشده است. نتیجهٔ نهایی هنوز نامشخص است و نباید موفقیت تست یا دسترسی endpointها ادعا شود.
+
+
+## 2026-12-29T17:35:43.110+03:30 — نتیجهٔ probe عمومی SearXNG از GitHub runner
+
+- job مربوط به `search_probe` در run شمارهٔ 402 کامل شد. هر شش endpoint فعلی (`priv.au`, `search.rhscz.eu`, `searx.rhscz.eu`, `searx.ononoki.org`, `searxng.eshnetwork.space`, `anonsearch.win`) برای هر دو query فارسی و انگلیسی HTTP 429 برگرداندند؛ خلاصهٔ اسکریپت: ۰ از ۶ نمونه هر دو probe را پاس کردند.
+- تفسیر: از شبکهٔ GitHub runner در این نوبت هیچ endpointی قابل تأیید نبود و rate limit رخ داد. این نتیجه اثبات نمی‌کند که همهٔ endpointها از گوشی POCO F3 یا شبکهٔ ایران نیز ناموفق‌اند؛ اسکریپت هم همین محدودیت را تصریح می‌کند.
+- تصمیم: endpoint جدید یا سرویس جایگزین به‌صورت حدسی اضافه نمی‌شود. سقف زمانی کلی ۳۰ ثانیه حفظ می‌شود؛ endpoint سفارشی مورداعتماد کاربر همچنان در اولویت است. بررسی نهایی دسترسی باید از شبکهٔ هدف/گوشی انجام شود.
+- job `checks` هنوز در حال اجرای `:app:testDebugUnitTest` و `:app:lintDebug` بود؛ نتیجهٔ نهایی این دو مرحله هنوز نامشخص است. هیچ APK ساخته نشده است.
