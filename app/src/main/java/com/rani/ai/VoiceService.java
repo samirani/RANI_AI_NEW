@@ -525,6 +525,7 @@ public class VoiceService extends Service {
             notificationManager.createNotificationChannel(channel);
         }
     }
+    @SuppressWarnings("deprecation")
     private Notification createNotification(String message) {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
