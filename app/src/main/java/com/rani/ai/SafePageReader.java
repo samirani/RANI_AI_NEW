@@ -1,12 +1,12 @@
 package com.rani.ai;
 
-import android.net.Uri;
 import android.os.SystemClock;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
@@ -35,7 +35,7 @@ public final class SafePageReader {
 
     static boolean isSyntacticallySafeUrl(String raw) {
         try {
-            Uri uri = Uri.parse(raw);
+            URI uri = new URI(raw);
             String scheme = uri.getScheme();
             String host = uri.getHost();
             if (!"https".equalsIgnoreCase(scheme) || host == null || host.isEmpty()) return false;
