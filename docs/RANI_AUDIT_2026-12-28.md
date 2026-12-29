@@ -1930,3 +1930,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - `SpeakerEmbeddingEngine.kt`: accepts an odd trailing PCM byte by ignoring the incomplete sample; detects 20 ms active frames, trims leading/trailing silence with 100 ms margins, then checks at least one second of usable speech, RMS, and clipping before Sherpa embedding extraction.
 - `VoiceService.java`: background speaker checks capture a stable engine reference instead of dereferencing a field that may become null during shutdown; enrollment startup sets service status ready before prompting.
 - CI for these hardening changes is pending (run #389). Keystore hardware behavior, audio quality thresholds, and all speaker scores still require target POCO F3 device testing.
+
+
+## 2026-12-29T14:25:35+03:30 — Latest code CI run #389 passed
+
+- Run #389 / Actions run ID `52505087681` completed successfully. The speaker-only model staging step downloaded the pinned WeSpeaker source and ran `tools/prepare_speaker_model.py` successfully. Prepared model size: 26,534,528 bytes; output dimension: 256; SHA-256: `fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e`.
+- The prepared SHA matched `expectedPreparedSpeakerSha256` in Gradle. The Python ONNX Runtime CPU smoke inference passed.
+- `:app:testDebugUnitTest` passed; `:app:lintDebug` passed; build log reports `BUILD SUCCESSFUL`. The updated AES-GCM SpeakerVerifier, PCM trimming/odd-byte handling, lifecycle-safe engine references, exact model hash and Gradle provider execution all compiled and passed these checks.
+- No Android APK was built in run #389. Sherpa JNI native loading, Android asset installer execution, APK install/update behavior, POCO F3 microphone/CPU/RAM/battery performance, Persian accuracy and owner/non-owner thresholds remain unverified.
+- Next: build a separate debug trial package with application ID suffix `.speakertrial` and a temporary trial label; this avoids overwriting or uninstalling the user's working app. Keep PR #13 draft and main unchanged until the user tests on POCO F3.
