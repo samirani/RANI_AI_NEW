@@ -96,7 +96,7 @@ public final class OfflineBrain {
         }
         if (has(command, "جواب معما", "جواب چیستان")) return "جواب: چاله! هرچی ازش خاک برداری بزرگ‌تر می‌شه.";
         if (has(command, "اینترنت داری", "آنلاینی", "به اینترنت وصلی")) {
-            return context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).getBoolean("online_search_enabled", false)
+            return context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).getBoolean("online_search_enabled", true)
                     ? "هستهٔ هوشمند رانی روی گوشی اجرا می‌شود و فقط برای پرسش‌های نیازمند وب، جست‌وجوی اختیاری SearXNG را امتحان می‌کند."
                     : "حالت جست‌وجوی آنلاین خاموش است؛ رانی در حال حاضر فقط از قابلیت‌ها و دانش محلی استفاده می‌کند.";
         }
@@ -124,7 +124,7 @@ public final class OfflineBrain {
 
     private static String onlineFallback(Context context, String userText) {
         boolean onlineEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
-                .getBoolean("online_search_enabled", false);
+                .getBoolean("online_search_enabled", true);
         boolean safeForWeb = SearxngSearchClient.isSafeQuery(userText);
         if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
             return OnlineFallbackPolicy.unavailableMessage();
