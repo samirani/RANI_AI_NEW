@@ -2445,3 +2445,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - تنظیم XML به حالت قبلی برگشت و درخواست دکمهٔ سیستمی حذف شد؛ هیچ مجوز یا dependency جدیدی اضافه نشد.
 - فایل‌های تغییرکرده در این اصلاح: `RaniAccessibilityService.java`, `accessibility_service_config.xml`، و هر دو سند مرجع. کلاس `AccessibilityButtonState.java` و تست‌هایش حفظ شدند.
 - وضعیت: اصلاح جدید در انتظار CI است؛ تست روی POCO F3 / Android 13 هنوز انجام نشده است. هیچ APK ساخته یا نصب نشده است.
+
+
+## 2026-12-29T20:01:38.284+03:30 — رفع دو خطای کامپایل در overlay شناور
+
+- اجرای CI #405 (run ID `52564218002`) نشان داد دو خطای سادهٔ انتقال از طرح قبلی باقی مانده بود: تعریف تکراری `lastToggleAt` و نام قدیمی `updateAccessibilityButtonAppearance()` در receiver وضعیت.
+- متغیر تکراری حذف شد، receiver اکنون `updateFloatingButtonAppearance()` را فراخوانی می‌کند و فیلد بلااستفادهٔ `overlayParams` حذف شد.
+- این اصلاح فقط در `RaniAccessibilityService.java` انجام شد؛ منطق سرویس صوتی، مجوزها، manifest، dependency و رابط اصلی برنامه دست‌نخورده ماندند.
+- نتیجهٔ CI #405: job بررسی‌ها به‌علت همین دو خطای کامپایل failure شد؛ job اطلاعاتی جست‌وجو موفق بود. CI پس از این اصلاح دوباره اجرا خواهد شد.
+- هیچ APK ساخته یا نصب نشد؛ تست POCO F3 / Android 13 هنوز انجام نشده است.

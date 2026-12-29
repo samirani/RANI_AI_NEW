@@ -33,9 +33,7 @@ public class RaniAccessibilityService extends AccessibilityService {
     private long lastToggleAt = 0L;
     private boolean stateReceiverRegistered = false;
     private WindowManager windowManager;
-    private WindowManager.LayoutParams overlayParams;
     private TextView overlayButton;
-    private long lastToggleAt = 0L;
     private float touchDownRawX;
     private float touchDownRawY;
     private int touchStartX;
@@ -44,7 +42,7 @@ public class RaniAccessibilityService extends AccessibilityService {
 
     private final BroadcastReceiver serviceStateReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context context, Intent intent) {
-            updateAccessibilityButtonAppearance();
+            updateFloatingButtonAppearance();
         }
     };
 
@@ -130,10 +128,8 @@ public class RaniAccessibilityService extends AccessibilityService {
         try {
             windowManager.addView(button, params);
             overlayButton = button;
-            overlayParams = params;
         } catch (RuntimeException error) {
             overlayButton = null;
-            overlayParams = null;
             Toast.makeText(this, "نمایش آیکون شناور رانی ممکن نشد.", Toast.LENGTH_LONG).show();
         }
     }
@@ -223,7 +219,6 @@ public class RaniAccessibilityService extends AccessibilityService {
             catch (RuntimeException ignored) { }
         }
         overlayButton = null;
-        overlayParams = null;
         windowManager = null;
     }
 
