@@ -1743,3 +1743,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - فایل ابزار جدید در شاخهٔ موقت: tools/tts_validation/verify_official_android_engine.sh؛ workflow جدا: .github/workflows/tts-engine-verification.yml. بررسی‌ها شامل package ID/version، امضای APK، ABI arm64-v8a، native Piper phonemizer، فایل مدل Amir و tokens، وجود سرویس استاندارد TTS و وضعیت INTERNET permission است.
 - workflow آزمون companion با run ID 52494442085 در زمان ثبت queued است؛ هنوز دانلود و بررسی باینری موفق/ناموفق اعلام نمی‌شود. build نهایی RANI run 52494286732 (versionCode/run number 363) نیز در حال اجرا است. CI اصلاح locale run 361 موفق شد؛ run 362 که شامل تست‌های جدید JUnit است هنوز در حال اجراست.
 - این ابزارها فقط در شاخهٔ موقت rani-apk-validation-final-2026-12-29 هستند و به main یا APK اصلی وارد نشده‌اند. پس از دریافت نتایج، فقط یافته‌های تأییدشده در هر دو سند main ثبت خواهند شد.
+
+
+## 2026-12-29T13:18:34+03:30 — نتیجهٔ قطعی بررسی companion رسمی Piper Amir
+
+- workflow رسمی companion با run 52494442085 (conclusion=success) باینری رسمی Sherpa-ONNX v2.0.4 را از URL مستند upstream دریافت، بررسی و سپس حذف کرد؛ فقط گزارش متنی نگه‌داری شد.
+- مشخصات تأییدشدهٔ باینری: package com.k2fsa.sherpa.onnx.tts.engine؛ versionName 2.0.4؛ versionCode 20261209؛ minSdk 21؛ targetSdk 34؛ ABI arm64-v8a؛ حجم 90179874 بایت؛ SHA-256 برابر 32cb03d2380c10b0399f8f920281befb2de86467e5f2f0940c6a6a0394514150.
+- بررسی archive وجود libpiper-phonemize-jni.so، مدل fa_IR-amir-medium.onnx، tokens.txt، Android TTS_SERVICE و کلاس TtsService را تأیید کرد. هیچ INTERNET permission در manifest companion وجود ندارد. امضای APK در V1/V2/V3 معتبر است؛ signer certificate SHA-256 برابر 030a90bdd6e4c5eef1e161acfa6455a912c45cb2423b64df449ca88fdee097bb.
+- نتیجه: باینری رسمی companion برای POCO F3 از نظر package، ABI، فایل مدل، native phonemizer، سرویس Android TTS، نبود permission اینترنت و امضا قابل استفاده/قابل نصب به نظر می‌رسد. این بررسی فقط ساختار و امضای APK را ثابت می‌کند؛ تولید صدای فارسی و عملکرد واقعی روی گوشی هنوز باید روی دستگاه تست شود.
+- محدودیت مجوز تأییدشده: phonemizer رسمی Piper تحت GPLv3 است؛ به همین دلیل companion مستقل باقی می‌ماند و در APK اصلی RANI ادغام نمی‌شود. workflow فقط گزارش را ذخیره کرد و باینری GPL را به artifact یا مخزن RANI منتقل نکرد.
+- تست‌های CI اصلاح fa/fas/per: run 361 و run 362 هر دو conclusion=success شدند؛ run 362 شامل تست‌های JUnit جدید locale است. build نهایی RANI با locale fix در run 363 هنوز در حال اجرا است؛ تا تکمیل Verify APK و artifact، نسخهٔ نهایی build تأیید نمی‌شود.
