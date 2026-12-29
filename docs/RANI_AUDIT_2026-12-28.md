@@ -3005,3 +3005,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 
 - متن تنظیمات اصلاح شد تا دقیقاً بگوید اگر کاربر قبلاً گزینهٔ آنلاین را خاموش نکرده باشد، fallback خودکار روشن است؛ این رفتار فقط مختص نصب تازه نیست. مقدار false ذخیره‌شده توسط کاربر همچنان حفظ می‌شود.
 - commit: fff13be98904fb11923a9a05241c64a49e7683fe. تغییر صرفاً متن رابط است؛ هیچ APK ساخته نشده است.
+
+## 2026-12-29T23:26:38+03:30 — نتیجهٔ نخستین CI و اصلاح شکست تست FTS
+
+- نتیجهٔ run شمارهٔ 445 / ID 52601154686: Kotlin compilation و Java compilation موفق شدند؛ سپس 19 unit test اجرا شد که 1 مورد شکست خورد. شکست در `offlineKnowledgeQueryIsNormalizedAndSafeForFts` و assertion خط 27 بود. چون task تست fail شد، `lintDebug` در همان run اجرا نشد. هیچ APK task در workflow وجود نداشت.
+- علت مشخص: تابع موجود PersianLanguage.normalize با جایگزینی substring، ورودی طبیعی «کجاست» را به شکل «کجاستت» تبدیل می‌کند؛ query builder این صورت را stopword نمی‌شناخت. برای جلوگیری از تغییر رفتار مشترک فرمان‌ها، اصلاح محدود فقط در stopwordهای OfflineKnowledgeStore انجام شد و «کجاستت» هم به فهرست پرسش‌واژه‌ها اضافه شد. commit اصلاح: 44b5f7d4e0371139f49e3c2ca603faa94caa04f0.
+- run شمارهٔ 446 / ID 52601249486 به‌علت هم‌زمانی/لغو workflow با conclusion=cancelled ثبت شد؛ به‌عنوان نتیجهٔ تست کد محسوب نمی‌شود.
+- نتیجهٔ فعلی: compilation موفق در run 445 اثبات شده، اما unit tests هنوز fail بوده و lint هنوز تأیید نشده است. commit اصلاح جدید باید دوباره unit tests و lint را اجرا کند؛ merge تا موفقیت کامل متوقف است.
+- هیچ APK ساخته نشده و هیچ تست دستگاهی انجام نشده است.
