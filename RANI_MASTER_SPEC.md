@@ -3133,3 +3133,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - commitهای تغییر: سورس d467ab44a98299d68b67713ee44c122e1a2c8542؛ تست 2195d140a3b703ca2925135ecf3e95e65072ab53. اجرای داخلی CI برای commitهای 361 و 362 در زمان ثبت هنوز queued/pending است؛ تا پایان job نتیجهٔ تست این اصلاح تأییدشده محسوب نمی‌شود.
 - build ایزولهٔ APK run 52493779951 (run number 360) از شاخهٔ rani-apk-validation-2026-12-29 پیش از این اصلاح آغاز شده بود؛ بنابراین حتی اگر موفق شود، فقط build پایهٔ HEAD پیش از اصلاح locale است و APK نهایی پس از sync این اصلاح به شاخه باید دوباره ساخته شود.
 - محدودیت تست: تست واحد locale فقط منطق انتخاب locale را پوشش می‌دهد؛ شناسایی واقعی voice، پاسخ onLoadLanguage برای fa/fas، خروجی صوتی، صف callback و Airplane mode همچنان به نصب engine و تست دستگاه POCO F3 نیاز دارد.
+
+
+## 2026-12-29T13:16:15+03:30 — نتیجهٔ موفق build ایزولهٔ HEAD پیش از اصلاح locale
+
+- شاخهٔ rani-apk-validation-2026-12-29 روی commit workflow 64ab9ace81a22f0ba8b2274b47b8ebeebf9f2940 build را کامل کرد: run 52493779951، run number 360، conclusion=success.
+- مراحل Build APK، unit tests، lint، model staging، Verify APK و Upload artifact همگی موفق شدند. مدل‌های Nava و Qwen stage شدند؛ build در 1m22s موفق شد.
+- APK خروجی: package com.rani.ai، versionCode 360، versionName 2.9.0-build360، compileSdk 35، ABI arm64-v8a، حجم 486746968 بایت. امضای V2 و V3 معتبر است و certificate SHA-256 همان کلید پایدار شناخته‌شده است: 04b888616d1153974a3e2ec30a75cbdc1f15ed088665214b45033e6e55283bd5. zipalign و بررسی سلامت ZIP نیز موفق شدند.
+- SHA-256 خود APK: d751beb2425dec981735ba2e5469cddd3d97ec4166590d97b8a218cf10ca0687. artifact ZIP ID: 18132432856؛ حجم 389854012 بایت؛ SHA-256 فایل artifact ZIP: 6dedb51f1e57719df9e9d7b91300b33289f6d53e63d94949f7912923be8882ce.
+- این build از commit قبل از اصلاح زبان fas ساخته شده است؛ بنابراین فقط build/package/signing baseline موفق است و به‌عنوان APK نهایی تحویل نمی‌شود. اصلاح fa/fas/per و تست‌های جدید در main ثبت شده‌اند و باید روی شاخهٔ build نهایی نیز ساخته و verify شوند.
+- تست‌های CI مربوط به اصلاح locale در runهای 361/362 هنوز در صف/اجرا بودند هنگام ثبت این مدخل. مرحلهٔ بعد ساخت دقیق HEAD شامل اصلاح locale است؛ هیچ نصب روی POCO F3 یا تست صوتی فیزیکی هنوز انجام نشده است.
