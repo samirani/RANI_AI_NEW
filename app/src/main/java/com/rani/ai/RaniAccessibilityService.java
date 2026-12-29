@@ -186,4 +186,14 @@ public class RaniAccessibilityService extends AccessibilityService {
     private static String afterAny(String s,String... starts){for(String start:starts){int p=s.indexOf(start);if(p>=0)return s.substring(p+start.length()).trim();}return "";}
     private static boolean has(String s,String... words){for(String w:words)if(s.contains(IntentNormalizer.normalize(w)))return true;return false;}
     private static void recycle(ArrayDeque<AccessibilityNodeInfo> q){while(!q.isEmpty()){AccessibilityNodeInfo n=q.removeFirst();try{releaseNode(n);}catch(Exception ignored){}}}
+
+    @SuppressWarnings("deprecation")
+    private static void releaseNode(AccessibilityNodeInfo node) {
+        if (node != null && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) node.recycle();
+    }
+
+    @SuppressWarnings("deprecation")
+    private static AccessibilityNodeInfo copyNode(AccessibilityNodeInfo node) {
+        return AccessibilityNodeInfo.obtain(node);
+    }
 }
