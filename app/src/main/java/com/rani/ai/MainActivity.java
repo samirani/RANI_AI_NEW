@@ -287,7 +287,9 @@ public class MainActivity extends Activity {
             String endpoint = searchEndpointInput.getText().toString().trim().replaceAll("/+$", "");
             if (!endpoint.isEmpty()) {
                 Uri parsed = Uri.parse(endpoint);
+                String endpointPath = parsed.getPath();
                 if (!"https".equalsIgnoreCase(parsed.getScheme()) || parsed.getHost() == null
+                        || (endpointPath != null && !endpointPath.isEmpty() && !"/".equals(endpointPath))
                         || parsed.getUserInfo() != null || parsed.getQuery() != null || parsed.getFragment() != null) {
                     addMessage("نشانی باید یک آدرس HTTPS معتبرِ بدون مسیر یا پارامتر باشد؛ نمونه: https://search.example.org", false);
                     return;
