@@ -4399,3 +4399,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - شواهد CI پیش از ادغام: run #451 / 52601638672 با conclusion=success؛ `:app:testDebugUnitTest` و `:app:lintDebug` موفق شدند. workflow از `-x stageRaniModelAssets` استفاده کرد و هیچ task ساخت APK اجرا نشد.
 - **هیچ APK ساخته، امضا، بارگذاری یا منتشر نشده است.** هیچ نسخه‌ای روی گوشی نصب نشده؛ تست واقعی POCO F3 و دانلود/ایندکس واقعی GeoNames هنوز لازم است.
 - منابعی که هنوز در این مرحله فعال نشده‌اند: ZIM/Kiwix (نیازمند تصمیم GPLv3)، Wikidata subset/importer، و OpenStreetMap importer/map data. این موارد همچنان در نقشهٔ راه باقی‌اند؛ مرحلهٔ اول به معنی تکمیل کل موتور دانش نیست.
+## 2026-12-29T23:33:03+03:30 — نتیجهٔ CI پس از ادغام در main
+
+- workflow پس از push روی merge commit `772276eacb3f056ced09c1c4d2fffef61d7a1519` اجرا شد: run #454 / ID `52602238896`، conclusion=`success`.
+- job بررسی کد با موفقیت `:app:testDebugUnitTest` و `:app:lintDebug` را کامل کرد؛ هیچ task ساخت APK اجرا نشد. job probe از نظر workflow موفق/اطلاعاتی گزارش شد، اما محتوای لاگ probe نشان داد هر شش SearXNG instance برای query فارسی و انگلیسی HTTP 429 داده‌اند (0/6). بنابراین سلامت SearXNG عمومی هنوز تأیید نشده؛ DDG fallback نیز نیازمند تست شبکهٔ واقعی دستگاه است.
+- وضعیت فعلی main: سورس نسخهٔ 2.10.0 ادغام شده و unit tests/lint روی main سبز هستند. هیچ APK ساخته یا منتشر نشده و POCO F3 هنوز تست نشده است.
+- ادامهٔ کار برای تکمیل دامنهٔ اولیه: تصمیم مجوز GPLv3 برای Kiwix/ZIM، طراحی و پیاده‌سازی subset/importer برای Wikidata، و adapter/importer نقشهٔ OpenStreetMap؛ سپس تست واقعی دانلود، ایندکس و پرسش‌وپاسخ آفلاین روی گوشی.
