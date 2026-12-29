@@ -1558,3 +1558,18 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - اصلاح وضعیت گزارش قبلی: مسیر `RANI_AI_Starter/settings.gradle.kts` در main پیدا نشد (404). مبنای فعلی پروژه و workflowهای main باید از فایل‌های واقعی root و تنظیمات Groovy خوانده شوند؛ ادعای قبلی دربارهٔ نبودن Wrapper در مسیر تو‌در‌تو به‌عنوان وضعیت فعلی معتبر نیست. workflow جاری Gradle 8.14.9 را provision کرده و log می‌گوید Wrapper JARها معتبرند.
 - گام‌های باز: ممیزی کامل tree و تنظیمات واقعی main؛ بررسی و تکمیل staging/checksum مدل Qwen؛ حل frontend مجاز Piper برای Sherpa 2.0.4؛ تعیین endpoint جست‌وجوی قابل‌اتکا؛ ساخت APK فقط پس از تکمیل gateهای داخلی و تأیید کاربر؛ سپس نصب/تست مرحله‌ای روی POCO F3.
 - وضعیت نهایی این بازبینی: read-only audit update؛ CI unit tests + lint موفق؛ APK ساخته نشده؛ تست دستگاهی انجام نشده؛ هیچ تغییر محصولی در این نوبت اعمال نشده.
+
+
+## 2026-12-29T11:58:57+03:30 — ممیزی read-only موتور گفتار آفلاین داخل برنامه و تطبیق با درخواست ادغام Piper
+
+- درخواست/تصحیح کاربر: منظور از «موتور صدا» موتور تولید گفتار فارسی آفلاین (TTS) است، نه موتور تشخیص گفتار (ASR). کاربر یادآوری کرد که مسیر ادغام موتور TTS در همین روند کاری انتخاب شده و تأکید کرد تمام اقدامات باید در اسناد ثبت شوند.
+- سابقهٔ تصمیم در همین سند (ورودی 10:47:47): کاربر صریحاً درخواست کرده بود Sherpa-ONNX + Piper روی برنامه سوار و آزمایش شود؛ گزینهٔ اصلی مدل `fa_IR-amir-medium` و گزینهٔ مقایسه `fa_IR-gyro-medium` بود. تصمیم ثبت‌شده، حفظ Android TextToSpeech به‌عنوان fallback بود.
+- ممیزی زندهٔ شاخهٔ `main` و درخت کامل مخزن انجام شد. `app/src/main/java/com/rani/ai/RaniTTS.java` با blob SHA `ad9e9ca81a8fd5ed7477abb34fc3f633b27f2417` هنوز `android.speech.tts.TextToSpeech` را import و `new TextToSpeech(appContext, this)` را اجرا می‌کند؛ هیچ ارجاعی به Piper یا Sherpa TTS در این فایل وجود ندارد.
+- `app/build.gradle` با blob SHA `21a42dec33696c21878b625542aa8ecea226c392` وابستگی Sherpa-ONNX Android v2.0.4 را دارد، اما وجود این dependency به‌تنهایی ادغام TTS Piper را ثابت نمی‌کند؛ در خط مبنای فعلی از آن برای مسیر ASR مبتنی بر Nava نیز استفاده می‌شود. هیچ وابستگی phonemizer/eSpeak یا asset مدل Piper در tree محصولی فعلی مشاهده نشد.
+- فایل `docs/SPEECH_ENGINE_MIGRATION.md` نیز تصریح می‌کند که TTS فعلی Android TextToSpeech است و AvaCore فقط در صورت نصب/انتخاب به‌عنوان موتور سیستمی و ارائهٔ صدای فارسی آفلاین می‌تواند provider باشد؛ RANI آن را داخل APK جاسازی نکرده است.
+- تفکیک موتورهای گفتار: ASR آفلاین برنامه از Sherpa-ONNX v2.0.4 و مدل Nava Nano v1 Q8 استفاده می‌کند؛ این موتور ورودی صوتی را به متن تبدیل می‌کند و جایگزین TTS نیست.
+- وضعیت Piper: آزمون مستقل قبلی روی Linux با Sherpa-ONNX Python 1.13.3 موفق به تولید WAV فارسی شده است؛ این نتیجه ادغام در اپ Android، سازگاری با Sherpa Android 2.0.4، frontend/phonemizer مجاز ARM64 یا تست POCO F3 را اثبات نمی‌کند.
+- نتیجهٔ ممیزی: موتور منتخب/مورد اقدام برای TTS آفلاین فارسی، **Sherpa-ONNX + Piper fa_IR-amir-medium** است؛ اما در نسخهٔ فعلی main هنوز داخل برنامه ادغام نشده و TTS عملیاتی در سورس همچنان Android TextToSpeech است. Gyro گزینهٔ مقایسه باقی می‌ماند و Android TextToSpeech باید تا اثبات مسیر جایگزین fallback بماند.
+- اصلاح پاسخ قبلی دستیار: پاسخ قبلی وضعیت کار اخیر و درخواست ادغام ثبت‌شدهٔ کاربر را به‌درستی منعکس نکرده بود. این ممیزی وضعیت واقعی سورس را از انتخاب فنی Piper جدا می‌کند.
+- فایل‌های سورس/تنظیمات/manifest/APK تغییر نکردند؛ این اقدام فقط خواندن مخزن و ثبت نتیجه در اسناد مرجع است. هیچ build، انتشار APK یا تست POCO F3 در این ممیزی اجرا نشد.
+- موارد باز: حل frontend/phonemizer سازگار و مجاز با Sherpa 2.0.4 برای Android/ARM64؛ طراحی ادغام TTS با حفظ صف و callbackهای `RaniTTS`/ `VoiceService`؛ بسته‌بندی مدل و داده‌ها در build-time؛ حفظ Android TextToSpeech به‌عنوان fallback؛ سپس build و تست جداگانه فقط با مجوز صریح کاربر.
