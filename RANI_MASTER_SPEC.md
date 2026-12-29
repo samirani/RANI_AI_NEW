@@ -4285,3 +4285,19 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
   5. هیچ تغییر در VoiceService، wake phrase، ASR، TTS، مدل Qwen یا فرمان‌های گوشی مگر ضرورت اثبات‌شده و بررسی مستقل مجاز نیست.
 - نتیجهٔ ممیزی: نقاط ادغام اصلی مشخص شد و وضعیت baseline روشن است؛ اما انتخاب و اثبات کتابخانهٔ خواندن ZIM هنوز blocker فنی پیش از پیاده‌سازی parser است. گام بعدی، بررسی فنی گزینه‌های رسمی/سازگار ZIM و سپس ثبت تصمیم معماری/دامنهٔ فاز اول در هر دو سند است.
 - وضعیت فعلی: **Read-only audit of integration points completed; no source code, dependency, manifest, settings, workflow, APK or runtime behavior changed in this step.** هیچ APK ساخته نشده است.
+
+## 2026-12-29T23:11:04+03:30 — بررسی سازگاری کتابخانهٔ ZIM و مجوز منابع داده برای پیاده‌سازی
+
+- منبع رسمی reader فایل‌های ZIM: پروژهٔ kiwix/java-libkiwix یک binding جاوا/کاتلین برای libkiwix/libzim در Android است؛ مستند رسمی نمونهٔ ساخت Archive از مسیر فایل و بازیابی مقاله با getEntryByTitle را ارائه می‌کند. نسخهٔ منتشرشدهٔ Maven Central برابر org.kiwix:libkiwix:2.7.0 و بستهٔ AAR است.
+- مانع حقوقی/انتشاری: مخزن java-libkiwix و artifact libkiwix تحت GPLv3 یا بعدتر اعلام شده‌اند. مخزن RANI در مسیر ریشه LICENSE ندارد (درخواست فایل LICENSE از GitHub با 404 برگشت). بنابراین افزودن این کتابخانه به APK واحد RANI بدون تصمیم آگاهانه دربارهٔ مجوز/تعهدات توزیع مجاز نیست. هیچ dependency GPL به پروژه اضافه نمی‌شود تا کاربر دربارهٔ GPLv3 تصمیم بگیرد یا راه‌حل مستقل با مجوز سازگار بررسی شود.
+- Wikidata: dumpهای JSON رسمی هفتگی و JSONL/line-oriented هستند؛ داده‌های ساخت‌یافتهٔ main/Property/Lexeme/EntitySchema تحت CC0 هستند. dump کامل بسیار بزرگ و برای توان محاسباتی/فضای محدود نامناسب است؛ برای موبایل باید subset فیلترشده و قابل ایندکس طراحی شود.
+- GeoNames: فایل جهانی allCountries.zip و فایل‌های کشوری از منبع رسمی در دسترس‌اند؛ صفحهٔ رسمی مجوز CC BY 4.0 را اعلام می‌کند و انتساب GeoNames لازم است. این گزینه برای نخستین adapter واقعی مناسب‌تر است، چون فرمت فایل متنی tab-separated و قابل پردازش streaming است.
+- OpenStreetMap: داده تحت ODbL است؛ انتساب OpenStreetMap و بیان مجوز لازم است و در صورت انتشار/استفادهٔ عمومی از پایگاه مشتق‌شده، تعهدات share-alike باید رعایت شود. فایل‌های extract/PBF برای مصرف مستقیم نیازمند parser و فرایند import جدا هستند؛ صرف دانلود PBF برای پرسش‌وپاسخ کافی نیست.
+- تصمیم فنی موقت: فاز پیاده‌سازی مستقل را با هستهٔ عمومی package registry/downloader و adapter واقعی GeoNames آغاز می‌کنیم؛ سپس Wikidata subset و OSM import به‌صورت adapterهای جدا اضافه می‌شوند. ZIM reader تا تعیین تکلیف GPLv3 متوقف می‌ماند. این تفکیک به معنی حذف ZIM از نقشهٔ راه نیست.
+- منابع بررسی‌شده:
+  - https://github.com/kiwix/java-libkiwix (GPLv3; Android Java/Kotlin binding; Archive API)
+  - https://central.sonatype.com/artifact/org.kiwix/libkiwix (org.kiwix:libkiwix:2.7.0; AAR; GPLv3)
+  - https://www.wikidata.org/wiki/Wikidata:Database_download (JSON dumps; CC0 structured data; weekly; full dump size/limitations)
+  - https://www.geonames.org/ and https://www.geonames.org/export/ (allCountries.zip; CC BY 4.0 attribution)
+  - https://www.openstreetmap.org/copyright (ODbL and attribution/share-alike)
+- وضعیت: تحقیق مجوز/فرمت انجام شد؛ هنوز هیچ dependency، کد، manifest، permission، تنظیم یا APK تغییر نکرده است.
