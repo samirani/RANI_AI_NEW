@@ -28,7 +28,7 @@ class HybridSpeechManager {
         close()
         lastError = ""
         if (!BundledModelInstaller.ensureAsrInstalled(context)) {
-            lastError = BundledModelInstaller.getLastErrorMessage() ?: "Bundled ASR model installation failed"
+            lastError = BundledModelInstaller.getLastErrorMessage()
             return false
         }
         if (!BundledModelInstaller.isAsrReady(context)) {
