@@ -61,27 +61,67 @@ class SpeakerEmbeddingEngine : AutoCloseable {
             lastError = "Speaker embedding model is not loaded"
             return null
         }
-        if (pcm16 == null || pcm16.size < MIN_SAMPLES * 2 || pcm16.size % 2 != 0 ||
-            pcm16.size > MAX_SAMPLES * 2) {
+        if (pcm16 == null) {
+            lastError = "Audio sample is missing"
+            return null
+        }
+        val validByteCount = pcm16.size - (pcm16.size and 1)
+        if (validByteCount < MIN_SAMPLES * 2 || validByteCount > MAX_SAMPLES * 2) {
             lastError = "Audio sample duration is outside the supported range"
             return null
         }
 
-        val sampleCount = pcm16.size / 2
-        val samples = FloatArray(sampleCount)
-        var energy = 0.0
-        var clipped = 0
+        val sampleCount = validByteCount / 2
+        val rawSamples = FloatArray(sampleCount)
         for (i in 0 until sampleCount) {
             val lo = pcm16[i * 2].toInt() and 0xff
             val hi = pcm16[i * 2 + 1].toInt()
             val sample = ((hi shl 8) or lo).toShort()
-            val value = sample / 32768.0f
-            samples[i] = value
-            energy += value.toDouble() * value.toDouble()
-            if (kotlin.math.abs(sample.toInt()) >= 32700) clipped++
+            rawSamples[i] = sample / 32768.0f
         }
-        val rms = sqrt(energy / sampleCount)
-        if (rms < 0.006 || clipped.toDouble() / sampleCount > 0.15) {
+
+        // Trim leading/trailing silence from the rolling wake window and command
+        // buffer before computing RMS or embeddings.
+        val frameSize = SAMPLE_RATE / 50 // 20 ms
+        var firstActive = -1
+        var lastActiveExclusive = -1
+        var frameStart = 0
+        while (frameStart < sampleCount) {
+            val frameEnd = minOf(sampleCount, frameStart + frameSize)
+            var frameEnergy = 0.0
+            for (i in frameStart until frameEnd) {
+                val value = rawSamples[i].toDouble()
+                frameEnergy += value * value
+            }
+            val frameRms = sqrt(frameEnergy / (frameEnd - frameStart))
+            if (frameRms >= 0.005) {
+                if (firstActive < 0) firstActive = frameStart
+                lastActiveExclusive = frameEnd
+            }
+            frameStart = frameEnd
+        }
+        if (firstActive < 0 || lastActiveExclusive <= firstActive) {
+            lastError = "No clear speech energy was found in the audio sample"
+            return null
+        }
+
+        val margin = SAMPLE_RATE / 10 // retain 100 ms around speech
+        val trimStart = maxOf(0, firstActive - margin)
+        val trimEnd = minOf(sampleCount, lastActiveExclusive + margin)
+        val samples = rawSamples.copyOfRange(trimStart, trimEnd)
+        if (samples.size < MIN_SAMPLES) {
+            lastError = "Audio contains less than one second of usable speech"
+            return null
+        }
+
+        var energy = 0.0
+        var clipped = 0
+        for (value in samples) {
+            energy += value.toDouble() * value.toDouble()
+            if (kotlin.math.abs(value) >= 0.996) clipped++
+        }
+        val rms = sqrt(energy / samples.size)
+        if (rms < 0.006 || clipped.toDouble() / samples.size > 0.15) {
             lastError = "Audio quality check failed (too quiet or clipped)"
             return null
         }
