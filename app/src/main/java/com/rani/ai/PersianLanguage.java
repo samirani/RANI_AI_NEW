@@ -65,7 +65,7 @@ public final class PersianLanguage {
                 .replace("میشه لطفا", " ");
 
         // Normalize common spoken spellings without changing meaning.
-        s = s.replace("رو", "رو").replace("را", "رو")
+        s = s.replace("رو", "رو").replaceAll("(?<![\\p{L}\\p{N}])را(?![\\p{L}\\p{N}])", "رو")
                 .replace("میخوام", "می خواهم").replace("میخای", "می خواهی")
                 .replace("می خوام", "می خواهم").replace("می خوای", "می خواهی")
                 .replace("نمیخوام", "نمی خواهم").replace("نمیشه", "نمی شود")
