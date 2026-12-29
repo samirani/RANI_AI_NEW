@@ -1939,3 +1939,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - `:app:testDebugUnitTest` passed; `:app:lintDebug` passed; build log reports `BUILD SUCCESSFUL`. The updated AES-GCM SpeakerVerifier, PCM trimming/odd-byte handling, lifecycle-safe engine references, exact model hash and Gradle provider execution all compiled and passed these checks.
 - No Android APK was built in run #389. Sherpa JNI native loading, Android asset installer execution, APK install/update behavior, POCO F3 microphone/CPU/RAM/battery performance, Persian accuracy and owner/non-owner thresholds remain unverified.
 - Next: build a separate debug trial package with application ID suffix `.speakertrial` and a temporary trial label; this avoids overwriting or uninstalling the user's working app. Keep PR #13 draft and main unchanged until the user tests on POCO F3.
+
+
+## 2026-12-29T14:26:15+03:30 — Isolated trial APK build path
+
+- `app/build.gradle`: debug build now uses `applicationIdSuffix '.speakertrial'` and app label `RANI AI Speaker Trial` on this feature branch only. Resulting package is `com.rani.ai.speakertrial`; it can coexist with the user's current `com.rani.ai` installation and does not replace its data. Remove the suffix before any merge/release to main.
+- Added `.github/workflows/owner-speaker-trial-apk.yml`, triggered only by relevant pushes to `feature/owner-speaker-verification-sherpa` or manual dispatch. It sets Java 17, Gradle 8.14.9 and Python 3.12; installs pinned NumPy/ONNX/ONNX Runtime; builds `:app:assembleDebug` with all offline assets; checks APK existence; prints size and SHA-256; uploads `rani-owner-speaker-trial-debug-apk` for 7 days.
+- This is a branch-only debug trial artifact, not a Play/release publication. It uses the persistent release key only if `RANI_KEYSTORE_PATH` is available in the workflow environment; otherwise Gradle signs with its standard debug key. Separate application ID avoids signature conflict with the installed app.
+- The APK build is pending. Only share the artifact after successful build/upload and checksum verification. POCO F3 install, native Sherpa load, enrollment and owner/non-owner tests remain unverified.
