@@ -4339,3 +4339,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - workflow موجود build.yml در main از قبل workflow_dispatch با ورودی run_checks=true دارد و فقط unit tests و lint را اجرا می‌کند؛ دستور آن `-x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug` است و هیچ task ساخت APK ندارد. workflow موقت branch-only اضافه و سپس حذف شد تا workflow تکراری در PR باقی نماند.
 - برای اعتبارسنجی این شاخه، اجرای دستی workflow موجود باید روی branch `feature/offline-hybrid-knowledge-engine-ci` با `run_checks=true` و `probe_search=false` انجام شود. این تنها اقدام GitHub UI است که فعلاً برای شروع CI لازم است؛ پس از نتیجه، رفع خطاها و ثبت هر دو سند انجام می‌شود.
 - PR هنوز merge نشده است؛ هیچ APK assemble/sign/upload/publish نشده است. تغییرات فقط در branch قرار دارند و روی POCO F3 نیز هنوز تست نشده‌اند.
+## 2026-12-29T23:17:37+03:30 — شماره‌گذاری نسخهٔ منبع رانی برای مرحلهٔ موتور دانش
+
+- نسخهٔ منبع برنامه برای شاخهٔ توسعه از 2.9.0 به 2.10.0 ارتقا یافت: versionCode محلی 232 و versionName محلی 2.10.0-local؛ نسخهٔ نمایش‌داده‌شده در footer تنظیمات نیز 2.10.0 آزمایشی شد.
+- این فقط metadata نسخه در سورس است؛ هیچ APK ساخته نشده و versionCode نسخهٔ نصب‌شدهٔ گوشی تغییر نکرده است.
+- commitهای تغییر نسخه: 080c4b635ba846b8e0ab58080013d95f66d461f8 و 261d7eb21a0de0dd65c6f18603e6cf18c9fb6503.
+- PR شمارهٔ 15 به‌روزرسانی می‌شود و همچنان تا اجرای تست‌های بدون APK و بررسی نتیجه merge نخواهد شد.
