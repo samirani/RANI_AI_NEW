@@ -1411,3 +1411,46 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - نتیجهٔ probe جست‌وجو در همان run: `0/6` endpoint عمومی SearXNG؛ هر شش endpoint برای هر دو query فارسی و انگلیسی HTTP 429 دادند. بنابراین job probe موفق است چون گزارش تشخیصی را کامل کرده، نه به این معنی که جست‌وجو متصل شده باشد. این وضعیت فقط runner را توصیف می‌کند و تست POCO F3 لازم است.
 - وضعیت فعلی: فرمان‌های پایان مکالمه، حافظهٔ محلی، یادآورها و فیلتر حریم خصوصی جست‌وجو در سطح سورس/CI داخلی تأیید شده‌اند؛ هنوز روی POCO F3 تأیید عملیاتی نشده‌اند. تشخیص گوینده، planner فرمان‌های چندمرحله‌ای، رمزنگاری تاریخچهٔ چت/اعلان، تست مدل‌های Qwen/ASR و TTS فارسی، سرویس پس‌زمینه و بسته‌بندی assetها همچنان باز هستند.
 - اقدام بعدی: ادامهٔ ممیزی capabilityهای باقی‌مانده به‌صورت read-only و ایمن، تکمیل مواردی که بدون گوشی/مدل معتبر قابل انجام‌اند، و نگه‌داشتن تست دستگاه/ساخت APK تا پیش‌شرط‌های ثبت‌شده. هیچ تغییری در APK ایجاد نشد.
+
+
+## 2026-12-29T10:42:29+03:30 — بررسی گزینه‌های جایگزین موتور TTS فارسی آفلاین
+
+### درخواست و ترجیح کاربر
+- کاربر پرسید به‌جز AvaCore چه موتور دیگری برای صدای فارسی RANI AI پیشنهاد می‌شود و تأکید کرد همهٔ گفته‌ها و تصمیم‌های مرتبط با پروژه در اسناد مرجع ثبت شوند.
+- جهت ثابت محصول: TTS فارسی کاملاً آفلاین، ترجیحاً بسته‌بندی‌شده در APK بدون دانلود اولیه، سازگار با Android/ARM64 و POCO F3؛ عدم وابستگی اصلی به سرویس آنلاین.
+- این بررسی صرفاً تحقیق و پیشنهاد است؛ هیچ موتور/مدلی انتخاب نهایی، نصب، ادغام یا فعال نشده و هیچ کد، تنظیم، dependency، manifest یا APK تغییر نکرده است.
+
+### گزینه‌های بررسی‌شده بر اساس منابع عمومی در دسترس در زمان ثبت
+1. **Sherpa-ONNX + مدل‌های فارسی Piper (پیشنهاد فنی اصلی برای مقایسه)**
+   - Sherpa-ONNX نمونه‌ها و مسیر Android TTS Engine آماده برای مدل‌های فارسی Piper دارد؛ مدل‌های fa_IR-amir-medium (صدای مردانه) و fa_IR-gyro-medium و fa_IR-ganji-medium قابل بررسی‌اند. مستند نمونهٔ Amir نرخ 22050 Hz، مدل تک‌گوینده و APKهای ARM64 را نشان می‌دهد.
+   - مزیت: runtime اندرویدی شناخته‌شده، نمونهٔ مستقیم C/C++/Kotlin، مدل‌های نسبتاً کوچک‌تر از مدل‌های گفتاری بزرگ و امکان استفادهٔ داخلی بدون وابستگی به AvaCore به‌عنوان برنامهٔ جداگانه.
+   - ریسک: کیفیت و تلفظ هر صدای فارسی باید با متن‌های محاوره‌ای، نام‌ها، اعداد و کسرهٔ اضافه آزمایش شود؛ زنجیرهٔ phonemizer/eSpeak-NG و مجوز تک‌تک اجزا باید جداگانه بررسی شود. صرف وجود APK مستقل Sherpa ثابت نمی‌کند ادغام در RANI بدون اثر مجوزی/فنی ممکن است.
+2. **tiny-ava v2**
+   - مدل ONNX حدود 34.4 MB، 8.2M پارامتر، فارسی/انگلیسی و ادعای اجرای کاملاً آفلاین روی Android/CPU؛ مجوز مدل CC BY 4.0 و الزام attribution دارد. مدل سه صدای Parisa و Mana (فارسی زنانه) و Maya (انگلیسی زنانه) دارد.
+   - مزیت: حجم کوچک و ادعای سرعت بالا روی CPU؛ گزینهٔ جذاب برای آزمون روی گوشی ضعیف‌تر.
+   - محدودیت مهم برای نیاز فعلی: صداهای فارسی فهرست‌شده زنانه‌اند؛ اگر صدای مردانهٔ رانی مطلوب باشد، به‌تنهایی گزینهٔ نهایی نیست. عددهای benchmark سازنده باید مستقل و روی POCO F3 اعتبارسنجی شوند؛ سازگاری runtime و مجوز همهٔ اجزای G2P/frontend نیز باید بررسی شود.
+3. **مدل Persian VITS چندگویندهٔ alifthi**
+   - کارت مدل 7 گوینده، خروجی ONNX و TFLite، 22050 Hz و مجوز وزن‌ها CC BY 4.0 با attribution را معرفی می‌کند.
+   - محدودیت: frontend ورودی IPA با eSpeak-NG نیاز دارد و صفحهٔ مدل صراحتاً مجوز GPL-3.0 آن را در زمان inference ذکر می‌کند؛ سازگاری مجوز با شیوهٔ توزیع RANI باید پیش از استفاده بررسی شود. اندازه/سرعت و کیفیت هر speaker ID روی POCO F3 هنوز نامعلوم است.
+4. **Chatterbox Persian Android port**
+   - یک نمونهٔ Android/ONNX برای Persian Chatterbox یافت شد، اما مدل finetune فارسی آن CC BY-NC 4.0 (غیرتجاری) گزارش شده و مسیر نصب اولیه‌اش دانلود مدل جداگانه دارد؛ بنابراین با هدف توزیع/بسته‌بندی و شرایط مجوز RANI گزینهٔ پیش‌فرض مناسبی نیست.
+5. **Mimic3**
+   - سابقهٔ مدل فارسی تبدیل‌شده به Sherpa-ONNX وجود دارد، اما برای این مرحله گزینهٔ مستقل و برتر نسبت به مدل‌های Piper/Sherpa یا tiny-ava اثبات نشد؛ فقط در صورت یافتن مدل فارسی مشخص با مجوز و کیفیت قابل قبول دوباره بررسی شود.
+
+### جمع‌بندی پیشنهادی (غیرنهایی)
+- برای صدای مردانه و یکپارچه‌سازی در RANI، ابتدا Sherpa-ONNX با fa_IR-amir-medium و fa_IR-gyro-medium در کنار AvaCore مقایسه شود؛ AvaCore نیز خود بر Sherpa-ONNX/Piper تکیه دارد، پس این مسیر جایگزین runtime/بسته‌بندی است نه خانوادهٔ مدل کاملاً متفاوت.
+- برای کم‌حجم بودن و گزینهٔ صدای زنانه، tiny-ava v2 در shortlist آزمایش قرار گیرد، نه به‌عنوان انتخاب قطعی.
+- alifthi Persian VITS فقط پس از بررسی دقیق GPL-3/eSpeak-NG و attribution وارد shortlist اجرایی شود.
+- معیار تصمیم: طبیعی‌بودن فارسی گفتاری، تلفظ صحیح، صدای مردانه/زنانهٔ قابل انتخاب، latency شروع و تولید، RAM اوج، CPU/دما، قطع‌کردن و طول پاسخ، حجم نهایی APK، پشتیبانی ARM64/Android 13، امکان stream و مجوز تمام اجزا.
+- قبل از هر ادغام، نمونه‌های یکسان فارسی شامل محاورهٔ روزمره، اعداد/ساعت، نام‌ها، کسرهٔ اضافه، متن طولانی و واژه‌های انگلیسی با هر موتور مقایسه شوند؛ سپس روی POCO F3 واقعی سنجش انجام شود.
+- TTS صرفاً تولید صدای رانی است و با ASR یا ثبت/تأیید هویت صدای صاحب گوشی (speaker enrollment/verification) متفاوت می‌ماند.
+- وضعیت: **Requested / researched / shortlist proposed; final engine not selected; implementation not started; no APK built**.
+
+### منابع بررسی
+- Sherpa-ONNX Persian Piper Amir / Android ARM64: https://k2-fsa.github.io/sherpa/onnx/tts/all/Persian/vits-piper-fa_IR-amir-medium.html
+- Sherpa-ONNX Persian Piper Gyro: https://k2-fsa.github.io/sherpa/onnx/tts/all/Persian/vits-piper-fa_IR-gyro-medium.html
+- tiny-ava model card and CC BY 4.0 / voice inventory: https://huggingface.co/mehdi-hf/tiny-ava
+- tiny-ava Android repository: https://github.com/mallahyari/tiny-ava
+- Persian VITS alifthi model card and GPL/eSpeak dependency: https://huggingface.co/alifthi/persian-tts
+- Persian Chatterbox Android port and non-commercial license note: https://github.com/parhamfdi/PersianTTS
+- AvaCore architecture reference: https://github.com/PlayFoundryHQ/AvaCore
