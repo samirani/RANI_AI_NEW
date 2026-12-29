@@ -1846,3 +1846,25 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Correction required: instantiate `SpeakerEmbeddingExtractorConfig(model=..., numThreads=1, debug=false, provider="cpu")`, pass it as `SpeakerEmbeddingExtractor(config=...)`, and use `dim()`. Keep Sherpa dependency v2.0.4 unchanged.
 - In parallel, stage 2 service/UI code was added: explicit three-prompt enrollment, transient in-memory PCM, speaker check before wake activation and each command, reject without chat/TTS, and UI controls to enroll or clear the profile. Latest CI run is pending; none of these latest changes is considered verified until a successful CI result.
 - PR #13 remains draft/unmerged; `main` unchanged; no APK built/published. Device tests and threshold calibration are still required.
+
+
+## 2026-12-29T14:09:34+03:30 — Stage 2 implementation: service/UI enrollment and owner gate
+
+### Code changes
+- `VoiceService.java`: load the offline speaker model after ASR startup; add explicit enrollment action; collect three prompted Persian utterances in memory; run local embeddings; gate wake phrase before RANI responds; verify each voice turn before chat-history insertion or OfflineBrain execution; reject invalid/unknown speakers without TTS; keep short rolling wake audio and seed the first command's audio verification; cap command audio at 12 seconds and fail closed on overflow; suppress wake processing during enrollment and ignore stale verification callbacks; release native engine on shutdown.
+- `MainActivity.java`: add owner enrollment/re-enrollment and clear-profile controls, microphone-permission handling, profile status, and a broadcast update when enrollment completes or is cancelled.
+- `SpeakerEmbeddingEngine.kt`: corrected to exact Sherpa-ONNX v2.0.4 Android Kotlin API (data-class config constructor, `SpeakerEmbeddingExtractor(config=...)`, `dim()`). No dependency change.
+- Enrollment PCM is transient in memory only. Persisted data is limited to three embeddings and their centroid in app-private SharedPreferences. App manifest already has `allowBackup=false`; no network upload/download path was introduced.
+
+### Fail-closed behavior
+- If no owner profile exists, wake phrase is ignored and the user must explicitly start enrollment from Settings.
+- If speaker model is missing/invalid or cannot initialize, VoiceService startup fails instead of silently running without owner verification.
+- If wake or command audio is too short/quiet/clipped, profile is missing, vector dimension mismatches, or similarity checks fail, no voice command is executed and the unverified speaker is not added to chat history.
+- Rejected speaker receives no spoken response. The current conversation remains listening for the owner.
+
+### CI and outstanding validation
+- Earlier CI runs #364 and #365 failed due the Java API example being mistakenly used against the project's Kotlin API. The exact v2.0.4 Kotlin API was inspected and the source corrected.
+- Run #370 for commit `1480c9aa466c8e6e3c891b7fbdcb6df4f43f76fa` was still running at this timestamp; the later wake-audio retention fix is at a newer commit and needs its own successful CI run.
+- Model staging task has not yet been executed in CI; current internal checks skip `stageRaniModelAssets` and do not build APKs. A successful internal check is not proof of actual model download/package/runtime inference.
+- POCO F3 testing, threshold calibration, false-accept/reject analysis, ambient noise tests, simultaneous overlapping speech tests, CPU/RAM/battery performance, and liveness/replay resistance remain unverified. Single-channel embeddings do not guarantee isolation of simultaneous speakers; do not claim perfect rejection.
+- PR #13 remains draft and unmerged. `main` and the installed APK remain untouched.
