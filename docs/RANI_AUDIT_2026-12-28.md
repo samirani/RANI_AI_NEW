@@ -1868,3 +1868,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Model staging task has not yet been executed in CI; current internal checks skip `stageRaniModelAssets` and do not build APKs. A successful internal check is not proof of actual model download/package/runtime inference.
 - POCO F3 testing, threshold calibration, false-accept/reject analysis, ambient noise tests, simultaneous overlapping speech tests, CPU/RAM/battery performance, and liveness/replay resistance remain unverified. Single-channel embeddings do not guarantee isolation of simultaneous speakers; do not claim perfect rejection.
 - PR #13 remains draft and unmerged. `main` and the installed APK remain untouched.
+
+
+## 2026-12-29T14:11:48+03:30 — Added isolated speaker model asset verification to CI
+
+- `app/build.gradle`: `stageRaniModelAssets` now supports `-PraniStageSpeakerOnly`, filtering to `rani_models/speaker_camplus/` only. Without the property, default behavior remains unchanged and all app models are staged as before.
+- `.github/workflows/build.yml`: added a step invoking `gradle --no-daemon --no-build-cache --warning-mode all -PraniStageSpeakerOnly :app:stageRaniModelAssets` before unit tests/Lint. This exercises the actual Gradle staging implementation against the pinned model URL and validates minimum size plus SHA-256 without downloading the other models or building an APK. Existing internal checks continue to skip the staging task to avoid a second download.
+- This CI step validates artifact retrieval/integrity and the staging task only. It does not prove that the APK packages the model correctly, that Sherpa can load/infer with it, or that POCO F3 performance/thresholds are acceptable. Those remain separate release/device validation steps.
+- Changes are isolated to the feature branch; `main` and the installed APK remain untouched. CI result pending.
