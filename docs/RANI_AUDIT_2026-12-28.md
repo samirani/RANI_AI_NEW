@@ -1956,3 +1956,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - APK: `app-debug.apk`; 513,281,599 bytes; SHA-256 `59986774f9c620949ed0be7e04d0ff050dd5174e02dd1cd621fd77de6dde19c3`. Downloaded artifact ZIP and extracted APK to the working container; exact file existence, size and SHA were independently checked against the workflow log.
 - Debug build uses application ID `com.rani.ai.speakertrial` and label `RANI AI Speaker Trial`, distinct from production/base package `com.rani.ai`. This is a temporary branch-only suffix to allow side-by-side installation and must be removed before merge/release.
 - Remaining device validation: install trial APK without uninstalling current RANI; verify Android Keystore profile enrollment/clear, Sherpa JNI model load, three-sentence enrollment, owner wake and command acceptance, non-owner rejection, noisy/overlapping speech, short utterances, offline behavior, and POCO F3 CPU/RAM/battery. APK build success does not prove runtime voice recognition correctness.
+
+
+## 2026-12-29T14:30:38+03:30 — Final pre-device internal checks passed
+
+- Internal run #397 completed successfully on commit `b070c20ce19085a0097c9e83691548a06f50696d`: speaker-only model staging, unit tests, and Lint all passed. It includes the trial package suffix and latest speaker verification code.
+- Full APK run #1 succeeded and its 513,281,599-byte artifact was uploaded, downloaded, and SHA-256 verified as recorded above.
+- Ready for POCO F3 user-device validation; assistant has not installed or exercised the APK on a physical device. PR remains draft/unmerged; `main` and the installed production app remain untouched.
