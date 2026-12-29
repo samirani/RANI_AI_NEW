@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
             searchTestButton.setEnabled(false);
             searchTestButton.setText("در حال آزمایش...");
             new Thread(() -> {
-                String result = SearxngSearchClient.search(MainActivity.this, "آزمایش اتصال موتور جست‌وجو");
+                String result = SearxngSearchClient.search(MainActivity.this, "RANI SearXNG connectivity test");
                 runOnUiThread(() -> {
                     searchTestButton.setEnabled(true);
                     searchTestButton.setText("آزمایش اتصال موتور جست‌وجو");
