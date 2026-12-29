@@ -2986,3 +2986,8 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - run `52476860670` با AGP 9.4.1 و Gradle 9.8.1 از configuration عبور کرد و به `compileDebugKotlin` رسید؛ سپس شکست خورد چون AGP 9.4 به‌طور پیش‌فرض KGP 2.2.10 را می‌آورد، درحالی‌که LiteRT-LM 0.20.0 و kotlin-stdlib موجود در dependency graph با metadata نسخهٔ 2.4.0 ساخته شده‌اند. خطای صریح: compiler 2.2.0 metadata 2.4.0 را نمی‌خواند.
 - راه‌حل رسمی Android برای pin کردن KGP سفارشی با built-in Kotlin: افزودن `org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0` به buildscript classpath؛ این نسخه طبق ماتریس Kotlin با AGP 9.4.1 و Gradle 9.8.1 سازگار است. منبع: https://developer.android.com/build/migrate-to-built-in-kotlin و https://kotlinlang.org/docs/gradle-configure-project.html
 - commit root: `a125968fb3d02a35f5119e49f62bf5232a1e2f64`. این تغییر فقط در شاخهٔ آزمایشی است؛ CI مجدد باید نشان دهد metadata 2.4.0 پذیرفته شده و به مرحلهٔ javac -Xlint:deprecation می‌رسد.
+
+
+## 2026-12-29T11:27:20+03:30 — پوشش تغییرات root Gradle در push-trigger شاخهٔ آزمایشی
+- فیلتر paths در push workflow شاخهٔ آزمایشی گسترش یافت تا تغییرات build.gradle و gradle.properties نیز CI را اجرا کنند؛ قبلاً فقط app/** و خود workflow را پوشش می‌داد.
+- commit workflow: 028e8ccd18fd21c57fc467da95a2fd22d111bbcd. این commit اجرای بعدی را برای تست pin شدن Kotlin 2.5.0 فعال می‌کند.
