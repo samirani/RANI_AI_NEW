@@ -50,6 +50,19 @@ public class VoiceTurnRulesTest {
         assertEquals(ReminderCommandParser.Action.LIST, ReminderCommandParser.parse("یادآوری هام چی است", now).action);
         assertEquals(ReminderCommandParser.Action.CLEAR, ReminderCommandParser.parse("یادآوری ها رو پاک کن", now).action);
         assertEquals(ReminderCommandParser.Action.NONE, ReminderCommandParser.parse("سلام رانی", now).action);
+        ReminderCommandParser.Parsed colloquial = ReminderCommandParser.parse("یادم بنداز ۵ دقیقه دیگه استراحت کن", now);
+        assertEquals("استراحت کن", colloquial.text);
+        assertEquals(now + 300000L, colloquial.triggerAtMillis);
+        java.util.Calendar expected = java.util.Calendar.getInstance();
+        expected.setTimeInMillis(now);
+        expected.set(java.util.Calendar.HOUR_OF_DAY, 18);
+        expected.set(java.util.Calendar.MINUTE, 30);
+        expected.set(java.util.Calendar.SECOND, 0);
+        expected.set(java.util.Calendar.MILLISECOND, 0);
+        if (expected.getTimeInMillis() <= now) expected.add(java.util.Calendar.DAY_OF_YEAR, 1);
+        ReminderCommandParser.Parsed clock = ReminderCommandParser.parse("یادآوری کن ساعت 18:30 خرید نان", now);
+        assertEquals("خرید نان", clock.text);
+        assertEquals(expected.getTimeInMillis(), clock.triggerAtMillis);
     }
 
     @Test public void sleepPhraseIsIndependentAndExact() {
