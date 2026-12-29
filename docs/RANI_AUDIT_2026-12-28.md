@@ -3101,3 +3101,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - هیچ APK ساخته/امضا/بارگذاری/منتشر نشد؛ workflow فقط unit test و lint را اجرا کرد و staging مدل را کنار گذاشت.
 - هشدار ابزار باقی‌مانده: GitHub Action نسخهٔ Gradle 8.14.9 را قدیمی اعلام می‌کند. ارتقای Gradle/AGP تغییر سازگاری جداگانه‌ای است و برای جلوگیری از مخلوط‌شدن ریسک‌ها در این مرحله انجام نشد.
 - تست واقعی POCO F3 و اندازه‌گیری باتری، CPU/RAM/PSS، دما، توقف میکروفون/wake lock و بیدارسازی دستی همچنان پس از ساخت و نصب APK مجاز لازم است.
+
+
+## 2026-12-29T23:58:20+03:30 — تأیید نهایی CI روی main و ثبت محدودیت‌های باقی‌مانده
+
+- پس از ادغام PR #17، بررسی push روی main برای merge commit 0a0946310ed125d16b162613c2fe7ab3a8dfb640 با GitHub Actions run #458 / ID 52606902885 موفق شد. کامپایل Java/Kotlin، :app:testDebugUnitTest و :app:lintDebug همگی موفق؛ BUILD SUCCESSFUL in 52s. هیچ task ساخت APK اجرا نشد.
+- probe اطلاع‌رسانی SearXNG در همان run برای هر شش public instance، هم در query فارسی و هم انگلیسی، HTTP 429 گرفت (0/6). job این probe به‌صورت informational در workflow green گزارش می‌شود؛ بنابراین green بودن workflow به معنی سلامت جست‌وجوی زنده نیست. fallback موجود DuckDuckGo HTML در سورس هست، اما کارکرد پایدار آن روی شبکهٔ POCO F3 هنوز آزمایش نشده است.
+- pin فعلی Qwen همچنان revision 2670e142a0d16a1b685be6604e5b4f2b31a826d7، اندازهٔ دقیق 343,490,560 بایت و SHA-256 bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0 است. در مستندات CI قبلی، دریافت کامل همین بایت‌ها و تطبیق اندازه/hash موفق ثبت شده است؛ با این حال workflow فعلی No APK عمداً stageRaniModelAssets را skip می‌کند و این run مدل را دوباره دانلود/verify نکرد.
+- محدودیت‌های محصولی باز: dataset فعلی GeoNames cities500 فقط gazetteer مکان‌هاست و دانشنامهٔ عمومی نیست؛ importerهای Kiwix/ZIM، Wikidata و OpenStreetMap هنوز تکمیل نشده‌اند. گفتار فارسی آفلاین نیز به وجود voice سازگار روی Android وابسته است و باید روی گوشی بررسی شود.
+- پذیرش دستگاهی عمداً تا پس از مجوز APK معلق است. هنوز APK ساخته نشده. پس از دستور ساخت و نصب آزمایشی روی POCO F3/Android 13، timeout سه‌دقیقه‌ای، «شب خوش رانی اوکی»، توقف میکروفون/سرویس/اعلان، بیدارسازی دستی، عدم ایجاد listener/service تکراری، CPU/PSS/RAM، دما و اختلاف مصرف باتری باید اندازه‌گیری شود؛ بدون این شواهد ادعای پذیرش دستگاهی نکن.

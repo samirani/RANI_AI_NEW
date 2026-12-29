@@ -4491,3 +4491,12 @@ The user explicitly authorized coordinated implementation and source-level remed
 - No APK was assembled, signed, uploaded, or published. The CI workflow explicitly ran only unit tests and lint with model staging excluded.
 - A non-blocking tooling notice remains: Gradle 8.14.9 is reported by the setup action as out of date. No Gradle/AGP upgrade was attempted because it is a separate compatibility change and must not be mixed into the sleep fix.
 - POCO F3 device acceptance remains unverified until a separately authorized APK is installed and tested.
+
+
+## 15. Post-merge main verification and remaining external/device limits (2026-12-29T23:58:20+03:30)
+
+- After PR #17 merge, the main-branch push check for merge commit 0a0946310ed125d16b162613c2fe7ab3a8dfb640 completed successfully: GitHub Actions run #458 / ID 52606902885. The no-APK job compiled Kotlin/Java and passed :app:testDebugUnitTest and :app:lintDebug; Gradle reported BUILD SUCCESSFUL in 52s. No APK task was invoked.
+- The informational SearXNG probe in the same run returned HTTP 429 for both Persian and English requests on all six public instances (0/6). The workflow labels the probe informational; its job is green by design and this does not mean SearXNG is healthy. The existing DuckDuckGo HTML fallback remains in source, but reliable live search from the POCO F3 network has not been verified. Do not claim live web search is reliable.
+- The current source still pins the Qwen artifact at revision 2670e142a0d16a1b685be6604e5b4f2b31a826d7, 343,490,560 bytes, SHA-256 bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0. Earlier repository CI evidence documented a successful exact-size and SHA-256 verification for these same pinned bytes. The current no-APK workflow deliberately excludes stageRaniModelAssets, so this latest run did not re-download/re-verify model payloads.
+- Remaining non-sleep product limits: current imported offline dataset is GeoNames cities500 (place gazetteer, not a general encyclopedia); Kiwix/ZIM, Wikidata and OpenStreetMap importers are not complete. Persian TTS still depends on a compatible installed offline Android voice and must be checked on the phone.
+- Device acceptance remains pending by design. No APK has been created; after the user authorizes a test APK, verify on POCO F3 Android 13: 3-minute timeout, «شب خوش رانی اوکی», mic/service/notification shutdown, manual wake, no duplicate service/listener, CPU/PSS/RAM, temperature and battery delta. Only measured evidence can close those acceptance items.
