@@ -38,6 +38,7 @@ public class VoiceTurnRulesTest {
         assertEquals("آب بخور", p.text);
         assertEquals(now + 600000L, p.triggerAtMillis);
         assertEquals(ReminderCommandParser.Action.LIST, ReminderCommandParser.parse("یادآوری هام چیه", now).action);
+        assertEquals(ReminderCommandParser.Action.LIST, ReminderCommandParser.parse("یادآوری هام چی است", now).action);
         assertEquals(ReminderCommandParser.Action.CLEAR, ReminderCommandParser.parse("یادآوری ها رو پاک کن", now).action);
         assertEquals(ReminderCommandParser.Action.NONE, ReminderCommandParser.parse("سلام رانی", now).action);
     }
