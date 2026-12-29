@@ -1563,3 +1563,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - AGP 9.4.1 در محدودهٔ نسخه‌هایی است که Kotlin داخلی 2.2.10 را به‌صورت runtime می‌آورند؛ استفاده از Kotlin داخلی راه توصیه‌شدهٔ Android برای AGP 9 است. منبع: https://developer.android.com/build/migrate-to-built-in-kotlin
 - commitهای این اصلاح: root `50b75f2243bbd5408678c2b92305104ffb0c8377`، app `21a852de360739be76536c8f0be327b3bad35b11`، gradle.properties `057e049067864a1638622362e51e14c0bbd957f7`.
 - گام بعد: CI مجدد با همان Gradle 9.8.1، تست واحد، lint و -Xlint:deprecation. هیچ تغییری در main یا APK ایجاد نشده است.
+
+
+## 2026-12-29T11:25:02+03:30 — اصلاح ناسازگاری Android SourceSet در AGP 9
+- run `52476658314` پس از حذف پلاگین خارجی Kotlin همچنان پیش از کامپایل شکست خورد؛ لاگ نشان داد AGP 9 استفاده از `Provider` در Android SourceSet assets را رد می‌کند: `assets.srcDir(raniModelAssetsDir)`.
+- بررسی نشان داد task `preBuild` از قبل به `stageRaniModelAssets` وابسته است؛ بنابراین برای حفظ ترتیب و جلوگیری از گم‌شدن dependency، مسیر assets به File قطعی با `raniModelAssetsDir.get().asFile` تبدیل شد و وابستگی صریح preBuild دست‌نخورده ماند. هیچ منبع مدل یا منطق دانلود تغییر نکرد.
+- gradle.properties در commit بعد از شروع run قبلی، گزینهٔ منسوخ `android.builtInKotlin=false` را حذف کرده بود؛ run قبلی روی commit قبل از آن اجرا شده بود. اجرای بعدی باید با HEAD جدید بررسی شود.
+- commit اصلاح SourceSet: `92972efbcb7aee746e89b6c085576eae36f6d656`. Java compiler هنوز به مرحلهٔ کامپایل نرسیده؛ هشدارهای Java پس از عبور از configuration بررسی خواهند شد.
