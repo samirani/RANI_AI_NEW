@@ -1,6 +1,8 @@
 package com.rani.ai;
 
 import android.net.Uri;
+import android.content.Context;
+import android.content.SharedPreferences;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
@@ -21,11 +23,22 @@ public final class SearxngSearchClient {
     };
     private SearxngSearchClient() {}
 
-    public static String search(String query) {
+    public static String search(String query) { return search(null, query); }
+
+    public static String search(Context context, String query) {
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) return null;
         StringBuilder failures = new StringBuilder();
-        for (String base : INSTANCES) {
+        SharedPreferences prefs = context == null ? null
+                : context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE);
+        String custom = prefs == null ? "" : prefs.getString("searxng_custom_endpoint", "");
+        java.util.LinkedHashSet<String> endpoints = new java.util.LinkedHashSet<>();
+        if (isValidEndpoint(custom)) endpoints.add(custom.replaceAll("/+$", ""));
+        java.util.Collections.addAll(endpoints, INSTANCES);
+        for (String base : endpoints) {
+            String cooldownKey = "searxng_cooldown_" + Uri.parse(base).getHost();
+            long cooldownUntil = prefs == null ? 0L : prefs.getLong(cooldownKey, 0L);
+            if (cooldownUntil > System.currentTimeMillis()) continue;
             HttpURLConnection connection = null;
             try {
                 String url = base + "/search?q=" + Uri.encode(q)
@@ -39,6 +52,11 @@ public final class SearxngSearchClient {
                 connection.setRequestProperty("User-Agent", "RANI-AI/2.9 (Android; optional search)");
                 int status = connection.getResponseCode();
                 if (status != HttpURLConnection.HTTP_OK) {
+                    if (prefs != null) {
+                        long delay = status == 403 ? 24L * 60L * 60L * 1000L
+                                : status == 429 ? 10L * 60L * 1000L : 2L * 60L * 1000L;
+                        prefs.edit().putLong(cooldownKey, System.currentTimeMillis() + delay).apply();
+                    }
                     failures.append(base).append(": HTTP ").append(status).append("; ");
                     continue;
                 }
@@ -68,7 +86,10 @@ public final class SearxngSearchClient {
                             .append(content, 0, Math.min(content.length(), 650)).append("\n");
                     if (!link.isEmpty()) context.append("نشانی: ").append(link).append("\n");
                 }
-                if (context.length() > 80) return context.toString();
+                if (context.length() > 80) {
+                    if (prefs != null) prefs.edit().remove(cooldownKey).apply();
+                    return context.toString();
+                }
                 failures.append(base).append(": no usable snippets; ");
             } catch (Exception error) {
                 failures.append(base).append(": ").append(error.getClass().getSimpleName()).append("; ");
@@ -77,5 +98,12 @@ public final class SearxngSearchClient {
             }
         }
         return null;
+    }
+
+    private static boolean isValidEndpoint(String value) {
+        if (value == null || value.trim().isEmpty()) return false;
+        Uri uri = Uri.parse(value.trim());
+        return "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null
+                && uri.getUserInfo() == null && uri.getQuery() == null && uri.getFragment() == null;
     }
 }
