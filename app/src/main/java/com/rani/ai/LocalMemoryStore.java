@@ -37,6 +37,7 @@ public final class LocalMemoryStore {
         String clean = value.trim();
         if (clean.isEmpty() || clean.length() > MAX_CHARS) return false;
         JSONArray items = read(context);
+        if (items == null) return false;
         String normalized = PersianLanguage.normalize(clean);
         for (int i = 0; i < items.length(); i++) {
             if (normalized.equals(PersianLanguage.normalize(items.optString(i)))) return true;
@@ -49,6 +50,7 @@ public final class LocalMemoryStore {
     public static synchronized boolean forget(Context context, String value) {
         if (context == null || value == null) return false;
         JSONArray old = read(context);
+        if (old == null) return false;
         JSONArray next = new JSONArray();
         String target = PersianLanguage.normalize(value);
         boolean removed = false;
@@ -67,6 +69,7 @@ public final class LocalMemoryStore {
     public static synchronized String getMemoryText(Context context) {
         if (context == null || !isEnabled(context)) return "";
         JSONArray items = read(context);
+        if (items == null) return "";
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < items.length(); i++) {
             String item = items.optString(i, "").trim();
@@ -114,7 +117,7 @@ public final class LocalMemoryStore {
             cipher.init(Cipher.DECRYPT_MODE, getKey(), new GCMParameterSpec(128, iv));
             return new JSONArray(new String(cipher.doFinal(cipherText), StandardCharsets.UTF_8));
         } catch (Exception error) {
-            return new JSONArray();
+            return null;
         }
     }
 
