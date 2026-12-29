@@ -2950,3 +2950,8 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - برای یافتن هشدار کلی Java، init script موقت CI گزینهٔ `-Xlint:deprecation` را به تمام JavaCompile taskها می‌افزاید؛ این فقط تشخیصی است و هیچ فایل سورس Java را تغییر نمی‌دهد.
 - هنوز نتیجهٔ build مشخص نیست. فقط پس از CI موفق و بازبینی هشدارها می‌توان دربارهٔ انتقال نسخه‌ها به main تصمیم گرفت. در صورت شکست، branch آزمایشی نگه داشته می‌شود و main سالم می‌ماند.
 - هیچ APK ساخته، امضا یا منتشر نمی‌شود؛ تست POCO F3 نیز در این مرحله انجام نشده است.
+
+
+## 2026-12-29T11:19:48+03:30 — اصلاح شرط اجرای CI در pull request آزمایشی
+- پیش از بازکردن PR، شرط job تست اصلاح شد تا در event نوع pull_request نیز اجرا شود؛ شرط قبلی فقط push یا workflow_dispatch را پوشش می‌داد و در PR تست را skip می‌کرد.
+- این اصلاح فقط روی شاخهٔ آزمایشی انجام شد. پس از ساخت PR باید اجرای واقعی job checks و logهای -Xlint:deprecation تأیید شوند.
