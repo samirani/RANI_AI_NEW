@@ -24,7 +24,7 @@ public final class ReminderCommandParser {
             return new Parsed(Action.LIST, "", 0L);
         if (!s.startsWith("یادآوری کن ") && !s.startsWith("یادم بنداز ")) return new Parsed(Action.NONE, "", 0L);
         String payload = s.substring(s.indexOf(' ') + 1).trim();
-        Matcher relative = Pattern.compile("(\\d+)\\s*(ثانیه|دقیقه|ساعت)\\s*(?:دیگه|بعد)\\s+(.+)$").matcher(payload);
+        Matcher relative = Pattern.compile("(\\d+)\\s*(ثانیه|دقیقه|ساعت)\\s*(?:دیگه|بعد)\\s+(.+)$").matcher(toEnglishDigits(payload));
         if (relative.find()) {
             int amount = parseDigits(relative.group(1));
             String unit = relative.group(2);
