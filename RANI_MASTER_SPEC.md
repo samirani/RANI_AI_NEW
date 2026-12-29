@@ -3844,4 +3844,4 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Dragging repositions the icon; a short tap toggles it; rapid repeated taps do not enqueue duplicate toggles.
 - Missing microphone permission leaves service off and gives a visible instruction without opening RANI.
 - Existing in-app master toggle, speech mute, wake phrase, accessibility phone actions, and offline behavior remain independent and unchanged.
-- Status: custom overlay source implementation and unit-state tests committed; CI and POCO F3 device behavior must be verified before acceptance.
+- Status: custom overlay source implementation and unit-state tests committed; CI #407 passed compile, unit tests, and lint. POCO F3 / Android 13 interaction test remains pending; not yet device-accepted.

@@ -2464,3 +2464,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - هیچ مجوز، manifest، dependency یا رفتار محصولی جدیدی اضافه نشد؛ `androidx.core` از قبل dependency پروژه بود.
 - CI #406: compile و unit tests موفق؛ lint با یک خطای receiver registration متوقف شد. نتیجهٔ CI پس از این اصلاح pending است.
 - هیچ APK ساخته یا نصب نشد؛ تست واقعی دستگاه همچنان انجام نشده است.
+
+
+## 2026-12-29T20:05:10.260+03:30 — نتیجهٔ موفق CI #407 برای overlay شناور
+
+- اجرای GitHub Actions #407 (run ID `52564877264`) روی commit `24a7f040e93d2999b783dd09e901c282b3d71b9c` با نتیجهٔ **success** کامل شد.
+- job `checks` موفق شد؛ step داخلی شامل `:app:testDebugUnitTest` و `:app:lintDebug` بود. بنابراین کامپایل Java/Kotlin، تست‌های واحد (از جمله state mapping آیکون) و Lint همگی عبور کردند.
+- job `search_probe` نیز موفق بود؛ این job اطلاعاتی است و تضمین پایداری دائمی endpointهای عمومی SearXNG محسوب نمی‌شود.
+- این workflow هیچ task ساخت/assemble/sign/upload APK اجرا نمی‌کند. هیچ APK ساخته، منتشر یا نصب نشد.
+- نتیجهٔ CI فقط سازگاری build/test/lint را تأیید می‌کند؛ عملکرد واقعی overlay، drag، لمس، تغییر رنگ و روشن/خاموش‌شدن میکروفون هنوز روی POCO F3 با Android 13 آزمایش نشده و نباید device-tested یا accepted اعلام شود.
+- commit کد فعلی: `24a7f040e93d2999b783dd09e901c282b3d71b9c`. commit این ثبت مستندات پس از آن انجام می‌شود.
