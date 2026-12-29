@@ -179,3 +179,4 @@ object LocalLanguageEngine {
                 externalContext.take(6000) + "\n"
         return contextBlock + webBlock + "پیام فعلی کاربر: " + userText + "\nتصمیم را طبق دستور سیستم فقط در قالب JSON بده."
     }
+}
