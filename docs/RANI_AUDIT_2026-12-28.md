@@ -3000,3 +3000,8 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - commitهای اصلاح: b72667e0d8924d688f70dafae1a041fdb21a4526 و 743363b8bdb00b13af1a2528e1353c08f7983756 (URL parsing JVM-safe)، ed06f43e452616a1f2f3ddb71301f41fc725073c (پاکسازی import)، 5c9b13196349daf1f2f3ddb71301f41fc725073c (بستن statement و واژه‌نامهٔ query)، 5226849004c67a36c10c778bef1c4fbbce16b24c و 3f8fb3628f4b83c8f936c79dd112ee46c56bda9a (اصلاح syntax و bindingهای Kotlin).
 - PR شمارهٔ 15 اکنون run شمارهٔ 443 با شناسهٔ 52601052609 را برای workflow «RANI AI Internal Checks (No APK)» در وضعیت pending دارد. این workflow فقط unit tests و lint را اجرا می‌کند؛ هیچ task ساخت APK ندارد. تا دریافت conclusion، نتیجهٔ CI نامشخص است.
 - هنوز هیچ APK ساخته نشده و تست واقعی POCO F3 انجام نشده است.
+
+## 2026-12-29T23:24:44+03:30 — شفاف‌سازی متن پیش‌فرض fallback آنلاین
+
+- متن تنظیمات اصلاح شد تا دقیقاً بگوید اگر کاربر قبلاً گزینهٔ آنلاین را خاموش نکرده باشد، fallback خودکار روشن است؛ این رفتار فقط مختص نصب تازه نیست. مقدار false ذخیره‌شده توسط کاربر همچنان حفظ می‌شود.
+- commit: fff13be98904fb11923a9a05241c64a49e7683fe. تغییر صرفاً متن رابط است؛ هیچ APK ساخته نشده است.
