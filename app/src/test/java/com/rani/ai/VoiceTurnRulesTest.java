@@ -150,6 +150,14 @@ public class VoiceTurnRulesTest {
         assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
     }
 
+    @Test public void idleSleepUsesThreeMinutesOfMonotonicIdleTime() {
+        assertFalse(IdleSleepPolicy.hasExpired(0L, 999999L));
+        assertFalse(IdleSleepPolicy.hasExpired(1000L, 180999L));
+        assertTrue(IdleSleepPolicy.hasExpired(1000L, 181000L));
+        assertFalse(IdleSleepPolicy.hasExpired(5000L, 4999L));
+        assertEquals(180000L, IdleSleepPolicy.IDLE_TIMEOUT_MS);
+    }
+
     @Test public void onlineFallbackRequiresEnabledSafeQueryAndLocalFailure() {
         assertFalse(OnlineFallbackPolicy.shouldSearch(false, true, false));
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, false, false));

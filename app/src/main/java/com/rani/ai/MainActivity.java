@@ -720,6 +720,7 @@ public class MainActivity extends Activity {
         String serviceStatus = prefs.getString("voice_service_status", "off");
         String serviceDetail = prefs.getString("voice_service_detail", "");
         boolean serviceActive = VoiceService.isRunning();
+        boolean sleeping = !serviceActive && "sleeping".equals(serviceStatus);
         boolean starting = serviceActive && ("starting".equals(serviceStatus)
                 || "loading_asr".equals(serviceStatus) || "starting_mic".equals(serviceStatus));
         boolean speechEngineReady = serviceActive && "ready".equals(serviceStatus)
@@ -731,6 +732,8 @@ public class MainActivity extends Activity {
             String detail = serviceDetail == null || serviceDetail.trim().isEmpty()
                     ? "خطای نامشخص در راه‌اندازی شنیدن" : serviceDetail;
             statusText.setText(isEnglishUi() ? "Listening failed • " + detail : "شنیدن فعال نشد • " + detail);
+        } else if (sleeping) {
+            statusText.setText(isEnglishUi() ? "Assistant is asleep • Tap to wake" : "رانی در خواب عمیق است • برای بیدارکردن برنامه را باز کن");
         } else if (speechEngineReady) {
             statusText.setText(isEnglishUi() ? "Assistant is ON • Microphone ready" : "دستیار روشن است • میکروفون آماده شنیدن");
         } else if (starting || serviceActive) {
@@ -739,12 +742,15 @@ public class MainActivity extends Activity {
             statusText.setText(isEnglishUi() ? "Assistant is OFF • Ready to enable" : "دستیار خاموش است • آماده فعال‌سازی");
         }
 
-        voiceButton.setText(speechEngineReady
+        voiceButton.setText(sleeping
+                ? (isEnglishUi() ? "🌙 Wake RANI" : "🌙 بیدار کردن رانی")
+                : speechEngineReady
                 ? (isEnglishUi() ? "● Assistant ON • Turn off" : "● دستیار روشن • خاموش کردن")
                 : (starting || serviceActive)
                     ? (isEnglishUi() ? "◌ Starting assistant..." : "◌ در حال روشن شدن...")
                     : (isEnglishUi() ? "● Assistant OFF • Turn on" : "● دستیار خاموش • روشن کردن"));
-        voiceButton.setBackground(round(speechEngineReady ? Color.rgb(25, 155, 92)
+        voiceButton.setBackground(round(sleeping ? Color.rgb(58, 91, 125)
+                : speechEngineReady ? Color.rgb(25, 155, 92)
                 : (starting || serviceActive) ? Color.rgb(180, 125, 35) : Color.rgb(190, 45, 55), 14));
         voiceButton.setTextColor(Color.WHITE);
         speechButton.setText(speechEnabled ? (isEnglishUi() ? "🔊 Voice ON • Mute" : "🔊 صدا روشن • قطع") : (isEnglishUi() ? "🔇 Voice OFF • Unmute" : "🔇 صدا خاموش • وصل"));
@@ -752,6 +758,7 @@ public class MainActivity extends Activity {
         speechButton.setTextColor(Color.WHITE);
         micState.setText("error".equals(serviceStatus)
                 ? "خطای شنیدن: " + serviceDetail
+                : sleeping ? "خواب عمیق • میکروفون و پردازش پس‌زمینه متوقف‌اند؛ برای بیداری دکمه را بزن"
                 : speechEngineReady ? "میکروفون آماده • بگو «سلام رانی»"
                 : (starting || serviceActive) ? "مدل و میکروفون هنوز در حال آماده‌سازی‌اند..."
                 : "دستیار غیرفعال • برای شروع دکمه را بزن");
