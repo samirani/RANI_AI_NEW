@@ -236,11 +236,53 @@ public class MainActivity extends Activity {
                 13, Color.rgb(190, 205, 224), false);
         bundledModelsNote.setPadding(0, dp(7), 0, dp(10));
         offlineSection.addView(bundledModelsNote);
+        offlineSection.addView(text("دانش آفلاین و منابع قابل دانلود", 16, Color.WHITE, true),
+                params(-1, -2, 0, 8, 0, 4));
+        TextView knowledgeNote = text(
+                "رانی ابتدا منابع نصب‌شده روی گوشی را جست‌وجو می‌کند. برای شروع، اطلس شهرهای جهان GeoNames قابل دانلود است؛ پس از نصب و ایندکس، جست‌وجوی مکان‌ها بدون اینترنت انجام می‌شود.",
+                12, Color.rgb(190, 205, 224), false);
+        knowledgeNote.setPadding(0, dp(4), 0, dp(8));
+        offlineSection.addView(knowledgeNote);
+        Button downloadGeoNamesButton = actionButton("دانلود اطلس شهرهای جهان (GeoNames)", Color.rgb(38, 125, 95), Color.WHITE);
+        downloadGeoNamesButton.setOnClickListener(v -> {
+            try {
+                long downloadId = OfflineSourceManager.enqueueGeoNames(this);
+                addMessage("دانلود GeoNames آغاز شد یا از قبل در حال انجام است. شناسه: " + downloadId
+                        + "؛ می‌توانی پیشرفت را از دکمهٔ وضعیت بررسی کنی.", false);
+            } catch (Exception error) {
+                addMessage("شروع دانلود GeoNames ناموفق بود: " + error.getMessage(), false);
+            }
+        });
+        offlineSection.addView(downloadGeoNamesButton, params(-1, dp(42), 0, 2, 0, 5));
+        Button geoNamesStatusButton = actionButton("وضعیت و پیشرفت دانلود دانش", Color.rgb(38, 51, 75), Color.WHITE);
+        geoNamesStatusButton.setOnClickListener(v ->
+                addMessage(OfflineSourceManager.getGeoNamesStatus(this), false));
+        offlineSection.addView(geoNamesStatusButton, params(-1, dp(42), 0, 2, 0, 5));
+        Button installGeoNamesButton = actionButton("نصب و ایندکس پایگاه GeoNames", Color.rgb(38, 125, 95), Color.WHITE);
+        installGeoNamesButton.setOnClickListener(v -> {
+            installGeoNamesButton.setEnabled(false);
+            installGeoNamesButton.setText("در حال نصب و ساخت ایندکس...");
+            new Thread(() -> {
+                String result = OfflineSourceManager.installGeoNames(MainActivity.this);
+                runOnUiThread(() -> {
+                    installGeoNamesButton.setEnabled(true);
+                    installGeoNamesButton.setText("نصب و ایندکس پایگاه GeoNames");
+                    addMessage(result, false);
+                });
+            }, "RaniGeoNamesImport").start();
+        });
+        offlineSection.addView(installGeoNamesButton, params(-1, dp(42), 0, 2, 0, 5));
+        TextView plannedSourcesNote = text(
+                "منابع بعدی: ویکی‌پدیای فارسی/ZIM، Wikidata و OpenStreetMap. اتصال ZIM به بررسی مجوز کتابخانهٔ رسمی نیاز دارد؛ parser و واردکنندهٔ Wikidata و نقشه نیز هنوز باید ساخته و آزمایش شوند. تا آن زمان این منابع قابل دانلود/استفاده نیستند.",
+                11, Color.rgb(190, 170, 150), false);
+        plannedSourcesNote.setPadding(0, dp(4), 0, dp(8));
+        offlineSection.addView(plannedSourcesNote);
+
 
         Button onlineSearchToggle = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
         Runnable refreshOnlineLabel = () -> {
             boolean enabled = prefs.getBoolean("online_search_enabled", false);
-            onlineSearchToggle.setText(enabled ? "جست‌وجوی آنلاین: روشن" : "جست‌وجوی آنلاین: خاموش");
+            onlineSearchToggle.setText(enabled ? "جست‌وجوی وب در صورت نیاز: روشن" : "جست‌وجوی وب در صورت نیاز: خاموش");
             onlineSearchToggle.setBackground(round(enabled ? Color.rgb(38, 125, 95) : Color.rgb(65, 75, 92), 14));
         };
         refreshOnlineLabel.run();
@@ -249,7 +291,7 @@ public class MainActivity extends Activity {
             prefs.edit().putBoolean("online_search_enabled", enabled).apply();
             refreshOnlineLabel.run();
             addMessage(enabled
-                    ? "جست‌وجوی آنلاین فعال شد؛ پاسخ نهایی همچنان با مدل محلی ساخته می‌شود."
+                    ? "جست‌وجوی وب در صورت ناکافی بودن شواهد آفلاین فعال شد؛ فقط عبارت امن جست‌وجو ارسال و پاسخ نهایی با مدل محلی ساخته می‌شود."
                     : "جست‌وجوی آنلاین غیرفعال شد؛ درخواست تازه‌ای به موتور جست‌وجو ارسال نمی‌شود.", false);
         });
         offlineSection.addView(onlineSearchToggle, params(-1, dp(42), 0, 3, 0, 5));
