@@ -2568,3 +2568,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Corrected the master specification's project goal and feature acceptance criteria to reflect the approved local-AI + optional SearXNG architecture rather than the superseded offline-only baseline.
 - Corrected the audit executive summary and source findings: the optional search path is present in source, default OFF; no external AI provider is used. SearXNG remains unverified because the public runner probe returned 0/4 successful endpoints.
 - CI run 52413866398 is compiling/testing the Kotlin brace correction; the SearXNG probe is informational in the subsequent workflow revision. No APK task is part of the workflow.
+
+
+### 2026-12-29T03:42:00+03:30 — Voice endpoint rules extracted and unit tests added
+- Extracted pure voice-turn rules into `VoiceTurnRules.java` and wired `VoiceService` to use them. Ordinary turns now end only when normalized text ends with «اوکی»; the trailing marker is stripped before command execution. «شب خوش رانی» remains an independent exact sleep phrase and is not triggered when merely mentioned inside a longer sentence.
+- Added JUnit 4.13.2 test dependency and `VoiceTurnRulesTest.java` cases covering suffix-only endpointing, middle-of-sentence «اوکی», suffix stripping, exact sleep phrase, and embedded mention. This adds real unit-test coverage where the prior test source set was empty.
+- Files: `app/build.gradle`, `app/src/main/java/com/rani/ai/VoiceService.java`, new `app/src/main/java/com/rani/ai/VoiceTurnRules.java`, new `app/src/test/java/com/rani/ai/VoiceTurnRulesTest.java`.
+- Earlier CI run 52413866398 passed Gradle internal checks after the Kotlin brace correction but before this test class was added. The new test suite still requires its own CI result; no APK task was run.
