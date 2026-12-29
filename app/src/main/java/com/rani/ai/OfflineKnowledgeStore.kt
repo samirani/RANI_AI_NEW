@@ -67,7 +67,8 @@ object OfflineKnowledgeStore {
         val normalized = PersianLanguage.normalize(rawQuery)
         val stopWords = setOf(
             "چی", "چیه", "چیست", "کجاست", "کجا", "چند", "درباره", "برای", "از",
-            "به", "را", "که", "و", "در", "این", "اون", "است", "هست", "کجاست", "چقدره", "چقدر",\n            "چگونه", "چطوری", "چطور", "کدام", "کدوم", "کشور", "شهر", "شهرهای", "اسم", "نام",\n            "and", "or", "not", "near", "the", "what",
+            "به", "را", "که", "و", "در", "این", "اون", "است", "هست", "کجاست", "چقدره", "چقدر",
+            "چگونه", "چطوری", "چطور", "کدام", "کدوم", "کشور", "شهر", "شهرهای", "اسم", "نام",\n            "and", "or", "not", "near", "the", "what",
             "where", "when", "how", "is", "are", "of", "to", "in", "on"
         )
         val tokens = Regex("[\\p{L}\\p{N}]{2,}")
@@ -153,7 +154,7 @@ object OfflineKnowledgeStore {
 
                             insertStatement!!.clearBindings()
                             insertStatement!!.bindString(1, name)
-                            statement.bindString(2, content)
+                            insertStatement!!.bindString(2, content)
                             statement.bindString(3, GEONAMES_ID)
                             statement.bindString(4, version)
                             statement.bindString(5, GEONAMES_ATTRIBUTION)
