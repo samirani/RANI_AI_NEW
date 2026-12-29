@@ -3277,3 +3277,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Gradle manifest schema advanced to v2 and records source and prepared hashes, model preparation tool and pinned ONNX tooling. Third-party notice includes official WeSpeaker source, revision, Apache-2.0 attribution and prepared hash.
 - Removed two Gradle deprecation warnings from the model staging task by capturing the speaker-only property during configuration and using `providers.exec` for the Python preparation script.
 - This run validates source download, source hash, metadata injection, ONNX Runtime CPU inference, prepared hash, Kotlin/Java compile, unit tests and Lint. It does not validate Sherpa native loading on Android, APK packaging, or POCO F3 behavior. A fresh CI run on the latest hash-pinned commit is pending.
+
+
+## 2026-12-29T14:23:13+03:30 — Voice embedding privacy and audio quality hardening
+
+- `SpeakerVerifier.kt` now encrypts pending enrollment vectors, the three enrolled embeddings and centroid with AES-256-capable Android Keystore AES-GCM (`AES/GCM/NoPadding`); the non-exportable key alias is app-local. Preferences contain ciphertext only. The profile remains app-private and the app manifest has `allowBackup=false`.
+- Clearing the owner profile also deletes the Android Keystore key. If the key is lost/unavailable or decryption fails, the profile is treated as not enrolled (fail closed) and the owner must enroll again. Raw audio is never persisted.
+- `SpeakerEmbeddingEngine.kt` now tolerates odd PCM byte counts by discarding the final incomplete byte, trims leading/trailing silence using 20 ms energy frames, then validates usable speech duration, RMS and clipping before computing embeddings. This prevents a 3-second wake ring with silence from failing the RMS gate solely due to silence.
+- `VoiceService.java` captures the engine reference for background verification tasks to avoid a null-field race during service shutdown; startup now reports ready before beginning enrollment.
+- These are code-hardening changes; Android Keystore behavior and audio thresholds still require real POCO F3 testing. Latest CI run #389 is pending.
