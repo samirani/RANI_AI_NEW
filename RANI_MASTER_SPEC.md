@@ -45,10 +45,10 @@
 - The user must be able to manually turn the assistant off and on.
 
 ### 2.5 Intelligence / assistant brain
-- RANI is **offline-only** at runtime. The online AI brain, Hooshi/OpenRouter client, API-key controls, online-history transfer, network fallback, and runtime network permissions are removed and must not be reintroduced.
+- RANI uses a **local-only AI brain** at runtime. Optional SearXNG web search is permitted only while the user-controlled online-search toggle is enabled. No Hooshi/OpenRouter client, API-key controls, online-history transfer, cloud AI fallback, or external assistant integration is allowed. Only a minimal search query may leave the device; raw audio, voiceprints, contacts, personal data, and full chat history must never be sent.
 - General questions and multi-turn conversation use the bundled local LiteRT-LM/Qwen3 engine, supported deterministic local knowledge, and local command understanding.
 - Keep the recent conversation context available to the local model on every turn, within bounded local context. Never transmit chat history or user text to an online AI provider.
-- Clearly disclose limits: no live web/current information, no cloud fallback, and compact on-device models may be unable to answer some complex questions. When uncertain or unsupported, say so rather than inventing facts or actions.
+- Clearly disclose limits: without user-enabled SearXNG search there is no live web/current information; there is never a cloud AI fallback, and compact on-device models may be unable to answer some complex questions. If search is enabled but unavailable, fall back locally and disclose the limitation. When uncertain or unsupported, say so rather than inventing facts or actions.
 - Do not hard-code every possible user phrase as the only way to interact. Use local intent understanding with a safe command/action layer.
 
 ### 2.6 Phone control and permissions
@@ -75,7 +75,7 @@
 - Speech: Sherpa-ONNX Android v2.0.4, Nava Nano v1 Q8 streaming Zipformer2 assets pinned by revision and SHA-256, staged at build time and bundled in the APK.
 - Local language model: Qwen3-0.6B LiteRT-LM 0.20.0, pinned and staged at build time, then extracted and hash-verified in app-private storage.
 - TTS: Android system TextToSpeech. A Persian voice is considered ready only when the engine exposes a non-network Persian voice and accepts it through `setVoice()`. The voice itself is not bundled by RANI; offline Persian speech still depends on a compatible installed engine/voice.
-- Runtime manifest has no `INTERNET` or `ACCESS_NETWORK_STATE` permission. Gradle may use network during build-time model/license staging; this is not app runtime networking or an online AI feature.
+- Runtime manifest includes `INTERNET` and `ACCESS_NETWORK_STATE` solely for optional user-enabled SearXNG web search. The default is OFF. Gradle also uses network during build-time model/license staging. No online AI provider is present.
 - Legacy online credentials are removed on app startup migration: old Hooshi ciphertext/IV/model/history preferences and the `RANI_HOOSHI_AES` Android Keystore alias are cleared if present.
 - GitHub Actions build workflow is manual-only and gated by `inputs.allow_build == true`. A user-triggered run on 2026-12-28 reached Gradle model staging but failed SHA-256 verification for `rani_models/qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm`. No APK artifact was produced; compile/lint/test completion and device testing remain unverified.
 - Earlier Vosk and Shenava references are historical only. Vosk must not be restored; the current source uses Nava Nano Q8.
@@ -2556,3 +2556,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - The SearXNG runner probe completed with 0/4 public instances passing both Persian and English JSON requests: `search.undertale.uk` returned HTTP 403, `search.lumy.live` HTTP 429, `search.jeremyh.xyz` returned non-JSON, and `search.misttechnologies.net` HTTP 429. This is evidence only for those requests from the GitHub runner at that time; it does not establish behavior on the POCO F3 network. No endpoint is considered verified or reliable.
 - Corrective change: close the `LocalLanguageEngine` object explicitly. Keep the SearXNG probe visible but non-blocking for compile/test CI, because public-instance rate limits/403 must not prevent unrelated local-app tests from running. Do not treat the failed probe as a successful integration test.
 - Next validation: rerun Gradle unit tests and lint after the source fix; retain the no-APK workflow. Further feature work must be incremental and tested. No APK is authorized before all internal tests pass.
+
+
+### 2026-12-29T03:38:00+03:30 — Reconcile online-search architecture and user-facing status
+- Updated the master specification's project goal, AI architecture, capability limitations, and manifest baseline: local model remains the only reasoning engine; SearXNG is an optional, explicitly user-enabled web-evidence source; no cloud AI assistant/provider or personal-data upload is permitted.
+- Corrected the generic “do you have internet?” response so it reflects the actual shared online-search setting instead of always claiming the app is disconnected. Updated the main header subtitle to describe local intelligence plus optional web search.
+- Search remains OFF by default and current public instances are unverified; failure must leave local functionality available. No change to model assets or signing. This documentation/UI correction is not a claim that web search works on the target phone.
