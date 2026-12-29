@@ -3739,3 +3739,28 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - شاخهٔ قدیمی `feature/persian-offline-piper-tts` نسبت به main به‌شدت عقب است (10 ahead / 996 behind) و tree آن شامل Vosk و مدل‌های Vosk است؛ برای ادغام TTS فعلی مناسب نیست و نباید هیچ فایل Vosk از آن بازیابی شود.
 - نتیجه: شاخهٔ speaker trial منبع مفید برای بازیابی کار است اما آمادهٔ ادغام/قبول نیست. قبل از ادغام باید خطای false rejection قابل تشخیص شود، محدودیت 12 ثانیه حل شود، مدل/مجوز/دادهٔ فارسی ارزیابی شود، نمونه‌های enrollment سازگار باشند، عبارات دقیق و consent/صفحهٔ مستقل اصلاح شوند و آزمون‌های مدل/دستگاه اضافه شوند.
 - این نوبت فقط بررسی read-only شاخه‌ها، PR و سورس بود؛ هیچ merge/cherry-pick/push، کد، تنظیم، dependency، APK یا workflow اجرا/تغییر نشد. hold ساخت APK حفظ شد.
+
+
+## 2026-12-29T18:57:46+03:30 — تکمیل ممیزی نرمال‌سازی فرمان، inventory مخزن و کنترل no-build
+
+- Inventory زندهٔ main: 76 مسیر در Git tree، 52 blob؛ 27 فایل Java/Kotlin در `app/src/main/java/com/rani/ai`، دو کلاس تست در `app/src/test/java/com/rani/ai` و هیچ مسیر `app/src/androidTest` یا فایل مدل در `app/src/main/assets` وجود ندارد. مدل‌ها در build-time از revisionهای pin شده stage می‌شوند؛ در main فایل وزن مدل commit نشده است.
+- تست‌های موجود: `VoiceTurnRulesTest.java` دارای 8 متد `@Test` و `RaniTTSLocaleTest.java` دارای 2 متد است؛ مجموع 10 تست خالص. تست‌های تماس، command normalization برای نام مخاطب، speaker model، AES-GCM profile، wake-remainder، inference واقعی Qwen، شبکه، SAF، reminder alarm و lifecycle میکروفون/سرویس پوشش ندارند. هیچ instrumentation test وجود ندارد.
+- ساختار Gradle در main: root `build.gradle` با AGP 8.13.2 و Kotlin Android plugin 2.4.0، `settings.gradle` و `gradle.properties` موجودند؛ `build.gradle.kts` و Gradle Wrapper در main پیدا نشدند. CI نسخهٔ Gradle را جداگانه نصب می‌کند؛ build محلی بدون wrapper به نسخهٔ Gradle نصب‌شده وابسته خواهد بود.
+
+### باگ جدید در حفظ نام مخاطب
+- `OfflineBrain.normalize()` کل فرمان را با `IntentNormalizer.normalize()` نرمال می‌کند و سپس `CommandExecutor.execute()` دوباره `SmartCommandEngine.normalize()` را اجرا می‌کند.
+- `IntentNormalizer.correctToken()` روی تمام tokenها، نه فقط واژه‌های فرمان، اصلاح Levenshtein انجام می‌دهد. واژهٔ نام مخاطب «مانی» با فاصلهٔ ویرایشی 1 به «رانی» تبدیل می‌شود (با vocabulary فعلی تنها نزدیک‌ترین match همان «رانی» است).
+- سپس `SmartCommandEngine.normalize()` عبارت «رانی» را به‌صورت global از متن حذف می‌کند. در نتیجه فرمانی مانند «به مانی زنگ بزن» می‌تواند نام مخاطب را پیش از رسیدن به `DeviceActions.extractCallName()` از دست بدهد؛ این یک باگ parser قابل بازتولید از سورس است و احتمال شکست تماس با بعضی نام‌ها را بالا می‌برد. اصلاح باید target/contact span را از fuzzy normalization جدا کند و روی نام/شمارهٔ مخاطب هرگز fuzzy correction انجام ندهد.
+
+### مستندات و workflowها
+- README فعلی چند ادعای ناسازگار با main دارد: می‌گوید SearXNG و مجوز INTERNET وجود ندارد (درحالی‌که هر دو در main فعال‌اند)، هیچ تستی وجود ندارد (دو کلاس/10 تست موجود است)، هیچ test/lint run انجام نشده (run #402 test/lint را با موفقیت اجرا کرده)، و تماس حتماً تأیید گفتاری دوم می‌خواهد (با نیازمندی جدید master متعارض است). وضعیت speaker trial نیز باید به‌عنوان PR جداگانه و نه implementation در main توصیف شود.
+- `docs/SPEECH_ENGINE_MIGRATION.md` در بخش‌هایی speaker verification را از baseline حذف‌شده توصیف می‌کند؛ این عبارت با نیازمندی فعال owner voice در master و PR #13 متعارض/مبهم است. `docs/RANI_PROJECT_SPEC_FA.md` به‌درستی به‌عنوان سند قدیمی/archived معرفی شده است.
+- **No-build gap:** workflow اصلی main فقط test/lint است و APK نمی‌سازد، اما workflow جداگانهٔ شاخهٔ `feature/owner-speaker-verification-sherpa` با push به همان شاخه `:app:assembleDebug` را اجرا می‌کند و APK artifact می‌سازد. بنابراین hold ساخت APK در سطح همهٔ شاخه‌ها کامل نیست. تا زمان تأیید build، هیچ push به این شاخه نباید انجام شود؛ پیش از هر توسعهٔ بعدی باید workflow آزمایشی نیز با شرط hard-disable محافظت شود.
+- PR #13 در حالت Open/Draft است؛ متن PR می‌گوید CAM++ و «no APK workflow»، درحالی‌که کد از WeSpeaker ResNet34 استفاده می‌کند و workflow جداگانه APK می‌سازد. توضیحات PR نیز stale است.
+- شاخهٔ قدیمی `feature/persian-offline-piper-tts` 10 commit جلو و 996 commit عقب main است و Vosk/model assets را در tree دارد؛ برای TTS فعلی مبنای ادغام نیست و هیچ فایل Vosk از آن نباید بازیابی شود.
+
+### نتیجهٔ ممیزی کلی تا این لحظه
+- موارد source-level مهم ثبت‌شده: تماس با نام‌های نزدیک به واژگان فرمان ممکن است نام را حذف کند؛ wake-remainder دارای «اوکی» ممکن است finalize نشود؛ speaker trial در خطای embedding به‌اشتباه «صدای غیرصاحب» نشان می‌دهد و سقف 12 ثانیه فرمان را بی‌صدا رد می‌کند؛ خطاهای inference Qwen و endpointهای SearXNG به‌درستی گزارش نمی‌شوند؛ دانش عمومی/مدیریت فایل کامل نیست؛ action registry/confirmation و privacy storage نیاز به تکمیل دارد.
+- مواردی که از نظر سورس موجودند: ASR Nava/Sherpa، Qwen3 local، TTS سیستمی، چت پایدار، جمع‌آوری چندبخشی تا «اوکی»، SearXNG اختیاری، حافظهٔ شخصی رمزنگاری‌شده، reminder parser و کنترل‌های محدود Android. هیچ‌یک به‌صرف وجود سورس، روی POCO F3 تأییدشده محسوب نمی‌شوند.
+- هیچ کد، permission، dependency، manifest، تنظیم، branch، PR، workflow، APK یا داده‌ای در این مرحله تغییر نکرد؛ فقط این دو سند مرجع به‌روز شدند. هیچ build یا dispatch انجام نشد.
+- ادامهٔ کار: اتمام audit با بازبینی نهایی README/PR/workflow و تأیید همهٔ محدودیت‌ها؛ سپس ارائهٔ یک فهرست تغییرات اولویت‌دار برای تأیید صریح. اولین اصلاح‌های پیشنهادی پس از تأیید: (1) حفظ نام مخاطب در parser تماس، (2) finalize کردن wake-remainder با «اوکی»، (3) تفکیک خطای embedding از عدم تطابق speaker، (4) بستن workflow APK شاخهٔ آزمایشی، (5) تشخیصی‌کردن خطاهای Qwen/SearXNG. تا آن زمان هیچ کد/تنظیم/permission/build تغییر نکند.
