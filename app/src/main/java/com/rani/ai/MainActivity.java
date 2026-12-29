@@ -325,7 +325,7 @@ public class MainActivity extends Activity {
                 .setTitle("پاک‌کردن حافظهٔ محلی")
                 .setMessage("همهٔ یادآوری‌های رمزنگاری‌شدهٔ رانی از همین گوشی حذف شوند؟ این کار برگشت‌پذیر نیست.")
                 .setPositiveButton("پاک کن", (dialog, which) -> {
-                    addMessage(LocalMemoryStore.clear(this) ? "یادآوری‌های محلی پاک شدند." : "پاک‌کردن حافظهٔ محلی ناموفق بود.", false);
+                    addMessage(LocalMemoryStore.clear(this) ? "حافظهٔ شخصی رانی پاک شد." : "پاک‌کردن حافظهٔ شخصی ناموفق بود.", false);
                 })
                 .setNegativeButton("لغو", null).show());
         offlineSection.addView(clearMemory, params(-1, dp(42), 0, 2, 0, 7));
