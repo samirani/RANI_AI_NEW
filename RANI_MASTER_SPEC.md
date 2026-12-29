@@ -3188,3 +3188,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - No application source, dependency, manifest, APK, or runtime configuration has been changed in this checkpoint. First implementation checkpoint is documentation-only and audit-led. Enrollment must be explicit, profile data stays app-private/on-device, missing/invalid embeddings fail closed, and voice similarity must not be represented as liveness/anti-replay security.
 - Timestamp: 2026-12-29T14:00:52+03:30.
 - Status: Requested / integration authorized / implementation not yet verified / device test pending.
+
+
+## 2026-12-29T14:01:53+03:30 — Sherpa speaker embedding API and model verified
+
+- Exact Sherpa-ONNX v2.0.4 Java source was inspected. `SpeakerEmbeddingExtractorConfig.builder().setModel(...).setNumThreads(...).build()`, `SpeakerEmbeddingExtractor.createStream()`, `OnlineStream.acceptWaveform(float[], 16000)`, `OnlineStream.inputFinished()`, `SpeakerEmbeddingExtractor.isReady(stream)`, `compute(stream)`, `getDim()`, and `release()` are present in the pinned v2.0.4 source. No additional Sherpa dependency is required.
+- Selected initial candidate model: 3D-Speaker CAM++ VoxCeleb English 16 kHz ONNX, pinned to Hugging Face repository `csukuangfj/speaker-embedding-models`, revision `0743f301363dec56491a490f6d6cbc9d67f9a3bf`. Candidate size 29,596,978 bytes; SHA-256 `357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b`. Model card identifies Apache-2.0 and upstream 3D-Speaker project; this is a cross-language candidate and Persian speaker discrimination still requires evaluation.
+- The model will be staged at build time and copied/verified locally. It must not be downloaded by the installed app at runtime. No Vosk dependency or model will be restored.
+- Important limitation: a single-channel mixed recording cannot guarantee separation of overlapping speakers. A voiceprint match is similarity-based owner verification, not liveness detection or replay protection. Simultaneous-speaker rejection needs conservative thresholds and real device testing; no guarantee is claimed before that testing.
+- Next implementation slice: package the pinned model, add an isolated Sherpa embedding wrapper and robust local profile/vector logic, then add unit tests before wiring into the service/UI.
