@@ -53,7 +53,7 @@ jobs:
           gradle-version: '8.14.9'
           cache-provider: basic
       - name: Verify and stage pinned speaker model only (no APK)
-        run: gradle --no-daemon --no-build-cache --warning-mode all -PraniStageSpeakerOnly stageRaniModelAssets
+        run: gradle --no-daemon --no-build-cache --warning-mode all -PraniStageSpeakerOnly :app:stageRaniModelAssets
       - name: Run internal checks only (no APK tasks)
         run: gradle --no-daemon --no-build-cache --warning-mode all -x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug
 
