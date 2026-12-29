@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.database.sqlite.SQLiteStatement
 import java.io.BufferedInputStream
 import java.io.BufferedReader
 import java.io.File
@@ -66,7 +67,7 @@ object OfflineKnowledgeStore {
         val normalized = PersianLanguage.normalize(rawQuery)
         val stopWords = setOf(
             "چی", "چیه", "چیست", "کجاست", "کجا", "چند", "درباره", "برای", "از",
-            "به", "را", "که", "و", "در", "این", "اون", "است", "هست", "the", "what",
+            "به", "را", "که", "و", "در", "این", "اون", "است", "هست", "کجاست", "چقدره", "چقدر",\n            "چگونه", "چطوری", "چطور", "کدام", "کدوم", "کشور", "شهر", "شهرهای", "اسم", "نام",\n            "and", "or", "not", "near", "the", "what",
             "where", "when", "how", "is", "are", "of", "to", "in", "on"
         )
         val tokens = Regex("[\\p{L}\\p{N}]{2,}")
@@ -110,13 +111,14 @@ object OfflineKnowledgeStore {
         }
         val db = helper(context).writableDatabase
         var imported = 0
+        var insertStatement: SQLiteStatement? = null
         val receivedDate = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
             .format(java.util.Date(archive.lastModified()))
         val version = "received-$receivedDate"
         db.beginTransaction()
         try {
             db.delete(FTS_TABLE, "source_id = ?", arrayOf(GEONAMES_ID))
-            val statement = db.compileStatement(
+            insertStatement = db.compileStatement(
                 "INSERT INTO $FTS_TABLE(title, content, source_id, source_version, attribution) " +
                     "VALUES(?, ?, ?, ?, ?)"
             )
@@ -149,13 +151,13 @@ object OfflineKnowledgeStore {
                                 featureClass, featureCode, populationText, "مختصات $latitude $longitude"
                             ).filter { it.isNotBlank() }.joinToString(" ").take(3000)
 
-                            statement.clearBindings()
-                            statement.bindString(1, name)
+                            insertStatement!!.clearBindings()
+                            insertStatement!!.bindString(1, name)
                             statement.bindString(2, content)
                             statement.bindString(3, GEONAMES_ID)
                             statement.bindString(4, version)
                             statement.bindString(5, GEONAMES_ATTRIBUTION)
-                            statement.executeInsert()
+                            insertStatement!!.executeInsert()
                             imported++
                             if (imported > MAX_RECORDS) {
                                 throw IllegalStateException("تعداد رکوردهای فایل از سقف ایمن بیشتر است.")
@@ -181,6 +183,7 @@ object OfflineKnowledgeStore {
             db.insertWithOnConflict(SOURCE_TABLE, null, metadata, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
         } finally {
+            try { insertStatement?.close() } catch (_: Exception) { }
             db.endTransaction()
         }
         return imported
