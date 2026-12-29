@@ -1811,3 +1811,20 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - The model can be staged at build time, then installed from APK assets into app-private storage with SHA-256 verification. The runtime installer must remain network-free. Model packaging increases APK payload by about 29.6 MB, plus no additional ASR or Vosk model.
 - Technical limitation: speaker embeddings from a single-channel mixture do not inherently isolate overlapping voices. Voice similarity is not liveness detection and can be vulnerable to replay/spoofing. Simultaneous-speaker behavior requires conservative fail-closed handling and target-device tests; it cannot be guaranteed from source inspection alone.
 - Implementation plan: first add model staging/installer, isolated Sherpa embedding wrapper, vector validation/enrollment store, and unit tests. Only after that stage passes will the wrapper be connected to the existing VoiceService and a user-facing enrollment control. No code change in this checkpoint.
+
+
+## 2026-12-29T14:03:04+03:30 — Stage 1 implementation: offline speaker model, engine, and vector tests
+
+### Changes on `feature/owner-speaker-verification-sherpa`
+- `app/build.gradle`: added the pinned CAM++ ONNX asset from the immutable Hugging Face revision `0743f301363dec56491a490f6d6cbc9d67f9a3bf`, with SHA-256 `357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b` and minimum size 29,596,978 bytes. Added model manifest metadata and Apache-2.0 notice attribution.
+- `BundledModelInstaller.kt`: added speaker asset group installation, private storage path, verified marker, and SHA-256 verification. No runtime network code was introduced.
+- New `SpeakerEmbeddingEngine.kt`: wraps Sherpa-ONNX v2.0.4 `SpeakerEmbeddingExtractor`, verifies/install model from bundled assets, checks PCM16 input length/level/clipping, computes embeddings at 16 kHz, and releases streams/native extractor resources.
+- New `SpeakerVerifier.kt`: stores three normalized enrollment embeddings in app-private preferences; builds normalized centroid; checks centroid and at least two of three individual sample similarities; invalid/missing/mismatched profiles fail closed; supports cancellation and clear/reset.
+- New `SpeakerVerifierTest.kt`: tests normalization, invalid vectors, scale-invariant cosine, dimension mismatch, and orthogonal vectors.
+
+### Validation and limitations
+- No build, JUnit, lint, APK, installation, or device test has been executed yet. The code is not yet considered build-verified.
+- Experimental similarity thresholds are currently centroid 0.72 and per-sample 0.66; these are provisional and must be calibrated using owner and non-owner samples on POCO F3. They are not security-grade authentication thresholds.
+- Existing `VoiceService.java` and `MainActivity.java` remain unchanged in this stage. User-facing enrollment and owner-only wake/command gating are not yet implemented.
+- No raw audio is persisted; only embeddings are stored locally. No network upload path was added.
+- Next stage: connect a three-utterance enrollment flow to the UI/service and verify the owner before allowing wake activation/commands, while preserving the existing Nava ASR stream and service lifecycle. Run internal CI before any APK build.
