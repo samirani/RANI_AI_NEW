@@ -1,0 +1,34 @@
+name: RANI Official Persian TTS Engine Verification
+
+on:
+  push:
+    branches: [rani-apk-validation-final-2026-12-29]
+    paths:
+      - "tools/tts_validation/verify_official_android_engine.sh"
+      - ".github/workflows/tts-engine-verification.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rani-tts-engine-verification-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-official-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Verify official Sherpa Piper Amir Android TTS provider
+        shell: bash
+        run: bash tools/tts_validation/verify_official_android_engine.sh
+
+      - name: Upload verification report only (not the GPL companion APK)
+        uses: actions/upload-artifact@v6
+        with:
+          name: RANI-Persian-TTS-engine-verification
+          path: tts-engine-validation-output/verification.txt
+          if-no-files-found: error
+          retention-days: 14
