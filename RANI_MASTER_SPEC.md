@@ -3563,3 +3563,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - آزمون SearXNG: workflow «RANI AI Internal Checks (No APK)» برای commit تست `a971d4b2da1fceb65f4287376ba2cd6bf0183d9d` با run شمارهٔ 402 ایجاد شده، اما هنگام آخرین بررسی هنوز pending بود و jobی گزارش نشده بود. هیچ APK task در این workflow تعریف نشده است؛ نتیجهٔ تست هنوز تأیید نشده.
 - وضعیت: فقط ممیزی read-only و مستندسازی تکمیلی؛ هیچ تغییر دیگری در کد/آستانه RAM/تماس/فایل‌ها انجام نشده است. APK ساخته نشده است.
 - گام بعدی: تکمیل بررسی exact/partial contact semantics و مسیرهای ارسال پاسخ؛ گرفتن نتیجهٔ workflow 402؛ سپس اصلاح تماس به‌صورت یکپارچه و تست‌پذیر. آستانه RAM فقط پس از دادهٔ واقعی از دستگاه و بررسی مدل تغییر می‌کند.
+
+
+## 2026-12-29T17:35:18.968+03:30 — وضعیت اجرای بررسی‌های غیرمولد APK برای اصلاح SearXNG
+
+- پس از commit اصلاح SearXNG و تست timeout، GitHub Actions run شمارهٔ 402 از حالت pending به `in_progress` رفت.
+- job `checks`: checkout و تنظیم Java موفق؛ تنظیم Gradle در حال اجرا؛ مرحلهٔ unit tests/lint هنوز آغاز نشده بود.
+- job `search_probe`: setup و checkout و Python موفق؛ probe endpointهای SearXNG در حال اجرا بود.
+- workflow فقط unit tests/lint و probe شبکه را اجرا می‌کند؛ هیچ task تولید APK در آن تعریف نشده است. نتیجهٔ نهایی هنوز نامشخص است و نباید موفقیت تست یا دسترسی endpointها ادعا شود.
