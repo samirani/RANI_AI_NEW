@@ -3218,3 +3218,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Stage 2 scope: add a settings control to explicitly begin three prompted voice samples; collect PCM only in memory; compute embeddings locally; store only embeddings; require owner similarity before accepting the wake phrase and before executing each voice turn; reject missing/poor-quality/mismatched samples without executing commands; support profile reset; preserve the existing ASR stream, TTS, chat and service behavior.
 - Owner gating is fail-closed. Until three valid samples are enrolled, voice wake activation is intentionally disabled; user must initiate enrollment from the app UI. A rejected speaker is not to be added to chat history or answered with TTS.
 - Simultaneous overlapping voices remain a known technical limitation of single-channel embeddings; this implementation must not claim perfect speaker separation. Conservative rejection and real POCO F3 testing remain mandatory.
+
+
+## 2026-12-29T14:06:48+03:30 — CI failure diagnosis and Sherpa Kotlin API correction
+
+- PR CI run #364 failed at Kotlin compilation in `SpeakerEmbeddingEngine.kt`: `SpeakerEmbeddingExtractorConfig.builder()` and `getDim()` were unresolved.
+- Root cause found by inspecting the exact Sherpa-ONNX v2.0.4 Android Kotlin API sources (not the separate Java API examples): `SpeakerEmbeddingExtractorConfig` is a Kotlin data class constructed with named parameters, and the extractor exposes `dim()`, not Java-style `getDim()`. The existing project already uses this Kotlin API.
+- Corrective change: switch the engine to `SpeakerEmbeddingExtractorConfig(model=..., numThreads=1, debug=false, provider="cpu")`, construct `SpeakerEmbeddingExtractor(config=...)`, and call `dim()`. No dependency upgrade or API/architecture change is needed.
+- Stage 2 service/UI integration has been added on the feature branch: three prompted sentences, in-memory PCM collection, owner check before wake activation and each voice command, no user-history insertion or TTS response for rejected speakers, and a reset control. CI for the latest commits is pending; these changes are not yet build-verified.
+- Main remains unchanged; PR #13 remains draft and unmerged. Device testing and threshold calibration remain pending.
