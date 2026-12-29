@@ -109,9 +109,13 @@ public final class OfflineBrain {
 
         String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
 
+        // Search installed open-data packages before asking the local model.
+        // Retrieved records are evidence only; the model must assess relevance and cite the source.
+        String offlineEvidence = OfflineSourceManager.search(context, userText);
+
         // Local-first: the on-device model gets the first and only initial attempt.
         // No network request is made when the local model returns a usable decision.
-        String localDecision = LocalLanguageEngine.respond(context, userText);
+        String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
         String localAnswer = handleAiDecision(context, localDecision);
         if (localAnswer != null) return localAnswer;
 
