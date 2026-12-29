@@ -3845,3 +3845,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Missing microphone permission leaves service off and gives a visible instruction without opening RANI.
 - Existing in-app master toggle, speech mute, wake phrase, accessibility phone actions, and offline behavior remain independent and unchanged.
 - Status: custom overlay source implementation and unit-state tests committed; CI #407 passed compile, unit tests, and lint. POCO F3 / Android 13 interaction test remains pending; not yet device-accepted.
+
+
+## 2026-12-29T20:11:55+03:30 — ثبت وضعیت جستجوی آنلاین SearXNG و موارد باقی‌مانده
+
+- بنا به درخواست کاربر، وضعیت فعلی کار روی جستجوی آنلاین در سند مادر و گزارش ممیزی ثبت شد.
+- اصلاحات کد SearXNG که پیش‌تر با تأیید کاربر انجام شده‌اند: deadline/timeout برای دریافت پاسخ؛ سقف پاسخ 700,000 بایت؛ خواندن chunkهای 8192 بایتی به‌جای `readLine()`؛ تنظیم read timeout بر مبنای زمان باقی‌مانده تا deadline پیش از هر read؛ و کنترل سقف بایت UTF-8 پیش از افزودن chunk به buffer.
+- helper خالص `responseChunkFitsLimit` و تست‌های مرزی برای پذیرش در حد سقف، رد عبور از سقف و ورودی نامعتبر اضافه شده‌اند.
+- CI #407 (run ID `52564877264`) موفق بوده و jobهای checks و `:app:testDebugUnitTest` و `:app:lintDebug` را با موفقیت گذرانده است؛ `search_probe` نیز موفق بوده، اما صرفاً یک probe اطلاعاتی است و تضمین پایداری سرویس‌های عمومی یا عملکرد end-to-end نیست.
+- **وضعیت واقعی:** اصلاحات سورس و عبور CI تأیید شده‌اند؛ جستجوی واقعی end-to-end از داخل POCO F3 / Android 13، از ورود پرسش فارسی تا دریافت، مرتب‌سازی و نمایش نتایج، هنوز آزمایش نشده است. پایداری چند endpoint، کیفیت نتایج فارسی و رفتار هنگام قطع اینترنت نیز همچنان نیازمند آزمون است.
+- هیچ APK ساخته، منتشر یا نصب نشده است. این ثبت مستنداتی است و هیچ کد، تنظیمات، معماری، dependency، مجوز، manifest یا APK را تغییر نمی‌دهد.
+- اقدام بعدی: ادامهٔ ممیزی read-only زنجیرهٔ جستجو و مشخص‌کردن موارد نیازمند تست دستگاه؛ هر تغییر کد/پیکربندی تازه خارج از اصلاحات قبلاً تأییدشده، نیازمند تأیید صریح جداگانهٔ کاربر است.
