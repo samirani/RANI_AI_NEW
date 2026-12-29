@@ -138,6 +138,10 @@ public final class OfflineBrain {
             String value = decision.optString("value", "").trim();
             if (value.isEmpty()) return null;
             if ("command".equals(kind)) {
+                String reminder = ReminderManager.handleCommand(context, value);
+                if (reminder != null) return reminder;
+                String memory = LocalMemoryStore.handleCommand(context, value);
+                if (memory != null) return memory;
                 String result = CommandExecutor.execute(context, value);
                 if (result == null) return "این فرمان را نتونستم به عملیات قابل اجرا تبدیل کنم.";
                 return result;
@@ -154,6 +158,8 @@ public final class OfflineBrain {
                 + "• نمایش خلاصه اعلان‌های اخیر پس از فعال‌سازی دسترسی اعلان‌ها\\n"
                 + "• کنترل صفحه: بازگشت، خانه، پنل اعلان، تنظیمات سریع، کلیک روی متن، اسکرول، سوایپ و تایپ در فیلد فعال\\n"
                 + "• کنترل چراغ‌قوه و صدای رسانه، تنظیم تایمر و زنگ ساعت\\n"
+                + "• یادآوری‌های محلی زمان‌دار، نمایش و پاک‌کردن یادآوری‌ها\\n"
+                + "• حافظهٔ شخصی اختیاری و رمزنگاری‌شده؛ فقط با فرمان صریح «یادت باشه»\\n"
                 + "• تماس صوتی با مخاطب یا شماره پس از تأیید گفتاری و اجازه تماس؛ در صورت ندادن مجوز، گزینه شماره‌گیر دستی در دسترس است\\n"
                 + "• بازکردن صفحه پیامک با شماره یا مخاطب؛ ارسال نهایی با تأیید خودت\\n"
                 + "• جست‌وجوی شماره مخاطب با مجوز مخاطبین\\n"
