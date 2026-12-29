@@ -1608,3 +1608,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - هر دو overload اکنون پیاده‌سازی شده‌اند و به یک handler مشترک می‌رسند؛ overload قدیمی با suppression محدود حفظ شده تا قرارداد Android شکسته نشود. آخرین `selected.recycle()` نیز به helper محافظت‌شدهٔ `releaseNode` تبدیل شد.
 - commit Accessibility: آخرین commit قبلی `11011b4ef770cc92793827fb2cde1c400b5c961b` به‌علاوهٔ اصلاح selected release در commit بعدی؛ commit TTS: `0f41331e25ae68e14b3f022f8c5ed2e2abdb0fdc`.
 - CI بعدی باید نشان دهد Java compile دیگر خطای callback ندارد و deprecationهای recycle/TTS/Notification برطرف شده‌اند؛ سپس تست‌های واحد و lint بررسی می‌شوند. هشدار Gradle `Configuration.setVisible(boolean)` هنوز یک deprecation وابسته به plugin/configuration است و باید بعد از موفقیت compile با گزارش warning stack trace منبع‌یابی شود.
+
+
+## 2026-12-29T11:40:07+03:30 — موفقیت آزمایش AGP 9.4.1 و ارتقای آزمایشی به AGP 9.5.3
+- run `52478437270` با AGP 9.4.1 + Gradle 9.8.1 + Kotlin 2.5.0 + AndroidX Core 1.16.0 موفق شد: job checks و search_probe هر دو success؛ BUILD SUCCESSFUL؛ تست واحد و lint اجرا شدند. در log هیچ warning یا error از javac -Xlint:deprecation باقی نماند.
+- تنها deprecation باقی‌مانده `Configuration.setVisible(boolean)` بود. بررسی issue tracker رسمی Google نشان داد این هشدار از AGP 9.4.1 شناخته‌شده است و در AGP 9.5.0-alpha06/9.5.0 به‌عنوان fixed ثبت شده؛ بنابراین مشکل از کد Java پروژه نبود. منبع: https://issuetracker.google.com/issues/565740572 و https://developer.android.com/build/releases/agp-9-5-0-release-notes
+- نسخهٔ stable جاری AGP طبق API reference برابر 9.5.3 است. شاخهٔ آزمایشی به 9.5.3 ارتقا یافت؛ Gradle 9.8.1 حفظ شد چون از حداقل Gradle 9.6.0 مربوط به AGP 9.5 بالاتر و با KGP 2.5.0 در بازهٔ پشتیبانی است. منابع: https://developer.android.com/build/releases/agp-9-5-0-release-notes و https://developer.android.com/reference/tools/gradle-api
+- commit root: `2535cdf7f02ea7ce32734ec6e64501a08b8daca2`. CI جدید باید ثابت کند deprecation setVisible حذف شده و تست‌ها همچنان پاس می‌شوند.
+- main همچنان روی AGP 8.13.2 / Gradle 8.14.9 است؛ هیچ تغییر اصلی، APK، امضا یا انتشار انجام نشده است.
