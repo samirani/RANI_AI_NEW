@@ -108,10 +108,10 @@ def raniModelFiles = [
         expectedBytes: 343490560L
     ],
     [
-        path: 'rani_models/speaker_camplus/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx',
-        url: 'https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/0743f301363dec56491a490f6d6cbc9d67f9a3bf/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx',
-        sha256: '357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b',
-        minBytes: 29596978L
+        path: 'rani_models/speaker_wespeaker/source/voxceleb_resnet34.onnx',
+        url: 'https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34/resolve/ff1ac5bca8ef11e90662b879aa923979e0bd277b/voxceleb_resnet34.onnx',
+        sha256: '9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1',
+        minBytes: 25000000L
     ]
 ]
 
@@ -131,7 +131,7 @@ tasks.register('stageRaniModelAssets') {
             digest.digest().collect { String.format('%02x', it & 0xff) }.join()
         }
         def selectedModelFiles = project.hasProperty('raniStageSpeakerOnly')
-                ? raniModelFiles.findAll { it.path.startsWith('rani_models/speaker_camplus/') }
+                ? raniModelFiles.findAll { it.path.startsWith('rani_models/speaker_wespeaker/') }
                 : raniModelFiles
         selectedModelFiles.each { model ->
             File destination = new File(root, model.path)
@@ -294,6 +294,32 @@ tasks.register('stageRaniModelAssets') {
                 }
             }
         }
+        def speakerSourceAsset = raniModelFiles.find { it.path == 'rani_models/speaker_wespeaker/source/voxceleb_resnet34.onnx' }
+        if (speakerSourceAsset == null) {
+            throw new GradleException('Pinned WeSpeaker source asset is not declared')
+        }
+        File speakerSourceFile = new File(root, speakerSourceAsset.path)
+        File speakerPreparedFile = new File(root, 'rani_models/speaker_wespeaker/voxceleb_resnet34.onnx')
+        if (!speakerSourceFile.isFile()) {
+            throw new GradleException('Pinned WeSpeaker source model was not staged')
+        }
+        exec {
+            commandLine 'python3',
+                    rootProject.file('tools/prepare_speaker_model.py').absolutePath,
+                    '--input', speakerSourceFile.absolutePath,
+                    '--output', speakerPreparedFile.absolutePath,
+                    '--source-url', speakerSourceAsset.url
+        }
+        if (!speakerPreparedFile.isFile() || speakerPreparedFile.length() < 25000000L) {
+            throw new GradleException('Prepared WeSpeaker model is missing or unexpectedly small')
+        }
+        String preparedSpeakerSha256 = hashFile(speakerPreparedFile)
+        long preparedSpeakerSize = speakerPreparedFile.length()
+        logger.lifecycle("Prepared WeSpeaker speaker model: ${preparedSpeakerSize} bytes; SHA-256 ${preparedSpeakerSha256}")
+        if (!speakerSourceFile.delete()) {
+            throw new GradleException('Unable to remove raw WeSpeaker source from APK assets after preparation')
+        }
+
         def modelManifest = [
             schemaVersion: 1,
             generatedAtBuild: true,
@@ -317,13 +343,19 @@ tasks.register('stageRaniModelAssets') {
                     }
                 ],
                 [
-                    name: '3D-Speaker CAM++ VoxCeleb speaker embedding model',
-                    sourceRepository: 'https://huggingface.co/csukuangfj/speaker-embedding-models',
-                    revision: '0743f301363dec56491a490f6d6cbc9d67f9a3bf',
+                    name: 'WeSpeaker ResNet34 VoxCeleb speaker embedding model',
+                    sourceRepository: 'https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34',
+                    revision: 'ff1ac5bca8ef11e90662b879aa923979e0bd277b',
                     license: 'Apache-2.0',
-                    files: raniModelFiles.findAll { it.path.startsWith('rani_models/speaker_camplus/') }.collect {
-                        [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
-                    }
+                    files: [[
+                        assetPath: 'rani_models/speaker_wespeaker/voxceleb_resnet34.onnx',
+                        sourceAssetPath: speakerSourceAsset.path,
+                        sourceUrl: speakerSourceAsset.url,
+                        sourceSha256: speakerSourceAsset.sha256,
+                        preparedSha256: preparedSpeakerSha256,
+                        preparedBytes: preparedSpeakerSize,
+                        metadataInjected: true
+                    ]]
                 ]
             ]
         ]
@@ -349,14 +381,16 @@ Pinned revision: 2670e142a0d16a1b685be6604e5b4f2b31a826d7
 Bundled file: Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm
 The model file is redistributed unchanged.
 
-3D-Speaker CAM++ VoxCeleb — Apache License 2.0
-Source: https://github.com/modelscope/3D-Speaker
-ONNX export: https://huggingface.co/csukuangfj/speaker-embedding-models
-Pinned revision: 0743f301363dec56491a490f6d6cbc9d67f9a3bf
-Bundled file: 3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx
-SHA-256: 357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b
-The model is redistributed unchanged. It is an English VoxCeleb-trained speaker
-embedding model; cross-language Persian performance must be evaluated on-device.
+WeSpeaker ResNet34 VoxCeleb — Apache License 2.0
+Official source: https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34
+Pinned file revision: ff1ac5bca8ef11e90662b879aa923979e0bd277b
+Source file: voxceleb_resnet34.onnx
+Source SHA-256: 9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1
+Prepared APK asset: rani_models/speaker_wespeaker/voxceleb_resnet34.onnx
+The model weights are from the official WeSpeaker repository and are redistributed
+under Apache-2.0. RANI adds only Sherpa-ONNX metadata at build time; model weights
+are unchanged. The model was trained on VoxCeleb and is English-trained; Persian
+cross-language performance must be evaluated on the target device.
 
 Runtime dependencies included in the APK:
 - sherpa-onnx Android v2.0.4 — Apache-2.0
