@@ -120,10 +120,11 @@ object OfflineKnowledgeStore {
         db.beginTransaction()
         try {
             db.delete(FTS_TABLE, "source_id = ?", arrayOf(GEONAMES_ID))
-            insertStatement = db.compileStatement(
+            val statement = db.compileStatement(
                 "INSERT INTO $FTS_TABLE(title, content, source_id, source_version, attribution) " +
                     "VALUES(?, ?, ?, ?, ?)"
             )
+            insertStatement = statement
             var foundTextEntry = false
             ZipInputStream(BufferedInputStream(FileInputStream(archive))).use { zip ->
                 var entry = zip.nextEntry
@@ -153,13 +154,13 @@ object OfflineKnowledgeStore {
                                 featureClass, featureCode, populationText, "مختصات $latitude $longitude"
                             ).filter { it.isNotBlank() }.joinToString(" ").take(3000)
 
-                            insertStatement!!.clearBindings()
-                            insertStatement!!.bindString(1, name)
-                            insertStatement!!.bindString(2, content)
-                            insertStatement!!.bindString(3, GEONAMES_ID)
-                            insertStatement!!.bindString(4, version)
-                            insertStatement!!.bindString(5, GEONAMES_ATTRIBUTION)
-                            insertStatement!!.executeInsert()
+                            statement.clearBindings()
+                            statement.bindString(1, name)
+                            statement.bindString(2, content)
+                            statement.bindString(3, GEONAMES_ID)
+                            statement.bindString(4, version)
+                            statement.bindString(5, GEONAMES_ATTRIBUTION)
+                            statement.executeInsert()
                             imported++
                             if (imported > MAX_RECORDS) {
                                 throw IllegalStateException("تعداد رکوردهای فایل از سقف ایمن بیشتر است.")
