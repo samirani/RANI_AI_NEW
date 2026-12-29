@@ -21,6 +21,7 @@ import android.view.WindowManager;
 import android.graphics.Typeface;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.content.ContextCompat;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -53,11 +54,8 @@ public class RaniAccessibilityService extends AccessibilityService {
         instance = this;
         if (!stateReceiverRegistered) {
             IntentFilter filter = new IntentFilter(VoiceService.ACTION_SERVICE_STATE_CHANGED);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                registerReceiver(serviceStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                registerReceiver(serviceStateReceiver, filter);
-            }
+            ContextCompat.registerReceiver(this, serviceStateReceiver, filter,
+                    ContextCompat.RECEIVER_NOT_EXPORTED);
             stateReceiverRegistered = true;
         }
         createFloatingButton();

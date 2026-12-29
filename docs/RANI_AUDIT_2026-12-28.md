@@ -2454,3 +2454,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - این اصلاح فقط در `RaniAccessibilityService.java` انجام شد؛ منطق سرویس صوتی، مجوزها، manifest، dependency و رابط اصلی برنامه دست‌نخورده ماندند.
 - نتیجهٔ CI #405: job بررسی‌ها به‌علت همین دو خطای کامپایل failure شد؛ job اطلاعاتی جست‌وجو موفق بود. CI پس از این اصلاح دوباره اجرا خواهد شد.
 - هیچ APK ساخته یا نصب نشد؛ تست POCO F3 / Android 13 هنوز انجام نشده است.
+
+
+## 2026-12-29T20:03:20.480+03:30 — اصلاح خطای امنیتی Lint در ثبت receiver
+
+- اجرای CI #406 (run ID `52564558325`) نشان داد کامپایل جاوا و `:app:testDebugUnitTest` موفق شدند؛ تنها شکست در `:app:lintDebug` بود.
+- Lint خطای `UnspecifiedRegisterReceiverFlag` را برای شاخهٔ سازگاری زیر Android 13 گزارش کرد؛ فراخوانی قدیمی `registerReceiver(receiver, filter)` صریحاً مشخص نمی‌کرد receiver exported است یا نه.
+- ثبت receiver اکنون در همهٔ نسخه‌های پشتیبانی‌شده از `androidx.core.content.ContextCompat.registerReceiver(..., ContextCompat.RECEIVER_NOT_EXPORTED)` استفاده می‌کند. این receiver فقط broadcast داخل برنامه را می‌گیرد و از برنامه‌های دیگر ورودی نمی‌پذیرد.
+- هیچ مجوز، manifest، dependency یا رفتار محصولی جدیدی اضافه نشد؛ `androidx.core` از قبل dependency پروژه بود.
+- CI #406: compile و unit tests موفق؛ lint با یک خطای receiver registration متوقف شد. نتیجهٔ CI پس از این اصلاح pending است.
+- هیچ APK ساخته یا نصب نشد؛ تست واقعی دستگاه همچنان انجام نشده است.

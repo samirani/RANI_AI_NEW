@@ -3833,7 +3833,7 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 
 ### Implementation design
 - Use a custom `TYPE_ACCESSIBILITY_OVERLAY` view owned by the already user-enabled `RaniAccessibilityService`; do not launch an Activity and do not request `SYSTEM_ALERT_WINDOW`.
-- Use the existing service-state broadcast plus `VoiceService.isRunning()` to refresh the icon; state mapping is isolated in `AccessibilityButtonState` and unit-tested.
+- Use the existing service-state broadcast plus `VoiceService.isRunning()` to refresh the icon; the receiver is registered through AndroidX `ContextCompat.RECEIVER_NOT_EXPORTED` so other apps cannot inject status broadcasts. State mapping is isolated in `AccessibilityButtonState` and unit-tested.
 - Start the existing `VoiceService` as a foreground service on Android O+; stop that same service on the next tap. The existing `VoiceService.onDestroy()` remains responsible for stopping recorder/TTS, releasing resources, and persisting the OFF state.
 - Debounce repeated taps; support dragging the icon to a more convenient screen position.
 - Remove the overlay and unregister its receiver when the accessibility service is destroyed. Android/OEM restrictions and actual placement/touch behavior still require validation on POCO F3 / Android 13.
