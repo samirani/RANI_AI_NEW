@@ -1828,3 +1828,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Existing `VoiceService.java` and `MainActivity.java` remain unchanged in this stage. User-facing enrollment and owner-only wake/command gating are not yet implemented.
 - No raw audio is persisted; only embeddings are stored locally. No network upload path was added.
 - Next stage: connect a three-utterance enrollment flow to the UI/service and verify the owner before allowing wake activation/commands, while preserving the existing Nava ASR stream and service lifecycle. Run internal CI before any APK build.
+
+
+## 2026-12-29T14:04:19+03:30 — CI checkpoint and stage 2 service/UI integration plan
+
+- Opened draft pull request #13: https://github.com/samirani/RANI_AI_NEW/pull/13. Branch `feature/owner-speaker-verification-sherpa`; base `main` at `d3459dc3fa36ba43ce3fa7be1d4a50a7af58cd02`; PR remains unmerged.
+- GitHub Actions run 52501928577 (run number 364), workflow `RANI AI Internal Checks (No APK)`, event `pull_request`, head SHA `f707b846e9dc0d69fd8e2b0e0ee5fdc4c2b01df7`: setup steps succeeded; Gradle internal checks job was still in progress at this timestamp; final test/lint result pending. Search probe was skipped. No APK build or upload is part of this workflow.
+- Stage 2 plan: explicit owner-enrollment action from settings; prompt three fixed sentences; collect PCM in memory only; use the local embedding engine; persist embeddings only; require owner verification at wake activation and for every command turn; fail closed when no profile, insufficient audio, model error or mismatch; provide clear/reset/re-enroll path; keep existing ASR/TTS/chat flow otherwise intact.
+- Rejected speaker audio must not become a user chat message, execute commands, or receive a spoken response. Until enrollment succeeds, the voice wake phrase is ignored and the user must start enrollment explicitly from the app UI.
+- Single-channel speaker embeddings cannot guarantee separation of simultaneous overlapping voices and are not anti-replay/liveness security. Device calibration and practical tests remain mandatory; no claim of perfect rejection will be made.
