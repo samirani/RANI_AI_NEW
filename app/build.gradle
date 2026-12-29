@@ -61,7 +61,7 @@ def raniModelAssetsDir = layout.buildDirectory.dir("generated/raniModelAssets")
 android {
     sourceSets {
         main {
-            assets.srcDir(raniModelAssetsDir)
+            assets.srcDir(raniModelAssetsDir.get().asFile)
         }
     }
     androidResources {
