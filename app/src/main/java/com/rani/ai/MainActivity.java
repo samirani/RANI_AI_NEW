@@ -281,13 +281,13 @@ public class MainActivity extends Activity {
 
         Button onlineSearchToggle = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
         Runnable refreshOnlineLabel = () -> {
-            boolean enabled = prefs.getBoolean("online_search_enabled", false);
+            boolean enabled = prefs.getBoolean("online_search_enabled", true);
             onlineSearchToggle.setText(enabled ? "جست‌وجوی وب در صورت نیاز: روشن" : "جست‌وجوی وب در صورت نیاز: خاموش");
             onlineSearchToggle.setBackground(round(enabled ? Color.rgb(38, 125, 95) : Color.rgb(65, 75, 92), 14));
         };
         refreshOnlineLabel.run();
         onlineSearchToggle.setOnClickListener(v -> {
-            boolean enabled = !prefs.getBoolean("online_search_enabled", false);
+            boolean enabled = !prefs.getBoolean("online_search_enabled", true);
             prefs.edit().putBoolean("online_search_enabled", enabled).apply();
             refreshOnlineLabel.run();
             addMessage(enabled
@@ -297,7 +297,7 @@ public class MainActivity extends Activity {
         offlineSection.addView(onlineSearchToggle, params(-1, dp(42), 0, 3, 0, 5));
         Button searchTestButton = actionButton("آزمایش اتصال موتور جست‌وجو", Color.rgb(38, 51, 75), Color.WHITE);
         searchTestButton.setOnClickListener(v -> {
-            if (!prefs.getBoolean("online_search_enabled", false)) {
+            if (!prefs.getBoolean("online_search_enabled", true)) {
                 addMessage("ابتدا جست‌وجوی آنلاین را روشن کن.", false);
                 return;
             }
