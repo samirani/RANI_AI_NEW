@@ -16,8 +16,8 @@ object BundledModelInstaller {
     private const val QWEN_ASSET_ROOT = "rani_models/qwen3"
     private const val SPEAKER_ASSET_ROOT = "rani_models/speaker_wespeaker"
     private const val SPEAKER_FILE = "voxceleb_resnet34.onnx"
-    private const val SPEAKER_SHA256 = "__PREPARED_SHA256_PENDING__"
-    private const val SPEAKER_MIN_BYTES = 25_000_000L
+    private const val SPEAKER_SHA256 = "fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e"
+    private const val SPEAKER_MIN_BYTES = 26_534_528L
     private const val STORAGE_ROOT = "rani_models"
     private const val STORAGE_SAFETY_MARGIN = 128L * 1024L * 1024L
     @Volatile private var lastErrorMessage: String = ""
