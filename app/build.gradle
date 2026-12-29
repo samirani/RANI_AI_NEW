@@ -115,6 +115,10 @@ def raniModelFiles = [
     ]
 ]
 
+def stageSpeakerOnly = providers.gradleProperty('raniStageSpeakerOnly').isPresent()
+def prepareSpeakerModelScript = rootProject.file('tools/prepare_speaker_model.py')
+def expectedPreparedSpeakerSha256 = 'fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e'
+
 tasks.register('stageRaniModelAssets') {
     outputs.dir(raniModelAssetsDir)
     outputs.upToDateWhen { false }
@@ -130,7 +134,7 @@ tasks.register('stageRaniModelAssets') {
             }
             digest.digest().collect { String.format('%02x', it & 0xff) }.join()
         }
-        def selectedModelFiles = project.hasProperty('raniStageSpeakerOnly')
+        def selectedModelFiles = stageSpeakerOnly
                 ? raniModelFiles.findAll { it.path.startsWith('rani_models/speaker_wespeaker/') }
                 : raniModelFiles
         selectedModelFiles.each { model ->
@@ -303,18 +307,21 @@ tasks.register('stageRaniModelAssets') {
         if (!speakerSourceFile.isFile()) {
             throw new GradleException('Pinned WeSpeaker source model was not staged')
         }
-        exec {
+        providers.exec {
             commandLine 'python3',
-                    rootProject.file('tools/prepare_speaker_model.py').absolutePath,
+                    prepareSpeakerModelScript.absolutePath,
                     '--input', speakerSourceFile.absolutePath,
                     '--output', speakerPreparedFile.absolutePath,
                     '--source-url', speakerSourceAsset.url
-        }
+        }.result.get().assertNormalExitValue()
         if (!speakerPreparedFile.isFile() || speakerPreparedFile.length() < 25000000L) {
             throw new GradleException('Prepared WeSpeaker model is missing or unexpectedly small')
         }
         String preparedSpeakerSha256 = hashFile(speakerPreparedFile)
         long preparedSpeakerSize = speakerPreparedFile.length()
+        if (preparedSpeakerSha256 != expectedPreparedSpeakerSha256) {
+            throw new GradleException("Prepared WeSpeaker SHA-256 mismatch: ${preparedSpeakerSha256}")
+        }
         logger.lifecycle("Prepared WeSpeaker speaker model: ${preparedSpeakerSize} bytes; SHA-256 ${preparedSpeakerSha256}")
         if (!speakerSourceFile.delete()) {
             throw new GradleException('Unable to remove raw WeSpeaker source from APK assets after preparation')
@@ -359,6 +366,7 @@ tasks.register('stageRaniModelAssets') {
                         sourceUrl: speakerSourceAsset.url,
                         sourceSha256: speakerSourceAsset.sha256,
                         preparedSha256: preparedSpeakerSha256,
+                        expectedPreparedSha256: expectedPreparedSpeakerSha256,
                         preparedBytes: preparedSpeakerSize,
                         metadataInjected: true
                     ]]
@@ -393,6 +401,7 @@ Pinned file revision: ff1ac5bca8ef11e90662b879aa923979e0bd277b
 Source file: voxceleb_resnet34.onnx
 Source SHA-256: 9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1
 Prepared APK asset: rani_models/speaker_wespeaker/voxceleb_resnet34.onnx
+Prepared SHA-256: fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e
 The model weights are from the official WeSpeaker repository and are redistributed
 under Apache-2.0. RANI adds only Sherpa-ONNX metadata at build time; model weights
 are unchanged. The model was trained on VoxCeleb and is English-trained; Persian
