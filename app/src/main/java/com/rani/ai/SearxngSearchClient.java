@@ -105,9 +105,9 @@ public final class SearxngSearchClient {
         if (query == null) return false;
         String q = PersianLanguage.normalize(query);
         if (q.length() < 3 || q.length() > 180) return false;
-        if (q.matches(".*[A-Z0-9._%+-]+@[A-Z0-9.-]+\\\\.[A-Z]{2,}.*")
+        if (q.matches(".*[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}.*")
                 || q.matches(".*[0-9۰-۹٠-٩]{7,}.*")
-                || q.matches(".*\\\\b(?:\\\\d{1,3}\\\\.){3}\\\\d{1,3}\\\\b.*")) return false;
+                || q.matches(".*\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b.*")) return false;
         String[] blocked = {
             "خانواده", "همسر", "زنم", "شوهرم", "دخترم", "پسرم", "فرزندم",
             "آدرس", "نشانی", "شماره", "کد ملی", "پلاک", "حساب بانکی", "بانک من",
@@ -115,7 +115,7 @@ public final class SearxngSearchClient {
             "نسخه", "درد", "حقوقم", "درآمدم", "پولم", "شخصی", "خصوصی"
         };
         for (String token : blocked) if (q.contains(PersianLanguage.normalize(token))) return false;
-        if (q.matches("(^|\\\\s)(من|مرا|منو|خودم|مال من)($|\\\\s).*")) return false;
+        if (q.matches("(^|\\s)(من|مرا|منو|خودم|مال من)($|\\s).*")) return false;
         return true;
     }
 
