@@ -167,6 +167,13 @@ object LocalLanguageEngine {
             safeItem.put("text", rawText.take(350))
             if (rawText.isNotBlank()) items.put(safeItem)
         }
+        val savedMemory = LocalMemoryStore.getMemoryText(context)
+        if (savedMemory.isNotBlank()) {
+            val memoryItem = JSONObject()
+            memoryItem.put("role", "memory")
+            memoryItem.put("text", savedMemory.take(2500))
+            items.put(memoryItem)
+        }
         return items.toString()
     }
 
