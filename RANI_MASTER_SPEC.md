@@ -3011,3 +3011,10 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - run `52477757221` از Kotlin/Java compile عبور نکرد، چون AAR metadata اعلام کرد AndroidX Core 1.17.0 حداقل compileSdk 36 می‌خواهد، درحالی‌که برنامه فعلاً compileSdk 35 دارد. این مانع نسخهٔ کتابخانه است، نه خطای سورس.
 - وابستگی در شاخهٔ آزمایشی به Core 1.16.0 تغییر کرد؛ نسخهٔ پایدار که حداقل compileSdk 35 را می‌پذیرد و APIهای compat لازم برای `ContextCompat.RECEIVER_NOT_EXPORTED` را دارد. به‌جای بالا بردن compileSdk و اضافه کردن platform جدید، فعلاً سازگاری موجود حفظ شد. منبع رسمی نسخه‌ها: https://developer.android.com/jetpack/androidx/releases/core
 - commit: `d6630781201ae330ac6627b116529ed95d86b798`. CI بعدی باید AAR metadata را رد کند و به مرحلهٔ javac/Kotlin compile برسد.
+
+
+## 2026-12-29T11:36:18+03:30 — اصلاح callback اجباری TTS و آخرین recycle مستقیم
+- run `52478123687` با AndroidX Core 1.17.0 به‌علت نیاز AAR به compileSdk 36 متوقف شد؛ پس از تغییر به 1.16.0، از AAR metadata عبور کرد و compileDebugKotlin موفق شد. خطای بعدی javac مشخص کرد که در API فعلی Android، `onError(String)` همچنان متد abstract الزامی است؛ overload دارای errorCode به‌تنهایی کافی نیست.
+- هر دو overload اکنون پیاده‌سازی شده‌اند و به یک handler مشترک می‌رسند؛ overload قدیمی با suppression محدود حفظ شده تا قرارداد Android شکسته نشود. آخرین `selected.recycle()` نیز به helper محافظت‌شدهٔ `releaseNode` تبدیل شد.
+- commit Accessibility: آخرین commit قبلی `11011b4ef770cc92793827fb2cde1c400b5c961b` به‌علاوهٔ اصلاح selected release در commit بعدی؛ commit TTS: `0f41331e25ae68e14b3f022f8c5ed2e2abdb0fdc`.
+- CI بعدی باید نشان دهد Java compile دیگر خطای callback ندارد و deprecationهای recycle/TTS/Notification برطرف شده‌اند؛ سپس تست‌های واحد و lint بررسی می‌شوند. هشدار Gradle `Configuration.setVisible(boolean)` هنوز یک deprecation وابسته به plugin/configuration است و باید بعد از موفقیت compile با گزارش warning stack trace منبع‌یابی شود.
