@@ -27,7 +27,7 @@ public final class SearxngSearchClient {
 
     public static String search(Context context, String query) {
         String q = query == null ? "" : query.trim();
-        if (q.isEmpty()) return null;
+        if (!isSafeQuery(q)) return null;
         StringBuilder failures = new StringBuilder();
         SharedPreferences prefs = context == null ? null
                 : context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE);
@@ -98,6 +98,25 @@ public final class SearxngSearchClient {
             }
         }
         return null;
+    }
+
+    /** Conservative local filter: personal or sensitive queries never leave the device. */
+    public static boolean isSafeQuery(String query) {
+        if (query == null) return false;
+        String q = PersianLanguage.normalize(query);
+        if (q.length() < 3 || q.length() > 180) return false;
+        if (q.matches(".*[A-Z0-9._%+-]+@[A-Z0-9.-]+\\\\.[A-Z]{2,}.*")
+                || q.matches(".*[0-9۰-۹٠-٩]{7,}.*")
+                || q.matches(".*\\\\b(?:\\\\d{1,3}\\\\.){3}\\\\d{1,3}\\\\b.*")) return false;
+        String[] blocked = {
+            "خانواده", "همسر", "زنم", "شوهرم", "دخترم", "پسرم", "فرزندم",
+            "آدرس", "نشانی", "شماره", "کد ملی", "پلاک", "حساب بانکی", "بانک من",
+            "رمز", "گذرواژه", "دارو", "بیماری", "علائم", "آزمایش", "پزشک",
+            "نسخه", "درد", "حقوقم", "درآمدم", "پولم", "شخصی", "خصوصی"
+        };
+        for (String token : blocked) if (q.contains(PersianLanguage.normalize(token))) return false;
+        if (q.matches("(^|\\\\s)(من|مرا|منو|خودم|مال من)($|\\\\s).*")) return false;
+        return true;
     }
 
     private static boolean isValidEndpoint(String value) {
