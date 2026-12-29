@@ -3113,3 +3113,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - محدودیت مجوز: مدل Piper ممکن است MIT باشد، اما APK engine اجزای phonemizer/eSpeak با مجوز GPL دارد. مطابق احتیاط ثبت‌شده در سند مادر، این کد/کتابخانه داخل APK اصلی RANI ادغام نمی‌شود. مسیر کم‌خطر فعلی، بررسی و استفاده از companion مستقل به‌عنوان Android TTS provider است؛ این تصمیم قابلیت TTS فعلی را حذف نمی‌کند و Android system TTS fallback باقی می‌ماند.
 - تلاش مجدد دریافت مستقیم باینری رسمی companion در این محیط نیز موفق نشد؛ صفحهٔ رسمی و URL دقیق upstream تأیید شده‌اند، اما خود APK در runtime این نشست قابل دریافت نبود. بنابراین package ID، SHA-256، امضای باینری، ABI داخل فایل، محتویات LICENSE/NOTICE و نصب واقعی هنوز تأیید نشده‌اند. این عدم دسترسی را به معنی خراب‌بودن artifact تلقی نمی‌کنیم و APK ناشناس mirror/بازبسته‌بندی نمی‌شود.
 - وضعیت تغییر محصول: در این مرحله هیچ سورس برنامه، dependency، manifest یا تنظیم runtime تغییر نکرده است؛ یافته‌ها فقط از لاگ‌ها و سورس زنده استخراج شده‌اند. تغییرات سندی قبلی همچنان در هر دو فایل ثبت هستند. گام بعد: ساخت مجدد دقیق HEAD فعلی در شاخهٔ ایزوله با workflow محدود و کلید persistent؛ هم‌زمان ایجاد بررسی قابل‌بازتولید برای companion رسمی (download/hash/package/ABI/signature/notices)؛ سپس بررسی voice discovery، انتخاب voice، صف/توقف/callback و Airplane mode روی POCO F3. بدون تست دستگاهی، TTS یا کل محصول Device-tested/Accepted اعلام نمی‌شود.
+
+
+## 2026-12-29T13:13:03+03:30 — ایجاد شاخهٔ ایزوله برای build دقیق HEAD
+
+- برای جلوگیری از فعال‌شدن build خودکار روی main و در عین حال تکمیل بررسی APK فعلی، شاخهٔ موقت rani-apk-validation-2026-12-29 از main ایجاد شد.
+- این شاخه فقط برای اجرای یک build کنترل‌شده از سورس فعلی با کلید persistent، تست واحد، lint، model staging، بررسی package/ABI/امضا و ذخیرهٔ artifact است. هیچ سورس محصولی در این اقدام تغییر نمی‌کند و workflow اصلی main همچنان حالت Internal Checks (No APK) را حفظ می‌کند.
+- trigger محدود push فقط روی همین شاخهٔ اعتبارسنجی در نظر گرفته شده است؛ push به main همچنان APK نمی‌سازد. اگر secretهای persistent signing در دسترس نباشند، job باید fail شود و از کلید debug موقت استفاده نکند.
+- build قبلی run 52370815590 صرفاً baseline است و چون 358 commit از HEAD عقب‌تر است، APK آن برای تحویل جاری استفاده نمی‌شود. نتیجهٔ build شاخهٔ جدید هنوز pending است و تا دریافت لاگ، artifact و بررسی امضا/metadata موفق تلقی نمی‌شود.
+- تغییر workflow و ثبت branch در این شاخه جدا از main نگه داشته می‌شود؛ پس از نتیجهٔ build، فقط یافته‌های نهایی و ضروری در هر دو سند main همگام خواهند شد.
