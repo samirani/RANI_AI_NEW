@@ -1947,3 +1947,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Added `.github/workflows/owner-speaker-trial-apk.yml`, triggered only by relevant pushes to `feature/owner-speaker-verification-sherpa` or manual dispatch. It sets Java 17, Gradle 8.14.9 and Python 3.12; installs pinned NumPy/ONNX/ONNX Runtime; builds `:app:assembleDebug` with all offline assets; checks APK existence; prints size and SHA-256; uploads `rani-owner-speaker-trial-debug-apk` for 7 days.
 - This is a branch-only debug trial artifact, not a Play/release publication. It uses the persistent release key only if `RANI_KEYSTORE_PATH` is available in the workflow environment; otherwise Gradle signs with its standard debug key. Separate application ID avoids signature conflict with the installed app.
 - The APK build is pending. Only share the artifact after successful build/upload and checksum verification. POCO F3 install, native Sherpa load, enrollment and owner/non-owner tests remain unverified.
+
+
+## 2026-12-29T14:29:59+03:30 — Debug trial APK artifact verified
+
+- Owner Speaker Trial APK workflow run #1, run ID `52505594791`, completed successfully. Full `:app:assembleDebug` succeeded with all offline assets staged and the prepared WeSpeaker model included. Artifact upload succeeded.
+- Artifact name: `rani-owner-speaker-trial-debug-apk`; artifact ID: `18137163700`; expires: `2027-01-05T10:58:00Z`. Actions URL: https://github.com/samirani/RANI_AI_NEW/actions/runs/52505594791.
+- APK: `app-debug.apk`; 513,281,599 bytes; SHA-256 `59986774f9c620949ed0be7e04d0ff050dd5174e02dd1cd621fd77de6dde19c3`. Downloaded artifact ZIP and extracted APK to the working container; exact file existence, size and SHA were independently checked against the workflow log.
+- Debug build uses application ID `com.rani.ai.speakertrial` and label `RANI AI Speaker Trial`, distinct from production/base package `com.rani.ai`. This is a temporary branch-only suffix to allow side-by-side installation and must be removed before merge/release.
+- Remaining device validation: install trial APK without uninstalling current RANI; verify Android Keystore profile enrollment/clear, Sherpa JNI model load, three-sentence enrollment, owner wake and command acceptance, non-owner rejection, noisy/overlapping speech, short utterances, offline behavior, and POCO F3 CPU/RAM/battery. APK build success does not prove runtime voice recognition correctness.
