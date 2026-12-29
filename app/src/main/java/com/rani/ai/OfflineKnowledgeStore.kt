@@ -2,7 +2,6 @@ package com.rani.ai
 
 import android.content.ContentValues
 import android.content.Context
-import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.io.BufferedInputStream
@@ -111,8 +110,9 @@ object OfflineKnowledgeStore {
         }
         val db = helper(context).writableDatabase
         var imported = 0
-        val version = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val receivedDate = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US)
             .format(java.util.Date(archive.lastModified()))
+        val version = "received-$receivedDate"
         db.beginTransaction()
         try {
             db.delete(FTS_TABLE, "source_id = ?", arrayOf(GEONAMES_ID))
@@ -143,10 +143,10 @@ object OfflineKnowledgeStore {
                             val latitude = fields[4].trim()
                             val longitude = fields[5].trim()
                             val countryName = countryNameFa(countryCode)
+                            val populationText = if (population > 0L) "جمعیت $population" else ""
                             val content = listOf(
                                 name, asciiName, alternateNames, countryCode, countryName, admin1,
-                                featureClass, featureCode, "جمعیت $population",
-                                "مختصات $latitude $longitude"
+                                featureClass, featureCode, populationText, "مختصات $latitude $longitude"
                             ).filter { it.isNotBlank() }.joinToString(" ").take(3000)
 
                             statement.clearBindings()
@@ -207,7 +207,7 @@ object OfflineKnowledgeStore {
                     output.append("شواهد بازیابی‌شده از پایگاه دانش آفلاین. ")
                     output.append("منبع: ").append(attribution)
                         .append("؛ مجوز: ").append(GEONAMES_LICENSE)
-                        .append("؛ نسخهٔ داده: ").append(version).append(".\n")
+                        .append("؛ تاریخ دریافت فایل: ").append(version.removePrefix("received-")).append(".\n")
                 }
                 output.append("- ").append(title).append(": ")
                     .append(content.take(900)).append("\n")
