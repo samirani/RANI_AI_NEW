@@ -7,7 +7,7 @@
 
 ## 1. Executive result
 
-The current repository is an **offline-only AI source baseline**. The online AI provider path has been removed from the active application source. The current tree contains no OpenRouter client, Hooshi client, online AI settings UI, API-key entry UI, online-history transfer path, or cloud fallback. The Android manifest contains merger directives removing both `INTERNET` and `ACCESS_NETWORK_STATE`, including if a transitive dependency attempts to add them.
+The current repository uses a **local AI brain with optional SearXNG web search**. The active application source contains no OpenRouter/Hooshi AI provider, API-key entry, online-history transfer, or cloud AI fallback. A user-controlled online-search toggle defaults OFF; only a minimal query may be sent to a SearXNG metasearch instance. The manifest contains INTERNET and ACCESS_NETWORK_STATE permissions for this explicitly optional search path.
 
 This is a source-level finding, not a merged-manifest or runtime proof: because no authorized build has been run, the final APK manifest and runtime behavior have not yet been verified.
 
@@ -31,11 +31,11 @@ The project is **not yet accepted as ready for a test APK**. Important runtime, 
 
 The following current-source checks were performed:
 
-- Recursive source tree contains no `OpenRouterClient` or other online AI client source file.
-- Repository code search returned no active matches for `OpenRouterClient`, `OpenRouter`, `Hooshi`, or the legacy online enable preference key.
-- `MainActivity.clearLegacyOnlineSettings()` removes legacy encrypted API-key values, model selection, online enable/history preferences, and attempts to remove the old Android Keystore alias.
-- The active manifest removes `INTERNET` and `ACCESS_NETWORK_STATE` permissions through manifest-merger directives.
-- The active local language engine initializes from the verified local model path. The offline brain routes local knowledge, commands, and local model inference; no cloud fallback was found in the inspected active source.
+- No active OpenRouter/Hooshi client, API-key UI, online AI provider, or cloud AI fallback is present.
+- Legacy encrypted credentials and preferences are cleared by startup migration.
+- `MainActivity` exposes a shared online-search toggle, default OFF, and an in-app connectivity probe.
+- `OfflineBrain` calls `SearxngSearchClient` only while the toggle is enabled and passes untrusted snippets to the on-device Qwen model; no external AI model generates the final answer.
+- Raw audio, contacts, voiceprints, and full chat history are not sent by the search client.
 
 **Important distinction:** the build script uses HTTPS to retrieve immutable model assets and the Apache license during Gradle model staging. This is a build-time packaging operation, not an AI request made by the installed app. A clean build therefore needs network access or a valid cached model staging directory. The final installed app is intended to run without network access.
 
@@ -1191,3 +1191,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Updated the master specification's project goal, AI architecture, capability limitations, and manifest baseline: local model remains the only reasoning engine; SearXNG is an optional, explicitly user-enabled web-evidence source; no cloud AI assistant/provider or personal-data upload is permitted.
 - Corrected the generic “do you have internet?” response so it reflects the actual shared online-search setting instead of always claiming the app is disconnected. Updated the main header subtitle to describe local intelligence plus optional web search.
 - Search remains OFF by default and current public instances are unverified; failure must leave local functionality available. No change to model assets or signing. This documentation/UI correction is not a claim that web search works on the target phone.
+
+
+## 12. 2026-12-29T03:39:00+03:30 — Documentation reconciliation and CI follow-up
+- Corrected the master specification's project goal and feature acceptance criteria to reflect the approved local-AI + optional SearXNG architecture rather than the superseded offline-only baseline.
+- Corrected the audit executive summary and source findings: the optional search path is present in source, default OFF; no external AI provider is used. SearXNG remains unverified because the public runner probe returned 0/4 successful endpoints.
+- CI run 52413866398 is compiling/testing the Kotlin brace correction; the SearXNG probe is informational in the subsequent workflow revision. No APK task is part of the workflow.
