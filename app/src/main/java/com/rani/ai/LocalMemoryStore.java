@@ -6,7 +6,6 @@ import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import org.json.JSONArray;
-import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.security.KeyStore;
 import javax.crypto.Cipher;
@@ -108,7 +107,7 @@ public final class LocalMemoryStore {
         if (encoded == null || encoded.isEmpty()) return new JSONArray();
         try {
             byte[] all = Base64.decode(encoded, Base64.NO_WRAP);
-            if (all.length < 13) return new JSONArray();
+            if (all.length < 13) return null;
             byte[] iv = new byte[12];
             System.arraycopy(all, 0, iv, 0, iv.length);
             byte[] cipherText = new byte[all.length - iv.length];
