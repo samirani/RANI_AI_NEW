@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.util.Log;
 import org.json.JSONObject;
 import java.util.concurrent.CountDownLatch;
@@ -45,11 +46,33 @@ public class VoiceService extends Service {
     private volatile boolean commandHandled = false;
     private volatile boolean speechDetectedDuringCommand = false;
     private volatile boolean startupFailed = false;
+    private volatile boolean processingCommand = false;
+    private volatile boolean sleepShutdown = false;
+    private volatile long lastValidInteractionElapsedRealtime = 0L;
+    private volatile String sleepStatusDetail = "رانی در خواب عمیق است؛ برای بیدارکردن، برنامه را باز کن.";
     private volatile CountDownLatch firstAudioFrameLatch;
 
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
     private volatile String currentPartialText = "";
+    private final Runnable idleSleepRunnable = new Runnable() {
+        @Override public void run() {
+            if (!serviceRunning || sleepShutdown) return;
+            if (processingCommand || speechDetectedDuringCommand) {
+                mainHandler.postDelayed(this, 30000L);
+                return;
+            }
+            long now = SystemClock.elapsedRealtime();
+            if (IdleSleepPolicy.hasExpired(lastValidInteractionElapsedRealtime, now)) {
+                Log.i(TAG, "Entering deep sleep after idle timeout");
+                stopForDeepSleep("سه دقیقه بدون تعامل معتبر؛ میکروفون، سرویس صوتی و موتورهای سنگین متوقف شدند. برای بیدارکردن، برنامه را باز کن.");
+            } else {
+                long remaining = IdleSleepPolicy.IDLE_TIMEOUT_MS - Math.max(0L, now - lastValidInteractionElapsedRealtime);
+                mainHandler.postDelayed(this, Math.max(1000L, remaining));
+            }
+        }
+    };
+
     private final Runnable unrecognizedSpeechTimeout = () -> {
         if (serviceRunning && wakeWordDetected && listeningForCommand && !commandHandled && speechDetectedDuringCommand) {
             String finalResult = speechManager == null ? "" : speechManager.finishAudio();
@@ -167,6 +190,7 @@ public class VoiceService extends Service {
                     }
                     setServiceStatus("ready", "مدل گفتار آماده است و دادهٔ واقعی میکروفون دریافت می‌شود؛ در انتظار «سلام رانی»");
                     updateNotification("رانی آماده است؛ مدل گفتار و میکروفون فعال‌اند");
+                    scheduleIdleSleep();
                 } catch (Throwable e) {
                     failVoiceService("startup_exception",
                             e.getClass().getSimpleName() + ": " + (e.getMessage() == null ? "بدون جزئیات" : e.getMessage()), e);
@@ -189,6 +213,41 @@ public class VoiceService extends Service {
     private void releaseWakeLock() {
         try { if (wakeLock != null && wakeLock.isHeld()) wakeLock.release(); } catch (Exception ignored) { }
         wakeLock = null;
+    }
+
+    private void cancelIdleSleep() {
+        mainHandler.removeCallbacks(idleSleepRunnable);
+    }
+
+    private void scheduleIdleSleep() {
+        if (!serviceRunning || sleepShutdown) return;
+        cancelIdleSleep();
+        lastValidInteractionElapsedRealtime = SystemClock.elapsedRealtime();
+        mainHandler.postDelayed(idleSleepRunnable, IdleSleepPolicy.IDLE_TIMEOUT_MS);
+    }
+
+    private void stopForDeepSleep(String detail) {
+        if (!serviceRunning || sleepShutdown) return;
+        sleepShutdown = true;
+        sleepStatusDetail = detail == null || detail.trim().isEmpty()
+                ? "رانی در خواب عمیق است؛ برای بیدارکردن، برنامه را باز کن." : detail;
+        cancelIdleSleep();
+        mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+        listeningForCommand = false;
+        commandHandled = false;
+        speechDetectedDuringCommand = false;
+        processingCommand = false;
+        wakeWordDetected = false;
+        stopRecorder();
+        pendingTurn.setLength(0);
+        pendingTurnSnapshot = "";
+        clearChatDraft();
+        getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                .putBoolean("assistant_enabled", false)
+                .putBoolean("speech_engine_loaded", false)
+                .apply();
+        setServiceStatus("sleeping", sleepStatusDetail);
+        stopSelf();
     }
     private boolean startRecorder() {
         if (!serviceRunning || speechManager == null) return false;
@@ -217,6 +276,7 @@ public class VoiceService extends Service {
 
             if (!wakeWordDetected) {
                 if (wakeWordManager.processResult(result)) {
+                    cancelIdleSleep();
                     String wakeRemainder = extractAfterWakeWord(result);
                     wakeWordDetected = true;
                     listeningForCommand = false;
@@ -226,6 +286,7 @@ public class VoiceService extends Service {
                     return;
                 }
             } else if (listeningForCommand && !commandHandled) {
+                cancelIdleSleep();
                 String partialText = extractPartialText(result);
                 if (!partialText.isEmpty()) {
                     currentPartialText = partialText;
@@ -322,6 +383,8 @@ public class VoiceService extends Service {
             if (!startRecorder()) {
                 listeningForCommand = false;
                 updateNotification("میکروفون برای دریافت فرمان فعال نشد");
+            } else {
+                scheduleIdleSleep();
             }
         }));
     }
@@ -354,6 +417,8 @@ public class VoiceService extends Service {
         if (!startRecorder()) {
             listeningForCommand = false;
             updateNotification("دریافت ادامه گفتار شروع نشد");
+        } else {
+            scheduleIdleSleep();
         }
     }
 
@@ -362,6 +427,7 @@ public class VoiceService extends Service {
         currentPartialText = "";
         String combinedSleepPhrase = pendingTurn.length() == 0 ? (text == null ? "" : text)
                 : pendingTurn.toString() + " " + (text == null ? "" : text);
+        cancelIdleSleep();
         if (VoiceTurnRules.isSleepTurn(combinedSleepPhrase)) {
             endConversation();
             return;
@@ -373,6 +439,7 @@ public class VoiceService extends Service {
         listeningForCommand = true;
         broadcastChatPartial(pendingTurnSnapshot);
         updateNotification("در حال شنیدن؛ برای پایان صحبت «اوکی» را بگو");
+        scheduleIdleSleep();
     }
 
     private boolean appendTurnSegment(String text, String resultJson) {
@@ -410,6 +477,7 @@ public class VoiceService extends Service {
             listeningForCommand = true;
             clearChatDraft();
             updateNotification("در انتظار ادامه گفتار یا پایان نوبت");
+            scheduleIdleSleep();
             return;
         }
         pendingTurn.setLength(0);
@@ -418,6 +486,8 @@ public class VoiceService extends Service {
         commandHandled = true;
         speechDetectedDuringCommand = false;
         listeningForCommand = false;
+        cancelIdleSleep();
+        processingCommand = true;
         mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
         clearChatDraft();
         ChatMessageStore.append(this, "user", command);
@@ -440,6 +510,8 @@ public class VoiceService extends Service {
 
     private void handleCommand(String command) {
         if (!serviceRunning) return;
+        cancelIdleSleep();
+        processingCommand = true;
         listeningForCommand = false;
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
@@ -451,15 +523,24 @@ public class VoiceService extends Service {
         }
         updateNotification("در حال فهم درخواست و اجرای فرمان");
         new Thread(() -> {
-            String answer = OfflineBrain.respond(this, command);
+            String answer;
+            try {
+                answer = OfflineBrain.respond(this, command);
+            } catch (Throwable error) {
+                Log.e(TAG, "Local brain failed while processing a voice turn", error);
+                answer = "هنگام پردازش درخواست خطایی پیش آمد؛ می‌تونی دوباره امتحان کنی.";
+            }
+            final String finalAnswer = answer;
             mainHandler.post(() -> {
-                if (serviceRunning) respondAndResume(answer);
+                processingCommand = false;
+                if (serviceRunning) respondAndResume(finalAnswer);
             });
         }, "RaniVoiceBrain").start();
     }
 
     private void respondAndResume(String answer) {
         if (!serviceRunning) return;
+        processingCommand = false;
         listeningForCommand = false;
         ChatMessageStore.append(this, "assistant", answer);
         updateNotification("پاسخ رانی آماده شد");
@@ -472,10 +553,14 @@ public class VoiceService extends Service {
             if (!startRecorder()) {
                 listeningForCommand = false;
                 updateNotification("میکروفون برای ادامه گفتگو فعال نشد");
+            } else {
+                scheduleIdleSleep();
             }
         }));
     }
     private void endConversation() {
+        cancelIdleSleep();
+        processingCommand = false;
         pendingTurn.setLength(0);
         pendingTurnSnapshot = "";
         currentPartialText = "";
@@ -484,18 +569,16 @@ public class VoiceService extends Service {
         wakeWordDetected = false;
         listeningForCommand = false;
         commandHandled = false;
+        speechDetectedDuringCommand = false;
+        stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
-        wakeWordManager.reset();
-        String farewell = "چشم کاکو، فعلاً می‌رم به حالت انتظار. هر وقت گفتی سلام رانی، دوباره بیدار می‌شم.";
+        if (wakeWordManager != null) wakeWordManager.reset();
+        String farewell = "چشم کاکو، رانی می‌ره به خواب عمیق تا باتری و حافظه مصرف نکنه. برای بیدارکردنم برنامه رو باز کن.";
         ChatMessageStore.append(this, "assistant", farewell);
-        updateNotification("جلسه مکالمه پایان یافت؛ سرویس در حالت انتظار است");
+        updateNotification("در حال ورود به خواب عمیق و توقف میکروفون");
         raniTTS.speak(farewell, () ->
-                mainHandler.post(() -> {
-                    if (!serviceRunning) return;
-                    if (speechManager != null) speechManager.resetRecognizer();
-                    updateNotification("در انتظار عبارت بیدارباش");
-                    if (!startRecorder()) updateNotification("میکروفون برای انتظار دوباره فعال نشد");
-                }));
+                mainHandler.post(() -> stopForDeepSleep(
+                        "فرمان «شب خوش رانی» دریافت شد؛ میکروفون، سرویس صوتی و موتورهای سنگین متوقف شدند. برای بیدارکردن، برنامه را باز کن.")));
     }
     private String extractFinalText(String json) {
         try { return new JSONObject(json).optString("text", "").trim(); }
@@ -543,13 +626,15 @@ public class VoiceService extends Service {
     }
     @Override public void onDestroy() {
         serviceRunning = false;
+        cancelIdleSleep();
         wakeWordDetected = false;
         listeningForCommand = false;
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
                 .putBoolean("assistant_enabled", false)
                 .putBoolean("speech_engine_loaded", false)
                 .apply();
-        if (!startupFailed) setServiceStatus("off", "سرویس صوتی خاموش است");
+        if (sleepShutdown) setServiceStatus("sleeping", sleepStatusDetail);
+        else if (!startupFailed) setServiceStatus("off", "سرویس صوتی خاموش است");
         else broadcastServiceState();
         mainHandler.removeCallbacksAndMessages(null);
         pendingTurn.setLength(0);
@@ -560,6 +645,8 @@ public class VoiceService extends Service {
         releaseWakeLock();
         if (raniTTS != null) { raniTTS.shutdown(); raniTTS = null; }
         if (speechManager != null) { speechManager.close(); speechManager = null; }
+        try { LocalLanguageEngine.release(); }
+        catch (Throwable error) { Log.w(TAG, "Could not release local language model", error); }
         super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent) { return null; }

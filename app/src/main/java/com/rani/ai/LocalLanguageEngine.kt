@@ -157,6 +157,18 @@ object LocalLanguageEngine {
         }
     }
 
+    /** Releases native model allocations when the voice service enters deep sleep or stops. */
+    @JvmStatic
+    fun release() {
+        synchronized(lock) {
+            val oldEngine = engine
+            conversation = null
+            engine = null
+            try { oldEngine?.close() } catch (_: Throwable) { }
+            lastInitializationError = null
+        }
+    }
+
     private fun buildHistoryContext(context: Context, currentUserText: String): String {
         val history = ChatMessageStore.load(context)
         val items = JSONArray()

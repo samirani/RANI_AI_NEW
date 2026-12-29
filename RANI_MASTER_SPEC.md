@@ -4447,3 +4447,29 @@ Safety/change constraint: this is planning only. Do not edit application code, d
 - Design priority: stop heavy model/TTS/retrieval/web/accessibility work and release their resources during idle; avoid unnecessary network, CPU wakeups, and microphone activity.
 - Do not claim zero consumption. If reliable wake-word listening requires persistent microphone/CPU use on Android 13/MIUI, prefer a transparent lower-power fallback (stop the service and require manual wake) over keeping a costly background listener.
 - This is a requirement clarification only. It does not authorize code, dependency, manifest, permission, architecture, settings, workflow, or APK changes. Continue read-only audit and request explicit approval for a specific implementation after the audit.
+
+
+## 12. User authorization and implementation: low-power deep sleep (2026-12-29T23:50:14+03:30)
+
+The user explicitly authorized coordinated implementation and source-level remediation without additional approval for each isolated fix, with the following boundary: complete the read-only audit first; preserve existing working behavior; document every change in both reference documents; do not build or publish an APK. This authorization supersedes the earlier per-change approval gate for the low-power sleep work and directly related defects only. The user will separately authorize APK creation after the final report.
+
+### Verified source findings before implementation
+- VoiceService held a partial CPU wake lock for the whole service lifetime and continuously kept AudioRecord/Sherpa ASR running while waiting for the wake phrase; there was no idle timeout.
+- The existing «شب خوش رانی» / farewell path reset the conversation but restarted AudioRecord, so it did not actually enter a low-power state.
+- LocalLanguageEngine retained its native LiteRT Engine/Conversation in a process-wide singleton and had no normal release API; VoiceService destruction released ASR and TTS but not the local LLM engine.
+- The service/UI did not expose a distinct sleeping state; the UI represented any stopped service as OFF.
+
+### Implemented source changes (not yet CI/device-verified at this entry)
+- Added a monotonic three-minute idle timeout using SystemClock.elapsedRealtime() and a pure IdleSleepPolicy helper. The timeout is armed after service readiness, after wake acknowledgement, after recognized partial turns, and after completed assistant responses; it is cancelled while a recognized user turn or brain processing is underway.
+- Idle expiry now enters DEEP_SLEEP by stopping AudioRecord and the foreground VoiceService. This deliberately chooses manual app activation on wake instead of leaving a microphone/ASR listener running, because minimum battery/CPU use is the user's highest priority.
+- «شب خوش رانی» still obeys the existing trailing «اوکی» input-completion protocol. It speaks a short farewell, then stops the microphone/service instead of restarting the listener.
+- VoiceService destruction releases the wake lock, recorder, Sherpa model, TTS engine, and now the local LiteRT engine through a synchronized LocalLanguageEngine.release() method.
+- Added a user-visible sleeping status and wake-by-tapping behavior in MainActivity. Starting the assistant from this state follows the existing explicit service start flow.
+- Added unit coverage for the three-minute monotonic timeout boundary and clock rollback.
+- Added a guarded fallback response if the voice brain throws, so a processing exception does not leave the idle timer permanently cancelled.
+
+### Validation boundary and remaining work
+- No APK task is to be run. Run unit tests and lint through the no-APK workflow only.
+- CI can validate compilation, unit tests and lint; only the user's POCO F3 can verify actual AudioRecord shutdown, CPU/RAM release, wake-lock release, battery drain, temperature, and manual restart behavior. Do not claim device acceptance without that test.
+- The implementation intentionally does not promise zero power use by Android itself. With the RANI service stopped, Android's normal process-management and system overhead remain outside app control.
+- Do not merge unrelated draft PRs or experimental features as part of this sleep change.
