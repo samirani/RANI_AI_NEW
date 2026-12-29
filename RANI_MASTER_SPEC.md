@@ -4405,3 +4405,37 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - job بررسی کد با موفقیت `:app:testDebugUnitTest` و `:app:lintDebug` را کامل کرد؛ هیچ task ساخت APK اجرا نشد. job probe از نظر workflow موفق/اطلاعاتی گزارش شد، اما محتوای لاگ probe نشان داد هر شش SearXNG instance برای query فارسی و انگلیسی HTTP 429 داده‌اند (0/6). بنابراین سلامت SearXNG عمومی هنوز تأیید نشده؛ DDG fallback نیز نیازمند تست شبکهٔ واقعی دستگاه است.
 - وضعیت فعلی main: سورس نسخهٔ 2.10.0 ادغام شده و unit tests/lint روی main سبز هستند. هیچ APK ساخته یا منتشر نشده و POCO F3 هنوز تست نشده است.
 - ادامهٔ کار برای تکمیل دامنهٔ اولیه: تصمیم مجوز GPLv3 برای Kiwix/ZIM، طراحی و پیاده‌سازی subset/importer برای Wikidata، و adapter/importer نقشهٔ OpenStreetMap؛ سپس تست واقعی دانلود، ایندکس و پرسش‌وپاسخ آفلاین روی گوشی.
+
+## Sleep / low-power wake architecture — requested and planned (2026-12-29)
+
+Status: **Requested / initial design recorded; not implemented, not built, not device-tested, not accepted.**
+
+User approved planning a low-power sleep behavior for RANI. Intended behavior:
+- After 3 minutes without a valid user interaction, automatically enter sleep.
+- The explicit phrase «شب خوش رانی» enters the same sleep state immediately.
+- In sleep, stop heavyweight/inactive components: local LLM runtime, TTS playback/engine when safe, retrieval/knowledge work, web/page-reader activity, and Accessibility service/work that is not required for wake-up. Cancel pending jobs, release model/native resources and close audio sessions where safe.
+- Keep only the smallest feasible on-device wake phrase listener for «سلام رانی», so the user can call RANI again. After a verified wake phrase, restart required components and return to active conversation.
+- Do not count the protocol word «اوکی» alone as a wake/keep-awake activity; it remains the existing end-of-input/commit token and must not be conflated with the idle timer. Reset the 3-minute timer only after a valid completed interaction/turn according to the existing input protocol.
+- If Android/OEM restrictions or the POCO F3 audio hardware do not permit reliable background wake listening, expose an honest fallback: sleep with microphone/service fully stopped and require manual app/service activation. Never claim hands-free wake is active when it is not.
+- Zero RAM while waiting for a wake phrase cannot be promised: a wake listener or supported system low-power hotword facility must remain available. Target is to release all heavyweight model/runtime allocations and minimize CPU, RAM, battery, heat, and microphone duty cycle.
+- Preserve explicit user control and visible microphone/service state. Do not keep Accessibility enabled merely to support wake detection.
+- Goodnight is provisionally interpreted as entering low-power sleep while keeping the «سلام رانی» listener active, subject to actual Android/POCO F3 feasibility; if the user later requests a full microphone stop, that is a separate deep-stop behavior.
+
+Planned phases (design only):
+1. Read-only audit of current service lifecycle, wake phrase/ASR pipeline, microphone ownership, foreground-service behavior, timers/coroutines/threads, TTS, model allocation/release, retrieval/web work, Accessibility lifecycle, and notification/permission behavior.
+2. Identify the smallest safe sleep boundary and exact resources that can be stopped/released without breaking the current working voice flow. No code or configuration changes during this audit.
+3. Verify Android 13 and MIUI/POCO F3 restrictions for background microphone and wake listening; evaluate whether any supported low-power DSP/system hotword route is available to this third-party app. Do not assume one exists.
+4. Design explicit states and transitions: OFF → SLEEP_LISTENING → WAKING → ACTIVE → SLEEP_LISTENING; optional DEEP_STOP only if user chooses microphone/service off. Add lifecycle guards to prevent duplicate listeners, orphaned jobs, or repeated initialization.
+5. Define idle policy: 3 minutes from last valid completed interaction, not from app launch; pause/reset safely during active speech, model generation, TTS playback, and pending confirmed actions. Existing «اوکی» end-of-input semantics remain independent.
+6. After the read-only audit is complete, request the user's explicit approval for a specific isolated implementation. Then implement incrementally, add tests, update both documents together, and run unit tests/lint only. No APK build unless separately requested.
+7. Device acceptance tests on POCO F3: compare OFF / ACTIVE / SLEEP_LISTENING CPU, PSS/RAM, temperature, battery drain, wake-lock duration, microphone indicator/state, wake latency, false activations, missed wake phrases, lock-screen/background behavior, network inactivity, and recovery after process death/permission revocation. Record measured values, not estimates.
+
+Acceptance criteria:
+- After 3 minutes idle, all heavyweight components stop and model/runtime memory is released as far as APIs allow.
+- «شب خوش رانی» immediately enters the same sleep state.
+- «سلام رانی» reliably returns to ACTIVE when background wake is supported; otherwise the app clearly reports the platform limitation and offers manual activation.
+- No unintended microphone, network, Accessibility, or repeated background work remains in sleep.
+- No regression in existing «سلام رانی» activation, «اوکی» input completion, offline Persian operation, conversation, TTS controls, or permitted phone actions.
+- CPU/temperature/battery improvement must be demonstrated on the actual POCO F3 before marking the feature accepted.
+
+Safety/change constraint: this is planning only. Do not edit application code, dependencies, manifest, permissions, architecture, settings, workflow, or APK as part of this request. The existing read-only audit and explicit approval gate remain mandatory.
