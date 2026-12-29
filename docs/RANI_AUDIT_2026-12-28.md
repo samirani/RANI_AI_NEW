@@ -1921,3 +1921,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 ### Remaining validation
 - New CI run on latest hash-pinned source is pending. Actual APK assembly/package size, Android Sherpa JNI model loading/inference, POCO F3 CPU/RAM/battery performance, Persian voice accuracy, threshold calibration, false accepts/rejects, noisy environments and overlapping speakers remain unverified. The CI smoke test uses ONNX Runtime, not the Sherpa Android JNI path.
 - No merge to `main`, no replacement of the user's installed APK, and no APK publication yet.
+
+
+## 2026-12-29T14:23:13+03:30 — Stage 4 hardening: encrypt embeddings and trim audio
+
+- Replaced plaintext JSON vector persistence in `SpeakerVerifier.kt` with AES-GCM encryption backed by a non-exportable Android Keystore key (`rani_owner_voice_aes_gcm_v1`). Pending enrollment vectors, all three owner vectors, and centroid are encrypted before SharedPreferences writes. The profile flag is non-sensitive metadata. App manifest has `allowBackup=false`.
+- `SpeakerVerifier.clear()` clears preferences and deletes the Keystore alias. If the key is absent/unreadable or ciphertext fails authentication, the profile is treated as absent and all voice-only commands fail closed until re-enrollment. No raw audio is persisted.
+- `SpeakerEmbeddingEngine.kt`: accepts an odd trailing PCM byte by ignoring the incomplete sample; detects 20 ms active frames, trims leading/trailing silence with 100 ms margins, then checks at least one second of usable speech, RMS, and clipping before Sherpa embedding extraction.
+- `VoiceService.java`: background speaker checks capture a stable engine reference instead of dereferencing a field that may become null during shutdown; enrollment startup sets service status ready before prompting.
+- CI for these hardening changes is pending (run #389). Keystore hardware behavior, audio quality thresholds, and all speaker scores still require target POCO F3 device testing.
