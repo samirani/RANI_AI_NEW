@@ -53,6 +53,7 @@ public final class ReminderManager {
 
     private static synchronized boolean save(Context context, String id, String text, long when) {
         JSONArray items = read(context);
+        if (items.length() >= 100) return false;
         JSONObject item = new JSONObject();
         try {
             item.put("id", id); item.put("text", text); item.put("when", when);
