@@ -1507,3 +1507,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Gradle 8.14.9 هنوز از دید setup-gradle نسخهٔ «out of date» نسبت به شاخهٔ اصلی Gradle 9.x است و log هشدار deprecation را نشان می‌دهد. برای پیدا کردن منبع دقیق، فرمان CI با `--warning-mode all` تنظیم شد؛ نتیجهٔ اجرای جدید باید بررسی شود. ارتقای مستقیم به Gradle 9/AGP 9 روی main بدون آزمایش سازگاری انجام نمی‌شود.
 - commit اصلاحی workflow: `7a6b0f3f7df476dfc569bce7cf482f3666ed4276`. این تغییر فقط CI است؛ APK ساخته نشده و تست POCO F3 انجام نشده است.
 - موارد باز: تأیید اجرای CI پس از ارتقای setup-python در هر دو job؛ تحلیل خروجی `--warning-mode all` و اصلاح deprecationهای قابل‌رفع؛ بررسی Gradle 9/AGP 9 در branch آزمایشی؛ endpoint جست‌وجوی مطمئن و تست روی گوشی.
+
+
+## 2026-12-29T11:12:13+03:30 — رفع deprecationهای Groovy DSL در Gradle
+- اجرای تشخیصی workflow `52474687849` با `--warning-mode all` موفق شد: `:app:testDebugUnitTest` و `:app:lintDebug`، `BUILD SUCCESSFUL`؛ هشدار Elvis و Node 20 وجود نداشت.
+- log دقیقاً deprecationهای Gradle Groovy DSL را در `settings.gradle:14` برای `url` و در `app/build.gradle:7,18-20` برای `namespace` و `enableV1Signing/enableV2Signing/enableV3Signing` نشان داد. همه به انتساب صریح `=` تبدیل شدند؛ مقدارها و رفتار تنظیمات تغییر نکردند.
+- commitهای اصلاح: settings `7e78f5a04ca632f5484497306768b7ab5cd733e9`؛ app build script `c2b16ee5f57b71bd4bbb192326e8f627a827ab6d`. هر دو سند مرجع باید وضعیت این اصلاح و نتیجهٔ CI پس از آن را منعکس کنند.
+- هشدار عمومی «Gradle 8.14.9 out of date» مربوط به مقایسه با خط Gradle 9.x است؛ مهاجرت major هنوز انجام نشده. پیام Java دربارهٔ استفاده از API منسوخ نیز جداگانه باقی است و باید با `-Xlint:deprecation` منبع‌یابی شود؛ هیچ API را بدون شناسایی دقیق حذف یا جایگزین نکن.
+- موارد باز: CI پس از این اصلاحات؛ deprecationهای Java؛ بررسی مهاجرت آزمایشی به Gradle 9/AGP 9؛ تست دستگاه. هیچ APK ساخته نشده است.
