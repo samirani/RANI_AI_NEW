@@ -14,10 +14,10 @@ import java.security.MessageDigest
 object BundledModelInstaller {
     private const val ASR_ASSET_ROOT = "rani_models/nava_nano_q8"
     private const val QWEN_ASSET_ROOT = "rani_models/qwen3"
-    private const val SPEAKER_ASSET_ROOT = "rani_models/speaker_camplus"
-    private const val SPEAKER_FILE = "3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx"
-    private const val SPEAKER_SHA256 = "357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b"
-    private const val SPEAKER_MIN_BYTES = 29_596_978L
+    private const val SPEAKER_ASSET_ROOT = "rani_models/speaker_wespeaker"
+    private const val SPEAKER_FILE = "voxceleb_resnet34.onnx"
+    private const val SPEAKER_SHA256 = "__PREPARED_SHA256_PENDING__"
+    private const val SPEAKER_MIN_BYTES = 25_000_000L
     private const val STORAGE_ROOT = "rani_models"
     private const val STORAGE_SAFETY_MARGIN = 128L * 1024L * 1024L
     @Volatile private var lastErrorMessage: String = ""
@@ -71,11 +71,11 @@ object BundledModelInstaller {
     fun ensureSpeakerModelInstalled(context: Context): Boolean {
         val asset = ModelAsset(
             "$SPEAKER_ASSET_ROOT/$SPEAKER_FILE",
-            "speaker_camplus/$SPEAKER_FILE",
+            "speaker_wespeaker/$SPEAKER_FILE",
             SPEAKER_SHA256,
             SPEAKER_MIN_BYTES
         )
-        return installGroup(context, "speaker_camplus", listOf(asset))
+        return installGroup(context, "speaker_wespeaker", listOf(asset))
     }
 
     @Synchronized
@@ -103,7 +103,7 @@ object BundledModelInstaller {
     @JvmStatic
     fun isSpeakerModelReady(context: Context): Boolean {
         val file = getSpeakerModelFile(context)
-        val marker = File(File(context.filesDir, STORAGE_ROOT), ".speaker_camplus.verified")
+        val marker = File(File(context.filesDir, STORAGE_ROOT), ".speaker_wespeaker.verified")
         return file.isFile && file.length() >= SPEAKER_MIN_BYTES &&
             marker.isFile && marker.readText().trim() == SPEAKER_SHA256 &&
             sha256(file) == SPEAKER_SHA256
@@ -111,7 +111,7 @@ object BundledModelInstaller {
 
     @JvmStatic
     fun getSpeakerModelFile(context: Context): File =
-        File(File(context.filesDir, STORAGE_ROOT), "speaker_camplus/$SPEAKER_FILE")
+        File(File(context.filesDir, STORAGE_ROOT), "speaker_wespeaker/$SPEAKER_FILE")
 
     @JvmStatic
     fun isQwenReady(context: Context): Boolean {
