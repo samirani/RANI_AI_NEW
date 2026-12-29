@@ -3267,3 +3267,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - `BundledModelInstaller.kt` now points at the WeSpeaker asset. Its prepared SHA is temporarily marked pending and must be replaced with the exact hash emitted by the next successful CI run before runtime use.
 - `.github/workflows/build.yml` installs pinned ONNX tooling (`onnx==1.17.0`, `onnxruntime==1.20.1`) and runs the isolated speaker-only Gradle staging task before tests/Lint. No APK is built or published.
 - Outstanding: CI model preparation and prepared hash, update runtime hash, final CI success, actual APK packaging, Sherpa native load/inference and POCO F3 calibration/device tests. No merge to main.
+
+
+## 2026-12-29T14:21:21+03:30 — WeSpeaker preparation hash pinned; CI passed
+
+- CI run #382 completed successfully on commit `6400f91d0e992c224920d15ca0031b7ae684d073`: speaker-only Gradle staging succeeded; the official WeSpeaker source SHA was verified; ONNX metadata preparation and CPU smoke inference succeeded; `:app:testDebugUnitTest` and `:app:lintDebug` both succeeded.
+- Prepared model output: 26,534,528 bytes; output dimension 256; SHA-256 `fa5a479556a725b73c1ddf9784997fb2106199094252d7ac9b5da96524c4b87e`.
+- Pinned the prepared SHA and exact size in `BundledModelInstaller.kt`; Gradle now checks the prepared hash against the same expected value before generating the model manifest or packaging. The raw WeSpeaker source is deleted after metadata injection, so only the prepared model asset is packaged.
+- Gradle manifest schema advanced to v2 and records source and prepared hashes, model preparation tool and pinned ONNX tooling. Third-party notice includes official WeSpeaker source, revision, Apache-2.0 attribution and prepared hash.
+- Removed two Gradle deprecation warnings from the model staging task by capturing the speaker-only property during configuration and using `providers.exec` for the Python preparation script.
+- This run validates source download, source hash, metadata injection, ONNX Runtime CPU inference, prepared hash, Kotlin/Java compile, unit tests and Lint. It does not validate Sherpa native loading on Android, APK packaging, or POCO F3 behavior. A fresh CI run on the latest hash-pinned commit is pending.
