@@ -108,4 +108,19 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.isSleepPhrase("بهش گفتم شب خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepPhrase("شب خوش رانی، دوربین رو باز کن"));
     }
+
+    @Test public void sleepTurnRequiresTrailingOk() {
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی بعداً"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
+    }
+
+    @Test public void onlineFallbackRequiresEnabledSafeQueryAndLocalFailure() {
+        assertFalse(OnlineFallbackPolicy.shouldSearch(false, true, false));
+        assertFalse(OnlineFallbackPolicy.shouldSearch(true, false, false));
+        assertFalse(OnlineFallbackPolicy.shouldSearch(true, true, true));
+        assertTrue(OnlineFallbackPolicy.shouldSearch(true, true, false));
+        assertEquals("نمی‌تونم", OnlineFallbackPolicy.unavailableMessage());
+    }
 }

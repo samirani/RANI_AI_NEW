@@ -362,7 +362,7 @@ public class VoiceService extends Service {
         currentPartialText = "";
         String combinedSleepPhrase = pendingTurn.length() == 0 ? (text == null ? "" : text)
                 : pendingTurn.toString() + " " + (text == null ? "" : text);
-        if (VoiceTurnRules.isSleepPhrase(combinedSleepPhrase)) {
+        if (VoiceTurnRules.isSleepTurn(combinedSleepPhrase)) {
             endConversation();
             return;
         }

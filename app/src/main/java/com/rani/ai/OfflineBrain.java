@@ -104,27 +104,30 @@ public final class OfflineBrain {
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
 
-        String userText = raw == null ? "" : raw.trim()
-                .replaceFirst("(?iu)[\\s\\u200c]+اوکی[\\s\\p{Punct}،؛؟!,.]*$", "").trim();
-        String searchContext = null;
-        if (context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
-                .getBoolean("online_search_enabled", false)) {
-            searchContext = SearxngSearchClient.search(context, userText);
-        }
-        String aiDecision = LocalLanguageEngine.respond(context, userText, searchContext);
-        if (aiDecision != null && !aiDecision.isEmpty()) {
-            String parsed = handleAiDecision(context, aiDecision);
-            if (parsed != null) return parsed;
-        }
+        String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
 
-        if (!BundledModelInstaller.isQwenReady(context)) {
-            String bundledModelError = BundledModelInstaller.getLastErrorMessage();
-            if (bundledModelError != null && !bundledModelError.trim().isEmpty()) return bundledModelError;
-            return "مدل آفلاین Qwen3 آماده نیست یا اعتبارسنجی آن ناموفق بوده است؛ برنامه را دوباره نصب کن و گزارش عیب‌یابی را بررسی کن. فرمان‌های اصلی گوشی و محاسبات مستقل از این موتور هستند.";
+        // Local-first: the on-device model gets the first and only initial attempt.
+        // No network request is made when the local model returns a usable decision.
+        String localDecision = LocalLanguageEngine.respond(context, userText);
+        String localAnswer = handleAiDecision(context, localDecision);
+        if (localAnswer != null) return localAnswer;
+
+        boolean onlineEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
+                .getBoolean("online_search_enabled", false);
+        boolean safeForWeb = SearxngSearchClient.isSafeQuery(userText);
+        if (OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
+            String searchContext = SearxngSearchClient.search(context, userText);
+            if (searchContext != null && !searchContext.trim().isEmpty()) {
+                // Web snippets are untrusted evidence. Let the local model summarize them;
+                // if the local model remains unavailable, expose the retrieved snippets
+                // as search results rather than inventing an answer.
+                String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
+                String onlineAnswer = handleAiDecision(context, onlineDecision);
+                if (onlineAnswer != null) return onlineAnswer;
+                return "نتایج جست‌وجوی آنلاین:\n" + searchContext.trim();
+            }
         }
-        String localInitializationError = LocalLanguageEngine.getLastInitializationError();
-        if (localInitializationError != null && !localInitializationError.trim().isEmpty()) return localInitializationError;
-        return "موتور آفلاین روی گوشی موجود است، اما این بار پاسخ معتبر تولید نکرد. وضعیت مدل و خطاهای موتور باید بررسی شود.";
+        return OnlineFallbackPolicy.unavailableMessage();
     }
 
     private static String handleAiDecision(Context context, String output) {
@@ -143,10 +146,11 @@ public final class OfflineBrain {
                 String memory = LocalMemoryStore.handleCommand(context, value);
                 if (memory != null) return memory;
                 String result = CommandExecutor.execute(context, value);
-                if (result == null) return "این فرمان را نتونستم به عملیات قابل اجرا تبدیل کنم.";
+                if (result == null) return null;
                 return result;
             }
-            if ("unsupported".equals(kind) || "clarify".equals(kind)) return value;
+            if ("unsupported".equals(kind)) return null;
+            if ("clarify".equals(kind)) return value;
             if ("reply".equals(kind)) return value;
         } catch (Exception ignored) { }
         return null;

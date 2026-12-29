@@ -20,4 +20,9 @@ public final class VoiceTurnRules {
     public static boolean isSleepPhrase(String text) {
         return "شب خوش رانی".equals(PersianLanguage.normalize(text));
     }
+
+    /** Sleep/end-conversation is a command too: it requires the same trailing «اوکی». */
+    public static boolean isSleepTurn(String text) {
+        return endsWithOk(text) && isSleepPhrase(stripTrailingOk(text));
+    }
 }

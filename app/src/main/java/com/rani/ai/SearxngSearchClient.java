@@ -21,9 +21,10 @@ public final class SearxngSearchClient {
         "https://searxng.eshnetwork.space",
         "https://anonsearch.win"
     };
-    private static final long TOTAL_SEARCH_TIMEOUT_MS = 30_000L;
-    private static final int CONNECT_TIMEOUT_CAP_MS = 7_000;
-    private static final int READ_TIMEOUT_CAP_MS = 10_000;
+    private static final long TOTAL_SEARCH_TIMEOUT_MS = 10_000L;
+    private static final int CONNECT_TIMEOUT_CAP_MS = 2_500;
+    private static final int READ_TIMEOUT_CAP_MS = 3_500;
+    private static final int MAX_ENDPOINT_ATTEMPTS = 4;
 
     private SearxngSearchClient() {}
 
@@ -50,7 +51,9 @@ public final class SearxngSearchClient {
         java.util.LinkedHashSet<String> endpoints = new java.util.LinkedHashSet<>();
         if (isValidEndpoint(custom)) endpoints.add(custom.replaceAll("/+$", ""));
         java.util.Collections.addAll(endpoints, INSTANCES);
+        int endpointAttempts = 0;
         for (String base : endpoints) {
+            if (endpointAttempts >= MAX_ENDPOINT_ATTEMPTS) break;
             long remainingMillis = searchDeadline - android.os.SystemClock.elapsedRealtime();
             if (remainingMillis < 2L) break;
             int connectTimeout = boundedTimeoutMs(Math.max(1L, remainingMillis / 3L),
@@ -58,6 +61,7 @@ public final class SearxngSearchClient {
             int readTimeout = boundedTimeoutMs(remainingMillis - connectTimeout,
                     READ_TIMEOUT_CAP_MS);
             if (connectTimeout == 0 || readTimeout == 0) break;
+            endpointAttempts++;
             String cooldownKey = "searxng_cooldown_" + Uri.parse(base).getHost();
             long cooldownUntil = prefs == null ? 0L : prefs.getLong(cooldownKey, 0L);
             if (cooldownUntil > System.currentTimeMillis()) continue;
