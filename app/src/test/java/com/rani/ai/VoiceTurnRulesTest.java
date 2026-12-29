@@ -4,6 +4,25 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class VoiceTurnRulesTest {
+    @Test public void duckDuckGoParserExtractsTitlesSnippetsAndSafeHttpsLinks() {
+        String html = "<div class='result'>"
+                + "<a class='result__a' href='https://example.com/a'>Example &amp; Test</a>"
+                + "<a class='result__snippet'>Useful &amp; public snippet</a></div>";
+        String parsed = DuckDuckGoHtmlSearchClient.parseResults(html);
+        assertNotNull(parsed);
+        assertTrue(parsed.contains("Example & Test"));
+        assertTrue(parsed.contains("https://example.com/a"));
+        assertTrue(parsed.contains("Useful & public snippet"));
+    }
+
+    @Test public void pageReaderRejectsInsecureAndPrivateTargets() {
+        assertFalse(SafePageReader.isSyntacticallySafeUrl("http://example.com"));
+        assertFalse(SafePageReader.isSyntacticallySafeUrl("https://localhost/page"));
+        assertFalse(SafePageReader.isSyntacticallySafeUrl("https://127.0.0.1/page"));
+        assertFalse(SafePageReader.isSyntacticallySafeUrl("https://192.168.1.1/page"));
+        assertTrue(SafePageReader.isSyntacticallySafeUrl("https://example.com/page"));
+    }
+
     @Test public void offlineKnowledgeQueryIsNormalizedAndSafeForFts() {
         assertEquals("تهران* AND ایران*", OfflineKnowledgeStore.buildMatchQuery("تهران، ایران کجاست"));
         assertNull(OfflineKnowledgeStore.buildMatchQuery("این چیست و کجا"));
