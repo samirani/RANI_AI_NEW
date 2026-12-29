@@ -8,6 +8,13 @@ on:
     paths:
       - "app/**"
       - ".github/workflows/build.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "build.gradle"
+      - "gradle.properties"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
     inputs:
       run_checks:
@@ -30,7 +37,7 @@ concurrency:
 
 jobs:
   checks:
-    if: ${{ github.event_name == 'push' || inputs.run_checks == true }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' || inputs.run_checks == true }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -43,10 +50,19 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '8.14.9'
+          gradle-version: '9.8.1'
           cache-provider: basic
+      - name: Enable Java deprecation diagnostics
+        run: |
+          cat > "$RUNNER_TEMP/rani-deprecation.init.gradle" <<'EOF'
+          allprojects {
+              tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+                  options.compilerArgs.add("-Xlint:deprecation")
+              }
+          }
+          EOF
       - name: Run internal checks only (no APK tasks)
-        run: gradle --no-daemon --no-build-cache --warning-mode all -x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug
+        run: gradle --no-daemon --no-build-cache --warning-mode all -I "$RUNNER_TEMP/rani-deprecation.init.gradle" -x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug
 
   search_probe:
     if: ${{ github.event_name == 'push' || inputs.probe_search == true }}

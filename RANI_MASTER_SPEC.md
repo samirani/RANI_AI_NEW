@@ -2940,3 +2940,18 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - پیام کامپایل Java مبنی بر استفاده از API منسوخ همچنان دیده می‌شود؛ کامپایلر فقط پیام کلی داده و نام API را نشان نداده است. برای یافتن محل دقیق، مرحلهٔ تشخیصی بعدی باید -Xlint:deprecation را فعال کند؛ تا شناسایی دقیق، کد تغییر داده نشود.
 - job جست‌وجو در همین run از ۶ endpoint عمومی SearXNG، صفر مورد را پذیرفت؛ هر دو زبان فارسی و انگلیسی برای همهٔ endpointها HTTP 429 گرفتند. job از نظر اجرای probe کامل شد اما سرویس جست‌وجو هنوز قابل‌اتکا/تأیید نیست.
 - هیچ APK ساخته یا منتشر نشد؛ تست واقعی روی POCO F3 انجام نشده است. وضعیت اصلاحات Gradle DSL: Implemented + CI verified؛ وضعیت API منسوخ Java، Gradle 9/AGP 9 و جست‌وجوی آنلاین همچنان باز است.
+
+
+## 2026-12-29T11:18:31+03:30 — شاخهٔ آزمایشی مستقل AGP 9 / Gradle 9 و تشخیص deprecationهای Java
+- شاخهٔ آزمایشی `upgrade/agp-9.4.1-gradle-9.8.1-diagnostics` از main ایجاد شد؛ هیچ تغییری در main یا APK فعلی ایجاد نشده است.
+- جفت نسخه‌ها بر اساس ماتریس رسمی سازگاری انتخاب شدند: AGP 9.4.1 (حداقل Gradle 9.6)، Gradle 9.8.1 و Kotlin Gradle Plugin 2.5.0. نسخهٔ 9.8.1 انتخاب شد، نه Gradle 9.9.4، چون جدول رسمی Kotlin 2.5.0 حداکثر Gradle کاملاً پشتیبانی‌شده را 9.8.1 اعلام می‌کند. منابع: https://developer.android.com/build/releases/about-agp ، https://kotlinlang.org/docs/gradle-configure-project.html
+- برای حفظ سازگاری مسیر Kotlin فعلی، در این آزمایش `android.builtInKotlin=false` تنظیم شده تا AGP 9.4.1 با plugin خارجی Kotlin 2.5.0 آزمایش شود؛ این گزینه فقط در شاخهٔ آزمایشی است.
+- workflow روی pull request فعال شد، Gradle را به 9.8.1 تغییر می‌دهد و بدون اجرای taskهای APK، تست واحد و lint را اجرا می‌کند.
+- برای یافتن هشدار کلی Java، init script موقت CI گزینهٔ `-Xlint:deprecation` را به تمام JavaCompile taskها می‌افزاید؛ این فقط تشخیصی است و هیچ فایل سورس Java را تغییر نمی‌دهد.
+- هنوز نتیجهٔ build مشخص نیست. فقط پس از CI موفق و بازبینی هشدارها می‌توان دربارهٔ انتقال نسخه‌ها به main تصمیم گرفت. در صورت شکست، branch آزمایشی نگه داشته می‌شود و main سالم می‌ماند.
+- هیچ APK ساخته، امضا یا منتشر نمی‌شود؛ تست POCO F3 نیز در این مرحله انجام نشده است.
+
+
+## 2026-12-29T11:19:48+03:30 — اصلاح شرط اجرای CI در pull request آزمایشی
+- پیش از بازکردن PR، شرط job تست اصلاح شد تا در event نوع pull_request نیز اجرا شود؛ شرط قبلی فقط push یا workflow_dispatch را پوشش می‌داد و در PR تست را skip می‌کرد.
+- این اصلاح فقط روی شاخهٔ آزمایشی انجام شد. پس از ساخت PR باید اجرای واقعی job checks و logهای -Xlint:deprecation تأیید شوند.
