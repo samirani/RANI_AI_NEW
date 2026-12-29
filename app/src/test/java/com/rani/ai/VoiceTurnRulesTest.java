@@ -21,6 +21,14 @@ public class VoiceTurnRulesTest {
         assertFalse(SearxngSearchClient.responseChunkFitsLimit(-1L, 1, 700000L));
     }
 
+    @Test public void accessibilityButtonReflectsActualVoiceServiceState() {
+        assertEquals(AccessibilityButtonState.OFF, AccessibilityButtonState.resolve(false, "off"));
+        assertEquals(AccessibilityButtonState.OFF, AccessibilityButtonState.resolve(false, "ready"));
+        assertEquals(AccessibilityButtonState.STARTING, AccessibilityButtonState.resolve(true, "starting"));
+        assertEquals(AccessibilityButtonState.STARTING, AccessibilityButtonState.resolve(true, "loading_asr"));
+        assertEquals(AccessibilityButtonState.READY, AccessibilityButtonState.resolve(true, "ready"));
+    }
+
     @Test public void acceptsOkOnlyAtEnd() {
         assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، اوکی"));
         assertTrue(VoiceTurnRules.endsWithOk("اوکی"));

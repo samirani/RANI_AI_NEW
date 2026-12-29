@@ -2,8 +2,18 @@ package com.rani.ai;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Path;
 import android.os.Build;
+import android.os.SystemClock;
+import android.widget.Toast;
 import android.view.accessibility.AccessibilityNodeInfo;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -12,13 +22,128 @@ import java.util.ArrayList;
 public class RaniAccessibilityService extends AccessibilityService {
     private static volatile RaniAccessibilityService instance;
     private static volatile String lastActionError = null;
+    private static final long TOGGLE_DEBOUNCE_MS = 700L;
+    private long lastToggleAt = 0L;
+    private boolean stateReceiverRegistered = false;
+
+    private final BroadcastReceiver serviceStateReceiver = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            updateAccessibilityButtonAppearance();
+        }
+    };
 
     public static String getLastActionError() { return lastActionError; }
 
-    @Override public void onServiceConnected() { super.onServiceConnected(); instance = this; }
+    @Override public void onServiceConnected() {
+        super.onServiceConnected();
+        instance = this;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                AccessibilityServiceInfo info = getServiceInfo();
+                if (info != null) {
+                    info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
+                    setServiceInfo(info);
+                }
+            } catch (RuntimeException ignored) { }
+        }
+        IntentFilter filter = new IntentFilter(VoiceService.ACTION_SERVICE_STATE_CHANGED);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(serviceStateReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(serviceStateReceiver, filter);
+        }
+        stateReceiverRegistered = true;
+        updateAccessibilityButtonAppearance();
+    }
+
+    @Override public void onAccessibilityButtonClicked() {
+        super.onAccessibilityButtonClicked();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        long now = SystemClock.elapsedRealtime();
+        if (now - lastToggleAt < TOGGLE_DEBOUNCE_MS) return;
+        lastToggleAt = now;
+
+        Intent voiceIntent = new Intent(this, VoiceService.class);
+        if (VoiceService.isRunning()) {
+            boolean stopRequested = stopService(voiceIntent);
+            String message = stopRequested
+                    ? "درخواست خاموش‌شدن رانی ارسال شد."
+                    : "خاموش‌کردن رانی انجام نشد؛ وضعیت سرویس را بررسی کن.";
+            announceForAccessibility(message);
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        } else {
+            if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                String message = "برای روشن‌کردن رانی، ابتدا مجوز میکروفون را از تنظیمات برنامه فعال کن.";
+                announceForAccessibility(message);
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+                updateAccessibilityButtonAppearance();
+                return;
+            }
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(voiceIntent);
+                } else {
+                    startService(voiceIntent);
+                }
+                String message = "درخواست روشن‌شدن رانی ارسال شد؛ تا آماده‌شدن میکروفون صبر کن.";
+                announceForAccessibility(message);
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+            } catch (RuntimeException error) {
+                String detail = "شروع سرویس ناموفق بود: " + error.getClass().getSimpleName()
+                        + (error.getMessage() == null ? "" : ": " + error.getMessage());
+                getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                        .putBoolean("assistant_enabled", false)
+                        .putBoolean("speech_engine_loaded", false)
+                        .putString("voice_service_status", "error")
+                        .putString("voice_service_detail", detail)
+                        .apply();
+                broadcastServiceState();
+                announceForAccessibility("رانی روشن نشد؛ " + detail);
+                Toast.makeText(this, "رانی روشن نشد؛ " + detail, Toast.LENGTH_LONG).show();
+            }
+        }
+        updateAccessibilityButtonAppearance();
+    }
+
+    private void updateAccessibilityButtonAppearance() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        SharedPreferences prefs = getSharedPreferences("rani_settings", MODE_PRIVATE);
+        String status = prefs.getString("voice_service_status", "off");
+        int state = AccessibilityButtonState.resolve(VoiceService.isRunning(), status);
+        int color = state == AccessibilityButtonState.READY
+                ? Color.rgb(25, 170, 95)
+                : state == AccessibilityButtonState.STARTING
+                    ? Color.rgb(220, 155, 35)
+                    : Color.rgb(195, 48, 58);
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setShape(GradientDrawable.OVAL);
+        drawable.setColor(color);
+        drawable.setStroke(dp(2), Color.WHITE);
+        drawable.setSize(dp(24), dp(24));
+        try { setAccessibilityButtonDrawable(drawable); }
+        catch (RuntimeException ignored) { }
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void broadcastServiceState() {
+        Intent update = new Intent(VoiceService.ACTION_SERVICE_STATE_CHANGED);
+        update.setPackage(getPackageName());
+        sendBroadcast(update);
+    }
     @Override public void onAccessibilityEvent(android.view.accessibility.AccessibilityEvent event) { }
     @Override public void onInterrupt() { }
-    @Override public void onDestroy() { if (instance == this) instance = null; super.onDestroy(); }
+    @Override public void onDestroy() {
+        if (stateReceiverRegistered) {
+            try { unregisterReceiver(serviceStateReceiver); } catch (IllegalArgumentException ignored) { }
+            stateReceiverRegistered = false;
+        }
+        if (instance == this) instance = null;
+        super.onDestroy();
+    }
 
     /** null: فرمان صفحه نیست؛ true: اجرا شد؛ false: هدف پیدا نشد یا اجرا نشد. */
     public static Boolean execute(String raw) {

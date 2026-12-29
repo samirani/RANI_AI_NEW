@@ -3821,3 +3821,27 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - **محدودیت باقیمانده:** تست‌های واحد helper، اثبات end-to-end رفتار واقعی socket/deadline نیستند. تست پاسخ trickle، قطع اتصال، redirect و اندازهٔ پاسخ روی transport واقعی هنوز نیازمند تست تزریق‌پذیر و اجرای CI است. در صورت نرسیدن داده، timeout سوکت حداکثر به اندازهٔ زمان باقی‌مانده تنظیم می‌شود؛ رفتار دقیق پیاده‌سازی‌های مختلف Android باید در تست دستگاه نیز بررسی شود.
 - هیچ APK ساخته، assemble، منتشر یا نصب نشد. هیچ workflow دستی dispatch نشد. فقط commit عادی روی main انجام می‌شود؛ workflow اصلی باید صرفاً بررسی‌های داخلی باشد و ساخت APK انجام ندهد.
 - وضعیت تست پس از commit: در زمان ثبت این یادداشت هنوز نتیجهٔ CI مربوط به commit اصلاحی دریافت نشده است؛ نتیجه پس از مشاهدهٔ run به همین دو سند افزوده خواهد شد.
+
+
+## 11. Floating accessibility button: direct assistant master toggle
+
+### User-approved behavior
+- The user approved a floating/system accessibility button that toggles the real RANI voice service without opening `MainActivity`, the chat screen, or another app page.
+- One press requests service start; the next press requests service stop. The separate speech-output mute setting is not changed.
+- The button's drawable color reflects the actual service state: red = off, amber = starting/not yet ready, green = ready.
+- If microphone permission is missing, the button must not open the app or silently bypass Android permission. It displays/announces a short instruction to grant microphone permission in Android app settings and leaves the service off.
+
+### Implementation design
+- Use Android's AccessibilityService button callback (`FLAG_REQUEST_ACCESSIBILITY_BUTTON` / `onAccessibilityButtonClicked`) rather than a separate overlay window or Activity launch.
+- Update the button drawable from the service-state broadcast and current `VoiceService.isRunning()` value. The state mapping is isolated in `AccessibilityButtonState` and unit-tested.
+- Start the existing `VoiceService` as a foreground service on Android O+; stop that same service on the second press. The existing `VoiceService.onDestroy()` remains responsible for stopping recorder/TTS, releasing resources, and persisting the OFF state.
+- Debounce repeated button presses to reduce duplicate start/stop requests.
+- Android/OEM accessibility-button placement and drawable rendering still require validation on the POCO F3 / Android 13. The Android system may place the button according to the user's navigation/accessibility shortcut settings; no custom overlay permission is introduced.
+
+### Acceptance checks
+- Press while off: no Activity opens; foreground voice service starts; icon turns amber while loading and green only after the service reports ready.
+- Press while running/ready: no Activity opens; voice service stops; microphone recorder is released; icon returns red after the OFF broadcast.
+- Rapid repeated presses do not enqueue duplicate toggles.
+- Missing microphone permission leaves service off and gives a visible/spoken system-level explanation without opening RANI.
+- Existing in-app master toggle, speech mute, wake phrase, accessibility phone actions, and offline behavior remain independent and unchanged.
+- Status: source implementation and unit-state tests committed; CI and POCO F3 device behavior must be verified before acceptance.

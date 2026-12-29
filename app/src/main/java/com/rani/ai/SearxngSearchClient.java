@@ -87,13 +87,13 @@ public final class SearxngSearchClient {
                 try (InputStream input = connection.getInputStream()) {
                     while (true) {
                         long remaining = searchDeadline - android.os.SystemClock.elapsedRealtime();
-                        int readTimeout = boundedTimeoutMs(remaining, READ_TIMEOUT_CAP_MS);
-                        if (readTimeout == 0) {
+                        int currentReadTimeout = boundedTimeoutMs(remaining, READ_TIMEOUT_CAP_MS);
+                        if (currentReadTimeout == 0) {
                             throw new java.io.IOException("SearXNG total search deadline exceeded");
                         }
                         // Recompute the socket timeout for every read. A trickling response
                         // cannot keep one read operation alive beyond the remaining budget.
-                        connection.setReadTimeout(readTimeout);
+                        connection.setReadTimeout(currentReadTimeout);
                         int count = input.read(buffer);
                         if (count < 0) break;
                         if (!responseChunkFitsLimit(body.size(), count, 700000L)) {
