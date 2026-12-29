@@ -46,7 +46,7 @@ jobs:
           gradle-version: '8.14.9'
           cache-provider: basic
       - name: Run internal checks only (no APK tasks)
-        run: gradle --no-daemon --no-build-cache -x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug
+        run: gradle --no-daemon --no-build-cache --warning-mode all -x stageRaniModelAssets :app:testDebugUnitTest :app:lintDebug
 
   search_probe:
     if: ${{ github.event_name == 'push' || inputs.probe_search == true }}
@@ -55,7 +55,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Probe SearXNG JSON endpoints (informational; public instances may rate-limit)
