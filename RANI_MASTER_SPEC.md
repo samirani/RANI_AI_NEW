@@ -3679,3 +3679,37 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - یافتهٔ جدید با اولویت متوسط: بلعیده‌شدن خطاهای inference Qwen و نبود گزارش دقیق شکست endpointهای SearXNG.
 - این نوبت فقط ممیزی read-only بود؛ هیچ کد، permission، dependency، manifest، تنظیم، workflow، APK یا داده‌ای تغییر نکرد. ممنوعیت ساخت APK حفظ شد.
 - ادامهٔ کار: تکمیل بررسی همهٔ مسیرهای باقیمانده و test inventory؛ سپس پس از پایان audit و تأیید تغییر مشخص، اصلاح کوچک wake-remainder با تست واحد، افزودن ثبت خطای inference بدون افشای متن/دادهٔ خصوصی، و وضعیت تشخیصی SearXNG. هیچ آستانهٔ RAM یا منطق wake-word بدون دادهٔ POCO F3 تغییر نکند.
+
+
+## 2026-12-29T18:52:39+03:30 — ممیزی read-only مجوزها، اقدامات حساس، یادآوری و داده‌های خصوصی
+
+- محدودهٔ بررسی: `AndroidManifest.xml`, `MainActivity.java`, `DeviceActions.java`, `CommandExecutor.java`, `RaniAccessibilityService.java`, `ReminderManager.java`, `ReminderReceiver.java`, `ReminderBootReceiver.java`, `RaniNotificationListener.java`, `LocalMemoryStore.java`, `ChatMessageStore.java`. فقط read-only؛ هیچ کد یا تنظیمی تغییر نکرد.
+
+### مجوزها و رفتار نقطهٔ استفاده
+- مجوزهای runtime در manifest: RECORD_AUDIO، READ_CONTACTS، CALL_PHONE، CAMERA، POST_NOTIFICATIONS؛ INTERNET/ACCESS_NETWORK_STATE برای جست‌وجوی آنلاین. FOREGROUND_SERVICE_MICROPHONE، WAKE_LOCK، RECEIVE_BOOT_COMPLETED و REQUEST_IGNORE_BATTERY_OPTIMIZATIONS نیز ثبت‌اند. هیچ READ_PHONE_STATE، ACCESS_FINE_LOCATION، MANAGE_EXTERNAL_STORAGE یا READ_MEDIA_* در manifest فعلی وجود ندارد.
+- RECORD_AUDIO فقط هنگام روشن‌کردن دستیار درخواست می‌شود. READ_CONTACTS و CALL_PHONE از مسیر فرمان تماس/مخاطب و CAMERA از مسیر کنترل چراغ‌قوه در نقطهٔ استفاده درخواست می‌شوند. POST_NOTIFICATIONS یک گزینهٔ اختیاری مستقل برای اعلان وضعیت رانی دارد؛ در شروع برنامه اجباری نیست. Accessibility و Notification Listener از مسیر تنظیمات ویژهٔ اندروید و با انتخاب دستی کاربر فعال می‌شوند.
+- پس از اعطای READ_CONTACTS/CALL_PHONE/CAMERA، `onRequestPermissionsResult()` فقط نتیجهٔ RECORD_AUDIO را به‌طور ویژه پیام می‌دهد؛ فرمان معلق خودکار ازسرگرفته نمی‌شود و کاربر باید فرمان را تکرار کند. برای تماس این موضوع در ممیزی قبلی ثبت شده بود؛ برای چراغ‌قوه و جست‌وجوی مخاطب نیز همین رفتار برقرار است.
+- CAMERA برای کنترل فلاش از `CameraManager.setTorchMode` استفاده می‌شود؛ مجوز unused نیست. هیچ capture/ذخیرهٔ عکس از داخل برنامه در مسیر مرورشده وجود ندارد.
+- تنظیمات اینترنت همراه، هات‌اسپات، حالت پرواز و مزاحم‌نشو عمدتاً صفحهٔ تنظیمات اندروید را باز می‌کنند؛ برنامه ادعا نمی‌کند این toggleها را مستقیم تغییر داده است. این رفتار با محدودیت Android 13 سازگارتر است.
+
+### اقدامات Accessibility و ایمنی
+- `RaniAccessibilityService.clickText()` ابتدا exact match و در نبود آن partial match را می‌سنجد؛ فقط یک هدف یکتا را کلیک می‌کند و در صورت صفر/چند هدف خطا می‌دهد. این محافظ ambiguity مثبت است.
+- با این حال، مسیر کلیک/تایپ هیچ طبقه‌بندی یا مرحلهٔ تأیید جداگانه برای اقدام‌های پرپیامد ندارد. فرمانی مانند کلیک روی «ارسال»، «حذف»، «خرید» یا «تأیید» در صفحهٔ فعال می‌تواند فوراً اجرا شود؛ `setFocusedText()` نیز هر فیلد ورودیِ دارای focus را بدون بررسی برچسب/برنامهٔ مقصد پر می‌کند. این با الزام action registry و confirmation برای عملیات حساس ناسازگار است. تماس باید استثنای صریحِ نیازمندی جدید باشد: فرمان واحد تماس، مجوز Android و بدون تأیید گفتاری دوم.
+- `CommandExecutor` هنوز یک registry ساخت‌یافتهٔ اقدام با سطح ریسک/permission/confirmation ندارد؛ مسیرها عمدتاً شرط‌های متنی ثابت‌اند. مدل فقط متن JSON تولید می‌کند، اما `handleAiDecision` مقدار `command` را به این dispatcher می‌دهد؛ اجرای کد دلخواه وجود ندارد، ولی مرزبندی/تأیید اقدامات حساس هنوز کامل نیست.
+
+### یادآوری‌ها
+- یادآوری‌ها در SharedPreferences و به‌صورت متن آشکار ذخیره می‌شوند؛ سقف 100 مورد است. زمان‌بندی با `AlarmManager.setAndAllowWhileIdle(RTC_WAKEUP)` انجام می‌شود، نه exact alarm؛ بنابراین زمان اجرا ممکن است در Doze/محدودیت‌های سازنده با تأخیر باشد. برنامه در صورت خاموش بودن اعلان‌ها هنگام ثبت یادآوری هشدار می‌دهد.
+- `rescheduleAll()` پس از reboot یادآوری‌های گذشته/سررسیدشده را از فهرست حذف می‌کند و برای آنها اعلان جبرانی نشان نمی‌دهد؛ خطای `schedule()` برای موارد آینده نیز در فهرست نگه داشته می‌شود بدون گزارش قابل مشاهده. این می‌تواند به از دست‌رفتن یادآوری هنگام خاموش بودن گوشی یا شکست reschedule منجر شود.
+- اعلان زمان‌بندی‌شده پس از trigger ابتدا از SharedPreferences حذف و سپس notification ساخته می‌شود؛ اگر مجوز/کانال اعلان در آن لحظه خاموش باشد، متن یادآوری دیگر در فهرست فعال باقی نمی‌ماند و notification هم نشان داده نمی‌شود.
+
+### حریم خصوصی داده‌ها
+- `LocalMemoryStore` حافظهٔ شخصی را با AES-GCM و Android Keystore رمزنگاری می‌کند و فقط با opt-in کاربر در prompt استفاده می‌کند. اگر decrypt/key error رخ دهد، `read()` مقدار null می‌دهد و علت به UI/Diagnostics گزارش نمی‌شود؛ ممکن است خطای کلید به شکل «حافظه خالی» دیده شود. خاموش کردن memory فقط استفاده را متوقف می‌کند و دادهٔ رمزنگاری‌شده را حذف نمی‌کند؛ حذف جداگانه لازم است.
+- `ChatMessageStore` تاریخچهٔ حداکثر 300 پیام را در SharedPreferences به‌صورت JSON آشکار ذخیره می‌کند؛ API پاک‌کردن تاریخچه در همین کلاس وجود ندارد. `ReminderManager` نیز متن یادآوری‌ها را آشکار نگه می‌دارد.
+- `RaniNotificationListener` پس از فعال‌سازی دسترسی ویژه، عنوان و متن اعلان‌های همهٔ برنامه‌ها را تا سقف 12 مورد و 500 نویسه در SharedPreferences آشکار نگه می‌دارد؛ اعلان‌های ongoing و اعلان‌های خود RANI را حذف می‌کند، اما فیلتر اختصاصی OTP/بانک/پیام خصوصی یا زمان انقضا ندارد. ممکن است محتوای حساس اعلان‌ها ذخیره شود؛ نمایش آن فقط با فرمان کاربر انجام می‌شود.
+- `allowBackup=false` و `usesCleartextTraffic=false` در manifest فعال‌اند. هیچ صدای خامی در کلاس‌های ضبط/حافظه ذخیره نمی‌شود.
+
+### نتیجه
+- نکات مثبت: درخواست مجوزهای اصلی در نقطهٔ استفاده، عدم درخواست دسترسی سراسری فایل‌ها، عدم ادعای کنترل مستقیم toggleهای محدودشدهٔ Android، رمزنگاری حافظهٔ شخصی، و جلوگیری از کلیک روی هدف مبهم.
+- موارد باز: action registry و تأیید اقدامات پرپیامد؛ resume خودکار فرمان پس از permission grant؛ زمان‌بندی دقیق/جبران یادآوری‌های سررسیدشده؛ خطای decrypt حافظه؛ رمزنگاری/retention/clear برای تاریخچهٔ چت و اعلان‌ها؛ محدودسازی حساسیت اعلان‌های ذخیره‌شده.
+- هیچ کد، permission، dependency، manifest، تنظیم، workflow، APK یا داده‌ای تغییر نکرد. ممنوعیت ساخت APK حفظ شد.
+- گام بعدی ممیزی: تکمیل فهرست دقیق command branches و خطاهای Accessibility، بررسی همهٔ receivers/services و lifecycle؛ سپس پس از اتمام audit و تأیید تغییر مشخص، طراحی action registry و سیاست confirmation به‌صورت ایزوله و با تست‌های خالص.
