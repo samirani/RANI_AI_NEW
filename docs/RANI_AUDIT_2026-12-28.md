@@ -1498,3 +1498,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - این تغییر فقط ابزار CI و یک هشدار کامپایل را هدف گرفت؛ هیچ APK ساخته/امضا/منتشر نشده و هیچ تستی روی POCO F3 انجام نشده است. AvaCore و مسیر فعلی TTS دست‌نخورده باقی ماندند.
 - موارد باز: اجرای workflowهای پس از commit؛ بررسی deprecationهای Gradle با `--warning-mode all`؛ بررسی وابستگی‌های transitive و نسخه‌های جدید AGP/Kotlin/Sherpa/LiteRT در شاخهٔ آزمایشی جداگانه؛ حل frontend مجاز Piper برای Sherpa 2.0.4؛ تست واقعی روی POCO F3.
 - این ورودی، هر یادداشت قدیمی‌تر دربارهٔ نسخهٔ Gradle 8.14.4 یا هشدار Elvis را به‌عنوان وضعیت تاریخی مشخص می‌کند؛ نتیجهٔ CI پس از این commit مرجع وضعیت جدید خواهد بود.
+
+
+## 2026-12-29T11:09:42+03:30 — نتیجهٔ CI پس از به‌روزرسانی و اصلاح هشدار باقی‌مانده
+- اجرای workflow داخلی روی commit `db6edb03a5dde41b418bc84ab7317b96efc61e36` با Gradle 8.14.9 به‌طور کامل موفق شد: run `52474228603`، jobهای `checks` و `search_probe` هر دو conclusion=success؛ `:app:testDebugUnitTest` و `:app:lintDebug` موفق بودند. log تأیید کرد هشدار Elvis حذف شده و هشدار Node 20 در job اصلی باقی نمانده است.
+- اجرای TTS نیز موفق شد: run `52474240155`، job `model-smoke-test` با conclusion=success؛ دریافت بستهٔ Piper و تولید WAV مستقل دوباره پاس شد و هشدار Node 20 مشاهده نشد.
+- بررسی دقیق log نشان داد job جست‌وجو در workflow داخلی هنوز `actions/setup-python@v5` داشت؛ به v7 ارتقا یافت. همان job در run قبلی از شش endpoint عمومی SearXNG، صفر مورد را برای هر دو زبان قبول کرد (همه HTTP 429). این نتیجه مشکل شبکهٔ runner/endpoint عمومی است، نه شکست تست‌های اپ؛ هیچ endpointی برای POCO F3 تأیید نشده است.
+- Gradle 8.14.9 هنوز از دید setup-gradle نسخهٔ «out of date» نسبت به شاخهٔ اصلی Gradle 9.x است و log هشدار deprecation را نشان می‌دهد. برای پیدا کردن منبع دقیق، فرمان CI با `--warning-mode all` تنظیم شد؛ نتیجهٔ اجرای جدید باید بررسی شود. ارتقای مستقیم به Gradle 9/AGP 9 روی main بدون آزمایش سازگاری انجام نمی‌شود.
+- commit اصلاحی workflow: `7a6b0f3f7df476dfc569bce7cf482f3666ed4276`. این تغییر فقط CI است؛ APK ساخته نشده و تست POCO F3 انجام نشده است.
+- موارد باز: تأیید اجرای CI پس از ارتقای setup-python در هر دو job؛ تحلیل خروجی `--warning-mode all` و اصلاح deprecationهای قابل‌رفع؛ بررسی Gradle 9/AGP 9 در branch آزمایشی؛ endpoint جست‌وجوی مطمئن و تست روی گوشی.
