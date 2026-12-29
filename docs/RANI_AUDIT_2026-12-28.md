@@ -3083,3 +3083,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - در زمان ثبت این ورودی، تغییرات هنوز commit و CI اجرا نشده‌اند؛ نتیجهٔ unit test/lint در انتظار است.
 - APK ساخته نشده و هیچ تستی روی POCO F3 انجام نشده است. بنابراین توقف واقعی wake lock/microphone، آزادسازی RSS/native memory، مصرف باتری/دما و رفتار restart دستی فقط پس از نصب و آزمایش روی گوشی قابل تأیید است.
 - با توقف کامل سرویس، رانی دیگر با عبارت صوتی «سلام رانی» بیدار نمی‌شود؛ برای اولویت حداقل مصرف، کاربر باید برنامه را باز و دکمهٔ بیدارسازی را لمس کند. این محدودیت عمداً و شفاف انتخاب شده است.
+
+
+## 2026-12-29T23:54:27+03:30 — نتیجهٔ CI خواب کم‌مصرف و پاک‌سازی warningهای Kotlin
+
+- PR #16 با موفقیت در main ادغام شد؛ merge commit: d33bb1de8ce54258a71e9198a1040d8ac3fc14e7.
+- GitHub Actions run #455 / ID 52606157896 با conclusion=success تمام شد. کامپایل Kotlin و Java، task تست‌های واحد :app:testDebugUnitTest و lint :app:lintDebug همگی موفق شدند؛ Gradle گزارش BUILD SUCCESSFUL in 40s و 34 actionable tasks داد. این workflow هیچ APK task اجرا نکرد.
+- در خروجی compile شش warning غیرمسدودکننده از OfflineKnowledgeStore.kt دیده شد: استفادهٔ اضافی از !! برای SQLiteStatement پس از انتساب قطعی. پاک‌سازی محدود در branch fix/clean-offline-knowledge-compiler-warnings انجام شده: statement محلی non-null نگه داشته می‌شود و close در finally بدون تغییر باقی می‌ماند. نتیجهٔ CI این پاک‌سازی هنوز در انتظار است.
+- هیچ APK ساخته یا نصب نشده و تست دستگاهی POCO F3 انجام نشده است؛ مصرف باتری، CPU/RAM/PSS، دما، آزادشدن میکروفون و wake lock و بیدارسازی دستی هنوز نیازمند آزمایش واقعی گوشی‌اند.

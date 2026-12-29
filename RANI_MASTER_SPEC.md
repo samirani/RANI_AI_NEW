@@ -4473,3 +4473,11 @@ The user explicitly authorized coordinated implementation and source-level remed
 - CI can validate compilation, unit tests and lint; only the user's POCO F3 can verify actual AudioRecord shutdown, CPU/RAM release, wake-lock release, battery drain, temperature, and manual restart behavior. Do not claim device acceptance without that test.
 - The implementation intentionally does not promise zero power use by Android itself. With the RANI service stopped, Android's normal process-management and system overhead remain outside app control.
 - Do not merge unrelated draft PRs or experimental features as part of this sleep change.
+
+
+## 13. CI result and final source cleanup (2026-12-29T23:54:27+03:30)
+
+- PR #16 was merged to main as merge commit d33bb1de8ce54258a71e9198a1040d8ac3fc14e7.
+- GitHub Actions run #455 / ID 52606157896 completed successfully. The no-APK workflow executed Java/Kotlin compilation, :app:testDebugUnitTest, and :app:lintDebug; Gradle reported BUILD SUCCESSFUL in 40s (34 tasks). No APK task was requested or executed.
+- Compilation surfaced six non-blocking Kotlin warnings in OfflineKnowledgeStore.kt: redundant non-null assertions on the SQLite insert statement after it had already been assigned. A follow-up source-only cleanup replaces those assertions with a local non-null statement reference; it preserves the existing finally-close behavior. This cleanup is on branch fix/clean-offline-knowledge-compiler-warnings and requires its own CI result before merge.
+- Device acceptance is still unverified: no APK has been built or installed, and no POCO F3 measurements of battery, CPU, RAM/PSS, temperature, microphone, or wake-lock behavior are available. Do not label the feature device-accepted.
