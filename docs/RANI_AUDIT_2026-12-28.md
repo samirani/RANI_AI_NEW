@@ -1570,3 +1570,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - بررسی نشان داد task `preBuild` از قبل به `stageRaniModelAssets` وابسته است؛ بنابراین برای حفظ ترتیب و جلوگیری از گم‌شدن dependency، مسیر assets به File قطعی با `raniModelAssetsDir.get().asFile` تبدیل شد و وابستگی صریح preBuild دست‌نخورده ماند. هیچ منبع مدل یا منطق دانلود تغییر نکرد.
 - gradle.properties در commit بعد از شروع run قبلی، گزینهٔ منسوخ `android.builtInKotlin=false` را حذف کرده بود؛ run قبلی روی commit قبل از آن اجرا شده بود. اجرای بعدی باید با HEAD جدید بررسی شود.
 - commit اصلاح SourceSet: `92972efbcb7aee746e89b6c085576eae36f6d656`. Java compiler هنوز به مرحلهٔ کامپایل نرسیده؛ هشدارهای Java پس از عبور از configuration بررسی خواهند شد.
+
+
+## 2026-12-29T11:26:52+03:30 — هم‌ترازکردن Kotlin داخلی با باینری LiteRT-LM
+- run `52476860670` با AGP 9.4.1 و Gradle 9.8.1 از configuration عبور کرد و به `compileDebugKotlin` رسید؛ سپس شکست خورد چون AGP 9.4 به‌طور پیش‌فرض KGP 2.2.10 را می‌آورد، درحالی‌که LiteRT-LM 0.20.0 و kotlin-stdlib موجود در dependency graph با metadata نسخهٔ 2.4.0 ساخته شده‌اند. خطای صریح: compiler 2.2.0 metadata 2.4.0 را نمی‌خواند.
+- راه‌حل رسمی Android برای pin کردن KGP سفارشی با built-in Kotlin: افزودن `org.jetbrains.kotlin:kotlin-gradle-plugin:2.5.0` به buildscript classpath؛ این نسخه طبق ماتریس Kotlin با AGP 9.4.1 و Gradle 9.8.1 سازگار است. منبع: https://developer.android.com/build/migrate-to-built-in-kotlin و https://kotlinlang.org/docs/gradle-configure-project.html
+- commit root: `a125968fb3d02a35f5119e49f62bf5232a1e2f64`. این تغییر فقط در شاخهٔ آزمایشی است؛ CI مجدد باید نشان دهد metadata 2.4.0 پذیرفته شده و به مرحلهٔ javac -Xlint:deprecation می‌رسد.
