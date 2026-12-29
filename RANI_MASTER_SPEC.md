@@ -3143,3 +3143,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - SHA-256 خود APK: d751beb2425dec981735ba2e5469cddd3d97ec4166590d97b8a218cf10ca0687. artifact ZIP ID: 18132432856؛ حجم 389854012 بایت؛ SHA-256 فایل artifact ZIP: 6dedb51f1e57719df9e9d7b91300b33289f6d53e63d94949f7912923be8882ce.
 - این build از commit قبل از اصلاح زبان fas ساخته شده است؛ بنابراین فقط build/package/signing baseline موفق است و به‌عنوان APK نهایی تحویل نمی‌شود. اصلاح fa/fas/per و تست‌های جدید در main ثبت شده‌اند و باید روی شاخهٔ build نهایی نیز ساخته و verify شوند.
 - تست‌های CI مربوط به اصلاح locale در runهای 361/362 هنوز در صف/اجرا بودند هنگام ثبت این مدخل. مرحلهٔ بعد ساخت دقیق HEAD شامل اصلاح locale است؛ هیچ نصب روی POCO F3 یا تست صوتی فیزیکی هنوز انجام نشده است.
+
+
+## 2026-12-29T13:17:50+03:30 — افزودن آزمون قابل‌بازتولید برای companion رسمی Piper TTS
+
+- سورس Sherpa-ONNX v2.0.4 بررسی شد: Android service واقعی از android.speech.tts.TextToSpeechService مشتق می‌شود و action استاندارد android.intent.action.TTS_SERVICE را ثبت می‌کند. TtsService متن را از Android می‌گیرد و به OfflineTts می‌دهد. برای Piper، usePhonemize فعال است و piperPhonemizeText متن را به phoneme codepoints تبدیل می‌کند؛ مدل fa_IR-amir-medium به این ترتیب از طریق Android TTS provider قابل فراخوانی است.
+- generator رسمی مدل fa_IR-amir-medium را به ISO 639-3 تبدیل می‌کند؛ کد زبان fas است. این یافته مبنای اصلاح locale در RaniTTS.java شد.
+- license فایل piper-phonemize v1.6.1 صریحاً GNU GPL v3 است. به همین دلیل companion مستقل باقی می‌ماند و dependency یا کد GPL به APK اصلی RANI اضافه نمی‌شود. آزمون جدید فقط باینری رسمی را موقتاً روی runner دریافت و بررسی می‌کند؛ آن را در مخزن یا artifact بارگذاری نمی‌کند و فقط verification.txt را نگه می‌دارد.
+- فایل ابزار جدید در شاخهٔ موقت: tools/tts_validation/verify_official_android_engine.sh؛ workflow جدا: .github/workflows/tts-engine-verification.yml. بررسی‌ها شامل package ID/version، امضای APK، ABI arm64-v8a، native Piper phonemizer، فایل مدل Amir و tokens، وجود سرویس استاندارد TTS و وضعیت INTERNET permission است.
+- workflow آزمون companion با run ID 52494442085 در زمان ثبت queued است؛ هنوز دانلود و بررسی باینری موفق/ناموفق اعلام نمی‌شود. build نهایی RANI run 52494286732 (versionCode/run number 363) نیز در حال اجرا است. CI اصلاح locale run 361 موفق شد؛ run 362 که شامل تست‌های جدید JUnit است هنوز در حال اجراست.
+- این ابزارها فقط در شاخهٔ موقت rani-apk-validation-final-2026-12-29 هستند و به main یا APK اصلی وارد نشده‌اند. پس از دریافت نتایج، فقط یافته‌های تأییدشده در هر دو سند main ثبت خواهند شد.
