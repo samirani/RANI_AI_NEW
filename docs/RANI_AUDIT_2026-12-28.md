@@ -1550,3 +1550,8 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 ## 2026-12-29T11:20:49+03:30 — آماده‌سازی مجدد PR پس از فعال‌شدن workflow در main
 - workflow pull_request اکنون در base branch main نیز موجود است؛ این commit جدید روی شاخهٔ آزمایشی برای ایجاد رویداد synchronize و اجرای CI در PR شمارهٔ 12 ثبت می‌شود.
 - نسخهٔ main دست‌نخورده از نظر ابزار build باقی مانده؛ تست PR با تنظیمات آزمایشی AGP 9.4.1 / Gradle 9.8.1 / Kotlin 2.5.0 اجرا خواهد شد.
+
+
+## 2026-12-29T11:21:54+03:30 — فعال‌سازی push-trigger برای اجرای آزمایش روی شاخهٔ مستقل
+- چون PR event هنوز run قابل‌مشاهده‌ای ایجاد نکرد، workflow شاخهٔ آزمایشی به‌صورت محدود branch خودش را هم در push filter می‌پذیرد. این اجازه نمی‌دهد شاخه‌های دیگر به‌صورت ناخواسته وارد این مسیر شوند.
+- commit workflow: 457c7bf5d77cf28547615ac6e8fb02764ff7e608. push همین commit باید CI را با Gradle 9.8.1 و javac -Xlint:deprecation اجرا کند.
