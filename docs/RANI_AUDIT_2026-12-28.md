@@ -1595,3 +1595,9 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - بازبینی پس از patch نشان داد helperهای releaseNode/copyNode در انتهای RaniAccessibilityService.java هنوز اضافه نشده بودند؛ این نقص همان لحظه تکمیل شد و هر دو helper اکنون تعریف شده‌اند.
 - releaseNode فقط روی APIهای پایین‌تر از 33 recycle را اجرا می‌کند و روی API 33+ آن را حذف می‌کند؛ copyNode عملیات clone قدیمی را پشت suppression محدود نگه می‌دارد. مسیرهای پاک‌سازی root، focus، child و صف‌ها از helper مشترک استفاده می‌کنند.
 - commit: `11011b4ef770cc92793827fb2cde1c400b5c961b`. باید در CI بررسی شود که کلاس بدون هشدار compile شود و رفتارهای صف/کلیک/اسکرول تغییر نکنند.
+
+
+## 2026-12-29T11:33:54+03:30 — انتخاب AndroidX Core سازگار با compileSdk فعلی
+- run `52477757221` از Kotlin/Java compile عبور نکرد، چون AAR metadata اعلام کرد AndroidX Core 1.17.0 حداقل compileSdk 36 می‌خواهد، درحالی‌که برنامه فعلاً compileSdk 35 دارد. این مانع نسخهٔ کتابخانه است، نه خطای سورس.
+- وابستگی در شاخهٔ آزمایشی به Core 1.16.0 تغییر کرد؛ نسخهٔ پایدار که حداقل compileSdk 35 را می‌پذیرد و APIهای compat لازم برای `ContextCompat.RECEIVER_NOT_EXPORTED` را دارد. به‌جای بالا بردن compileSdk و اضافه کردن platform جدید، فعلاً سازگاری موجود حفظ شد. منبع رسمی نسخه‌ها: https://developer.android.com/jetpack/androidx/releases/core
+- commit: `d6630781201ae330ac6627b116529ed95d86b798`. CI بعدی باید AAR metadata را رد کند و به مرحلهٔ javac/Kotlin compile برسد.
