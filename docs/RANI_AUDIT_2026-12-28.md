@@ -1712,3 +1712,14 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - trigger محدود push فقط روی همین شاخهٔ اعتبارسنجی در نظر گرفته شده است؛ push به main همچنان APK نمی‌سازد. اگر secretهای persistent signing در دسترس نباشند، job باید fail شود و از کلید debug موقت استفاده نکند.
 - build قبلی run 52370815590 صرفاً baseline است و چون 358 commit از HEAD عقب‌تر است، APK آن برای تحویل جاری استفاده نمی‌شود. نتیجهٔ build شاخهٔ جدید هنوز pending است و تا دریافت لاگ، artifact و بررسی امضا/metadata موفق تلقی نمی‌شود.
 - تغییر workflow و ثبت branch در این شاخه جدا از main نگه داشته می‌شود؛ پس از نتیجهٔ build، فقط یافته‌های نهایی و ضروری در هر دو سند main همگام خواهند شد.
+
+
+## 2026-12-29T13:15:04+03:30 — رفع ناسازگاری کد زبان Persian در اتصال Sherpa TTS
+
+- بررسی سورس رسمی Sherpa-ONNX v2.0.4 و generator ساخت APK تأیید کرد که engineهای Piper زبان را با ISO 639-3 ثبت می‌کنند؛ برای Persian کد خروجی «fas» است. سرویس Android TTS همین کد را در voice locale عرضه می‌کند.
+- باگ واقعی در RaniTTS.java پیدا شد: فیلتر voice فقط locale با language برابر «fa» را قبول می‌کرد و «fas» را رد می‌کرد؛ همچنین fallback زبان فقط fa-IR و fa را امتحان می‌کرد. در نتیجه حتی با نصب engine رسمی و آفلاین Piper Amir، رانی ممکن بود voice را «پیدا نکند» و TTS را آماده اعلام نکند.
+- اصلاح کم‌ریسک و محدود در RaniTTS.java انجام شد: helper جدید isPersianLocale سه کد fa/fas/per را می‌پذیرد؛ فیلتر voice از همین helper استفاده می‌کند؛ پس از fallbackهای قبلی، Locale("fas") نیز امتحان می‌شود. هیچ dependency، manifest، permission، معماری، مدل یا رفتار گفتار فعلی حذف نشده است.
+- تست واحد جدید app/src/test/java/com/rani/ai/RaniTTSLocaleTest.java اضافه شد تا fa-IR، fa، fas و per را بپذیرد و Localeهای غیر فارسی و null را رد کند.
+- commitهای تغییر: سورس d467ab44a98299d68b67713ee44c122e1a2c8542؛ تست 2195d140a3b703ca2925135ecf3e95e65072ab53. اجرای داخلی CI برای commitهای 361 و 362 در زمان ثبت هنوز queued/pending است؛ تا پایان job نتیجهٔ تست این اصلاح تأییدشده محسوب نمی‌شود.
+- build ایزولهٔ APK run 52493779951 (run number 360) از شاخهٔ rani-apk-validation-2026-12-29 پیش از این اصلاح آغاز شده بود؛ بنابراین حتی اگر موفق شود، فقط build پایهٔ HEAD پیش از اصلاح locale است و APK نهایی پس از sync این اصلاح به شاخه باید دوباره ساخته شود.
+- محدودیت تست: تست واحد locale فقط منطق انتخاب locale را پوشش می‌دهد؛ شناسایی واقعی voice، پاسخ onLoadLanguage برای fa/fas، خروجی صوتی، صف callback و Airplane mode همچنان به نصب engine و تست دستگاه POCO F3 نیاز دارد.
