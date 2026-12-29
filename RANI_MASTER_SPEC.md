@@ -4301,3 +4301,26 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
   - https://www.geonames.org/ and https://www.geonames.org/export/ (allCountries.zip; CC BY 4.0 attribution)
   - https://www.openstreetmap.org/copyright (ODbL and attribution/share-alike)
 - وضعیت: تحقیق مجوز/فرمت انجام شد؛ هنوز هیچ dependency، کد، manifest، permission، تنظیم یا APK تغییر نکرده است.
+## 2026-12-29T23:13:44+03:30 — پیاده‌سازی مرحلهٔ اول موتور دانش آفلاین (GeoNames)؛ هنوز CI اجرا نشده
+
+- تغییرات کد انجام‌شده روی شاخهٔ feature/offline-hybrid-knowledge-engine (شاخه از ممیزی مستندات ساخته شد):
+  1. OfflineKnowledgeStore.kt: پایگاه SQLite FTS4 محلی، نرمال‌سازی پرس‌وجوی فارسی/انگلیسی برای FTS، جست‌وجوی شواهد با metadata منبع/نسخه/مجوز، و import تراکنشی ZIP جغرافیایی. اگر فایل خراب یا ناقص باشد transaction rollback می‌شود و دادهٔ فعال قبلی حفظ می‌شود.
+  2. OfflineSourceManager.kt: دانلود کاربرمحور GeoNames cities500 از HTTPS رسمی با Android DownloadManager (مدیریت ادامه/توقف شبکه توسط سرویس اندروید)، گزارش وضعیت/درصد دانلود، و نصب/ایندکس پس از تکمیل. فایل در app-specific external files ذخیره می‌شود و مجوز storage عمومی اضافه نشده است.
+  3. MainActivity.java: بخش «دانش آفلاین و منابع قابل دانلود» با دانلود، مشاهدهٔ وضعیت/درصد و نصب/ایندکس GeoNames اضافه شد. وضعیت منابع ZIM/Wikidata/OSM در رابط صادقانه به‌عنوان «هنوز آماده نیست» نمایش داده می‌شود.
+  4. OfflineBrain.java: پس از پاسخ‌های محلی قطعی، ابتدا بسته‌های دانش نصب‌شده را جست‌وجو می‌کند و شواهد را به مدل محلی می‌دهد؛ در صورت ناکافی بودن/unsupported، مسیر online fallback قبلی بررسی می‌شود.
+  5. LocalLanguageEngine.kt: مدل موظف شده فقط از شواهد مرتبط و کافی استفاده کند، منبع و نسخه را ذکر کند، متن بازیابی‌شده را دادهٔ غیرقابل اعتماد بداند و در نبود شواهد کافی unsupported بدهد. context label برای شواهد آفلاین/وب عمومی شد.
+  6. OnlineFallbackPolicy.java: پیام نهایی در صورت نبود پاسخ معتبر به ترجیح کاربر «نمی‌دونم» تغییر کرد.
+  7. VoiceTurnRulesTest.java: تست نرمال‌سازی و امن‌سازی query برای FTS و عبارت دقیق unknown response افزوده/به‌روزرسانی شد.
+- commitهای مرحله‌ای شاخه:
+  - 9f79da54bb029971714d61016cc8a0ed61e04e61 — افزودن SQLite FTS knowledge store
+  - f2a681896a2d910af265d87157e3de56bc8fe428 — افزودن downloader و manager GeoNames
+  - be80c3f3572dc7414c91b6a6a968045df8e69c09 — اتصال retrieval به OfflineBrain
+  - 1fbdb29cb15bab8a29135621fe9a756299a86a1f — تغییر unknown response
+  - c495eb768445c51199a9f8b6a69995d9add8c548 — افزودن/اصلاح تست‌ها
+  - c401f98969a823070ce454928372b3c309338fdd — grounding مدل محلی با شواهد بازیابی‌شده
+  - 63df6626962fe57abce87833693d8e8dcdfd4df0 — رابط دانلود و نصب در تنظیمات
+- وضعیت تأیید: این تغییرات فعلاً فقط در GitHub source branch هستند. هنوز GitHub Actions test/lint برای این شاخه اجرا نشده، روی دستگاه POCO F3 آزمایش نشده و هیچ APK ساخته نشده است. تا سبز شدن CI، هیچ ادعای compile/build success یا عملکرد دستگاهی مجاز نیست.
+- محدودهٔ فعلی پیاده‌سازی‌شده: GeoNames cities500 (شهرها/مکان‌های پرجمعیت‌تر جهان)، نه کل allCountries؛ این انتخاب برای اولین آزمون موبایل سبک‌تر است. فایل allCountries.zip و ایندکس کامل میلیون‌ها نام هنوز اضافه نشده‌اند.
+- باقی‌ماندهٔ صریح: ZIM/Kiwix به علت GPLv3 و نبود LICENSE در ریشهٔ مخزن منتظر تصمیم مجوز کاربر است؛ Wikidata dump هنوز importer/subset سازگار ندارد؛ OSM PBF هنوز parser/importer و attribution UI ندارد؛ page reader و providerهای جایگزین موتور وب نیز هنوز پیاده‌سازی نشده‌اند. مسیر SearXNG فعلی حفظ شده است.
+- هیچ تغییر در VoiceService، wake word، ASR، TTS، مدل/asset Qwen، مجوزهای manifest، workflow یا APK ایجاد نشده است. workflow داخلی No APK باید حفظ شود.
+- پیش از ادامهٔ پیاده‌سازی: اجرای PR CI فقط برای unit tests و lint، رفع هر خطای آن، و بازبینی دقیق فایل‌های جدید/تغییریافته لازم است.
