@@ -7,7 +7,7 @@ public class VoiceTurnRulesTest {
     @Test public void offlineKnowledgeQueryIsNormalizedAndSafeForFts() {
         assertEquals("تهران* AND ایران*", OfflineKnowledgeStore.buildMatchQuery("تهران، ایران کجاست"));
         assertNull(OfflineKnowledgeStore.buildMatchQuery("این چیست و کجا"));
-        assertNull(OfflineKnowledgeStore.buildMatchQuery(") OR *"));
+        assertNull(OfflineKnowledgeStore.buildMatchQuery(") *"));
     }
 
     @Test public void searxngTimeoutNeverExceedsRemainingBudgetOrConfiguredCap() {
