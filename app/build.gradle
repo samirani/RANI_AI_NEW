@@ -106,6 +106,12 @@ def raniModelFiles = [
         sha256: 'bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0',
         minBytes: 343490560L,
         expectedBytes: 343490560L
+    ],
+    [
+        path: 'rani_models/speaker_camplus/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx',
+        url: 'https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/0743f301363dec56491a490f6d6cbc9d67f9a3bf/3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx',
+        sha256: '357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b',
+        minBytes: 29596978L
     ]
 ]
 
@@ -306,6 +312,15 @@ tasks.register('stageRaniModelAssets') {
                     files: raniModelFiles.findAll { it.path.startsWith('rani_models/qwen3/') }.collect {
                         [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
                     }
+                ],
+                [
+                    name: '3D-Speaker CAM++ VoxCeleb speaker embedding model',
+                    sourceRepository: 'https://huggingface.co/csukuangfj/speaker-embedding-models',
+                    revision: '0743f301363dec56491a490f6d6cbc9d67f9a3bf',
+                    license: 'Apache-2.0',
+                    files: raniModelFiles.findAll { it.path.startsWith('rani_models/speaker_camplus/') }.collect {
+                        [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
+                    }
                 ]
             ]
         ]
@@ -330,6 +345,15 @@ Source: https://huggingface.co/litert-community/Qwen3-0.6B
 Pinned revision: 2670e142a0d16a1b685be6604e5b4f2b31a826d7
 Bundled file: Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm
 The model file is redistributed unchanged.
+
+3D-Speaker CAM++ VoxCeleb — Apache License 2.0
+Source: https://github.com/modelscope/3D-Speaker
+ONNX export: https://huggingface.co/csukuangfj/speaker-embedding-models
+Pinned revision: 0743f301363dec56491a490f6d6cbc9d67f9a3bf
+Bundled file: 3dspeaker_speech_campplus_sv_en_voxceleb_16k.onnx
+SHA-256: 357a834f702b80161e5b981182c038e18553c1f2ca752ed6cec2052365d4129b
+The model is redistributed unchanged. It is an English VoxCeleb-trained speaker
+embedding model; cross-language Persian performance must be evaluated on-device.
 
 Runtime dependencies included in the APK:
 - sherpa-onnx Android v2.0.4 — Apache-2.0
