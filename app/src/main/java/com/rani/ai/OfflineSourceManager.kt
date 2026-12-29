@@ -81,6 +81,9 @@ object OfflineSourceManager {
     @JvmStatic
     fun installGeoNames(context: Context): String {
         val app = context.applicationContext
+        if (OfflineKnowledgeStore.hasGeoNames(app)) {
+            return "پایگاه GeoNames از قبل نصب و قابل جست‌وجو است."
+        }
         val id = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getLong(DOWNLOAD_ID_KEY, -1L)
         if (id <= 0L) return "اول بستهٔ GeoNames را دانلود کن."
@@ -93,7 +96,8 @@ object OfflineSourceManager {
         val archive = File(downloadDirectory, FILE_NAME)
         return try {
             val imported = OfflineKnowledgeStore.importGeoNamesCities(app, archive)
-            "پایگاه GeoNames با موفقیت نصب و ایندکس شد؛ $imported شهر/مکان اکنون به‌صورت آفلاین قابل جست‌وجو است. منبع: GeoNames، مجوز CC BY 4.0."
+            archive.delete()
+            "پایگاه GeoNames با موفقیت نصب و ایندکس شد؛ $imported شهر/مکان اکنون به‌صورت آفلاین قابل جست‌وجو است. فایل فشردهٔ موقت حذف شد. منبع: GeoNames، مجوز CC BY 4.0."
         } catch (error: Exception) {
             "نصب پایگاه GeoNames انجام نشد: " +
                 (error.message ?: "فایل نامعتبر است.") +
