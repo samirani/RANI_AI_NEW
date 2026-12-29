@@ -341,13 +341,20 @@ public class VoiceService extends Service {
 
     private void handleUnrecognizedSpeech() {
         if (!serviceRunning) return;
+        // An ASR miss is not an end-of-turn signal. Stay silent and keep
+        // collecting speech until the explicit trailing «اوکی» is recognized.
         listeningForCommand = false;
+        commandHandled = false;
+        speechDetectedDuringCommand = false;
+        currentPartialText = "";
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
-        if (pendingTurn.length() == 0) {
-            ChatMessageStore.append(this, "user", "[گفتار دریافت شد، اما متن قابل تشخیص نبود]");
+        clearChatDraft();
+        updateNotification("گفتار کامل تشخیص داده نشد؛ در انتظار ادامه صحبت یا «اوکی»");
+        if (!startRecorder()) {
+            listeningForCommand = false;
+            updateNotification("دریافت ادامه گفتار شروع نشد");
         }
-        respondAndResume("متوجه نشدم؛ واضح‌تر ادامه بده یا اگر صحبتت تمام شده بگو «اوکی».");
     }
 
     private void acceptSpeechSegment(String text, String resultJson) {
