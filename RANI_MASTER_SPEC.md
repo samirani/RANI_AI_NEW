@@ -3610,3 +3610,37 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - نتیجه: مسیر تماس از نظر سورس هنوز ناقص است؛ اصلاح امن نیازمند هماهنگی DeviceActions، OfflineBrain/CommandExecutor، هر دو caller (VoiceService و MainActivity)، TTS callback، permission flow و lifecycle سرویس است. حذف سادهٔ تأیید دوم در یک تابع خطر اجرای تماس بدون sequencing صحیح یا پیام موفقیت کاذب دارد.
 - وضعیت این نوبت: ممیزی read-only تکمیل شد؛ هیچ کد، permission، dependency، manifest، تنظیم، workflow، APK یا داده‌ای تغییر نکرد. ممنوعیت ساخت APK حفظ شد.
 - گام بعدی پس از پایان ممیزی جامع و تأیید تغییر مشخص: طراحی و پیاده‌سازی نتیجهٔ ساخت‌یافتهٔ تماس و تست‌های واحد آن؛ سپس اجرای فقط unit tests/lint از workflow بدون APK. تست واقعی تماس و ازسرگیری سرویس به build مجاز و POCO F3 نیاز دارد.
+
+
+## 2026-12-29T18:49:37+03:30 — ممیزی read-only دانش محلی، حافظه، فایل‌ها، هویت صوتی و پایان نوبت
+
+- محدودهٔ بررسی: `OfflineKnowledge.java`, `LocalMemoryStore.java`, `BundledModelInstaller.kt`, `HybridSpeechManager.kt`, `AudioRecorder.java`, `WakeWordManager.java`, `RaniAccessibilityService.java`, `DiagnosticsActivity.java`, `ReminderManager.java`, `MainActivity.java`, `DeviceActions.java`, `VoiceService.java`, `VoiceTurnRules.java`, `OfflineBrain.java`. این نوبت فقط read-only بود؛ هیچ سورس/تنظیم/مجوز/dependency/workflow/APK تغییر نکرد.
+
+### دانش عمومی و حافظهٔ شخصی
+- `OfflineKnowledge.java` شامل 106 شرط/پاسخ ثابت فارسی است؛ این بانک دادهٔ قابل دانلود یا جست‌وجوی معنایی نیست.
+- `LocalMemoryStore.java` حافظهٔ شخصیِ opt-in و جداگانه است: AES-GCM با کلید Android Keystore، حداکثر 50 مورد و حداکثر 500 نویسه برای هر مورد. این حافظهٔ شخصی جای دانش عمومی را نمی‌گیرد و سیستم index/retrieval عمومی نیست.
+- `OfflineBrain.respond()` ابتدا فرمان‌ها و پاسخ‌های ثابت را بررسی می‌کند؛ سپس `OfflineKnowledge.answer()` و در نهایت Qwen3 را اجرا می‌کند. در مسیر فعلی، retrieval محلی از یک بستهٔ دانشی مستقل و تزریق snippetهای بازیابی‌شده به prompt وجود ندارد. `LocalLanguageEngine` زمینهٔ جست‌وجوی SearXNG را می‌پذیرد، اما این به‌معنی RAG محلی نیست.
+- `BundledModelInstaller.kt` فقط گروه‌های مدل Nava Nano و Qwen3 را در `filesDir/rani_models` نصب/صحت‌سنجی می‌کند؛ هیچ `rani_knowledge` store، manifest دانشی، downloader، resume، indexer، SQLite/FTS یا حذف/به‌روزرسانی بستهٔ دانش در فایل‌های مرورشده پیدا نشد.
+- امکان‌سنجی منبع داده: mirror صفحهٔ dump فارسی Wikimedia برای snapshot مورخ 2026-12-01، فایل فشردهٔ صفحات مقاله را حدود 1.5 GB و index را 35.2 MB گزارش می‌کند؛ این حجم فقط نسخهٔ فشردهٔ XML است و حجم پایگاه دادهٔ قابل جست‌وجو پس از پاک‌سازی/نمایه‌سازی هنوز اندازه‌گیری نشده است. منبع: https://openbsd.c3sl.ufpr.br/wikipedia/fawiki/20261201/ .
+- نکتهٔ پایداری منبع: Wikimedia اعلام کرده مسیر قدیمی content dumps از ژانویهٔ 2026 deprecated شده و قرار است در ژانویهٔ 2027 sunset شود؛ مسیر جایگزین `mediawiki_content_current` در دسترس‌سازی/انتقال قرار دارد و طبق صفحهٔ Meta-Wiki زمان‌بندی آن تغییر کرده است. بنابراین طراحی RANI نباید به نام فایل یا URL قدیمی فهرست dump وابسته شود؛ ابتدا manifest/endpoint رسمی جدید برای fawiki باید دوباره بررسی شود. منابع: https://meta.wikimedia.org/wiki/Data_dumps و https://wikitech.wikimedia.org/wiki/MediaWiki_Content_File_Exports .
+- ملاحظات مجوز: منبع Wikipedia طبق اطلاعات مجموعهٔ Wikimedia/Wikipedia شامل متن‌های تحت GFDL و CC BY-SA 3.0 است و بعضی متن‌ها ممکن است شرایط متفاوت داشته باشند؛ بستهٔ مشتق‌شده باید attribution، URL/نسخهٔ منبع، اعلام تغییرات و الزامات ShareAlike را نگه دارد. پیش از انتشار بستهٔ RANI، بررسی مجوز و notices لازم است. منبع: https://huggingface.co/datasets/wikimedia/wikipedia .
+- طرح فنی پیشنهادی برای بررسی بعدی، نه تصمیم اجرایی: بستهٔ دانشی از پیش پاک‌سازی/تقسیم‌شده و دارای manifest/checksum؛ ذخیرهٔ مستقل در `filesDir/rani_knowledge`؛ پایگاه محلی قابل جست‌وجو با index سازگار با SQLite نسخهٔ Android هدف؛ دانلود قابل ادامه/لغو و نصب اتمیک؛ بازیابی top-k همراه عنوان/منبع/مجوز و تزریق به prompt محلی. فایل خام 1.5GB نباید بدون بررسی فضای POCO F3 و هزینهٔ استخراج مستقیماً دانلود شود؛ بسته‌های موضوعی یا core کوچک‌تر باید اندازه‌گیری شوند.
+
+### دسترسی و مدیریت فایل
+- `DeviceActions.java` فقط یک `ACTION_OPEN_DOCUMENT` عمومی باز می‌کند.
+- در `MainActivity.java` هیچ `onActivityResult` یا Activity Result callback، `takePersistableUriPermission`، `ContentResolver.openInputStream/openOutputStream` یا مدیریت URI انتخاب‌شده مشاهده نشد؛ `ACTION_OPEN_DOCUMENT_TREE` و DocumentFile نیز در مسیر مرورشده وجود ندارند.
+- نتیجه: انتخاب‌گر سیستم به‌تنهایی مدیریت فایل نیست؛ انتخاب فایل پس از بازشدن به برنامه برنمی‌گردد/ذخیره نمی‌شود و عملیات خواندن، نوشتن، ایجاد، کپی، انتقال، تغییرنام و حذف در این مسیر پیاده‌سازی نشده است. مسیر صحیح باید از Storage Access Framework و مجوز URI محدود به موارد انتخاب‌شده استفاده کند؛ درخواست دسترسی سراسری فایل‌ها بدون ضرورت اضافه نشود.
+
+### هویت صوتی و گفتار
+- در `HybridSpeechManager.kt` مسیر فعال فقط ASR مبتنی بر Nava Nano/Sherpa-ONNX است؛ فایل‌های CAM++، speaker embedding، voiceprint یا مدل هویت صوتی در این کلاس وجود ندارد.
+- `BundledModelInstaller.kt` فقط مدل‌های ASR و Qwen را می‌شناسد؛ `AndroidManifest.xml` نیز Activity ثبت‌نام صدای مستقل ندارد. متغیر `speaker` در `MainActivity` از نوع `RaniTTS` و مربوط به پخش گفتار است، نه تشخیص هویت گوینده. نتیجهٔ فعلی: تشخیص هویت صوتی در سورس main فعال نیست؛ این موضوع نباید با تشخیص گفتار فارسی اشتباه گرفته شود.
+- پایان نوبت در `VoiceTurnRules.java` با پسوند دقیق «اوکی» تشخیص داده و از متن حذف می‌شود. `VoiceService` قطعه‌های گفتار را در `pendingTurn` جمع می‌کند و با «اوکی» یک پیام نهایی می‌سازد. در `MainActivity` هیچ دکمه/متن «تموم شد» یا end-turn دیده نشد؛ این با نیازمندی جدیدتر همسو است. با این حال تست موجود عمدتاً قواعد خالص را می‌سنجد و آزمون واقعی میکروفون/چند مکث/ASR روی POCO F3 وجود ندارد.
+- `AudioRecorder` ورودی mono PCM 16 kHz را با مجوز RECORD_AUDIO بررسی می‌کند؛ `HybridSpeechManager` همان نرخ را به Sherpa می‌دهد و نمونه‌ها را از PCM16 به float نرمال می‌کند. مسیر resampling جداگانه‌ای در این دو کلاس دیده نشد؛ بنابراین تنظیم واقعی AudioRecord باید روی گوشی تأیید شود.
+
+### نتیجه و وضعیت
+- قابلیت حافظهٔ شخصی رمزنگاری‌شده موجود است، اما بستهٔ دانش عمومی قابل دانلود/RAG هنوز پیاده‌سازی نشده است.
+- مدیریت فایل واقعی موجود نیست؛ فعلاً فقط انتخاب‌گر عمومی باز می‌شود.
+- تشخیص هویت گوینده در سورس فعلی main پیدا نشد؛ ASR و TTS جدا هستند.
+- عبارت پایان نوبت فعلی «اوکی» است و UI دکمهٔ پایان ندارد؛ تست end-to-end گوشی باقی است.
+- این نوبت read-only بود و هیچ کد، permission، dependency، manifest، تنظیم، workflow، APK یا داده‌ای تغییر نکرد. ممنوعیت ساخت APK حفظ شد.
+- گام بعدی ممیزی: تکمیل بررسی دقیق ساختار model staging و build workflow فعلی، آزمون‌های موجود/نبود آزمون‌ها، lifecycle سرویس صوتی و خطاهای ASR/TTS؛ سپس ارائهٔ فهرست اصلاحات ایزوله و اولویت‌دار برای تأیید تغییر مشخص، پیش از هر تغییر محصولی.
