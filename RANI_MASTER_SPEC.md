@@ -4521,3 +4521,14 @@ The user explicitly authorized coordinated implementation and source-level remed
 - اقدام بعدی: از تب Actions، workflow مستقل `RANI AI Manual APK Build` انتخاب و با `workflow_dispatch` اجرا شود؛ ورودی `confirm_build` باید صریحاً true باشد. از اجرای `RANI AI Internal Checks (No APK)` برای ساخت APK استفاده نشود.
 - محدودیت فعلی: هنوز هیچ اجرای دستی ساخت APK، نتیجهٔ build، artifact یا فایل APK تأیید نشده است. پس از اجرای workflow باید run، jobها، نتیجهٔ Gradle، artifact و SHA-256 بررسی شوند.
 - این مرحله صرفاً ثبت ادغام و راهنمای اجرای workflow است؛ هیچ کد برنامه یا APK تغییری نکرده/ساخته نشده است. امضای debug نیز ممکن است با نسخهٔ نصب‌شده سازگار نباشد؛ در صورت signature mismatch، نسخهٔ فعلی حذف نشود.
+
+
+## 2026-12-30T01:51+03:30 — درخواست صریح کاربر برای ساخت APK
+
+- کاربر دستور داد: «ای پی کی بساز». این دستور، مجوز جداگانه‌ای را که قبلاً برای ساخت APK پس از گزارش نهایی لازم شده بود، فراهم می‌کند.
+- وضعیت مبنا هنگام دریافت دستور: PR #18 در main ادغام شده؛ آخرین Internal Checks روی commit 51246d2411958ee9b41afaf381026159920dae57 با run ID 52623077833 موفق بوده است. این run فقط workflow بررسی‌های بدون APK بوده و خودش APK نساخته است.
+- workflow مستقل .github/workflows/build-apk.yml برای اجرای دستی workflow_dispatch و ورودی confirm_build=true طراحی شده است؛ این مسیر ابتدا unit tests و lint را اجرا می‌کند، سپس :app:assembleDebug و staging مدل‌های pin‌شده را اجرا کرده و APK و SHA256 را به‌عنوان artifact بارگذاری می‌کند.
+- در اتصال ابزار فعلی، عملیات خواندن GitHub Actions و artifact موجود است، اما ابزار مجاز برای ارسال workflow_dispatch/شروع اجرای workflow در دسترس نیست؛ بنابراین این دستور از این محیط قابل شروع مستقیم نیست و هیچ build یا artifact جدیدی ادعا نمی‌شود.
+- اقدام ضروری کاربر: در GitHub مخزن samirani/RANI_AI_NEW، تب Actions، workflow با نام RANI AI Manual APK Build را باز و Run workflow را اجرا کند؛ مقدار confirm_build را true قرار دهد. سپس نتیجه و artifact باید بررسی شوند.
+- خروجی workflow از نوع Debug است و امضای آن ممکن است با برنامه نصب‌شده سازگار نباشد. در صورت خطای INSTALL_FAILED_UPDATE_INCOMPATIBLE یا signature mismatch، برنامه فعلی را حذف نکند؛ ابتدا گزارش امضا بررسی شود.
+- نصب و پذیرش واقعی روی POCO F3/Android 13 همچنان جداگانه لازم است؛ ساخت موفق به‌تنهایی عملکرد میکروفون، خواب عمیق، آفلاین بودن یا مصرف باتری را اثبات نمی‌کند.
