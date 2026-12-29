@@ -347,7 +347,7 @@ public class VoiceService extends Service {
         if (pendingTurn.length() == 0) {
             ChatMessageStore.append(this, "user", "[گفتار دریافت شد، اما متن قابل تشخیص نبود]");
         }
-        respondAndResume("متوجه نشدم؛ واضح‌تر ادامه بده یا اگر صحبتت تمام شده بگو «تموم شد».");
+        respondAndResume("متوجه نشدم؛ واضح‌تر ادامه بده یا اگر صحبتت تمام شده بگو «اوکی».");
     }
 
     private void acceptSpeechSegment(String text, String resultJson) {
