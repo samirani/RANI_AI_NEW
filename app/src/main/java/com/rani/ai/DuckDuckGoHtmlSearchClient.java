@@ -105,9 +105,16 @@ public final class DuckDuckGoHtmlSearchClient {
 
     private static String unwrapRedirect(String href) {
         try {
-            Uri parsed = Uri.parse(href);
-            if (href.startsWith("/")) parsed = Uri.parse("https://duckduckgo.com").buildUpon()
-                    .encodedPath(parsed.getEncodedPath()).encodedQuery(parsed.getEncodedQuery()).build();
+            Uri parsed;
+            if (href.startsWith("//")) {
+                parsed = Uri.parse("https:" + href);
+            } else if (href.startsWith("/")) {
+                Uri relative = Uri.parse(href);
+                parsed = Uri.parse("https://duckduckgo.com").buildUpon()
+                        .encodedPath(relative.getEncodedPath()).encodedQuery(relative.getEncodedQuery()).build();
+            } else {
+                parsed = Uri.parse(href);
+            }
             if ("duckduckgo.com".equalsIgnoreCase(parsed.getHost())
                     && parsed.getPath() != null && parsed.getPath().startsWith("/l/")) {
                 String target = parsed.getQueryParameter("uddg");
