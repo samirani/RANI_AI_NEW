@@ -4510,3 +4510,5 @@ The user explicitly authorized coordinated implementation and source-level remed
 - خروجی مورد انتظار `app/build/outputs/apk/debug/app-debug.apk` به‌همراه فایل SHA256 به‌صورت GitHub Actions artifact با مهلت نگهداری ۱۴ روز بارگذاری می‌شود.
 - این workflow خروجی **debug** می‌دهد. در صورت نبود secretهای keystore، Gradle از debug signing پیش‌فرض استفاده می‌کند؛ بنابراین سازگاری امضای آن با نصب فعلی رانی تضمین نیست و در صورت mismatch نباید برنامهٔ موجود حذف شود. این artifact برای نصب روی نسخهٔ فعلی فقط پس از تطبیق امضا قابل استفاده است.
 - workflow روی branch تغییرات اضافه شده است؛ تا پیش از ادغام PR و اجرای دستی آن با `confirm_build=true` هیچ build یا artifact تولید نمی‌شود. تست POCO F3 همچنان پس از نصب مجاز و امن لازم است.
+
+- تکمیل مسیر اعتبارسنجی PR: مسیر `.github/workflows/build-apk.yml` به فهرست pathهای `pull_request` در workflow بررسی‌های داخلی اضافه شد تا تغییر workflow ساخت APK نیز باعث اجرای تست و lint شود؛ workflow اصلی همچنان APK نمی‌سازد.
