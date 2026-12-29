@@ -16,6 +16,12 @@ object OfflineSourceManager {
     @JvmStatic
     fun enqueueGeoNames(context: Context): Long {
         val app = context.applicationContext
+        val destinationDirectory = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: throw IllegalStateException("فضای ذخیره‌سازی برنامه در دسترس نیست.")
+        val availableBytes = android.os.StatFs(destinationDirectory.absolutePath).availableBytes
+        if (availableBytes < 128L * 1024L * 1024L) {
+            throw IllegalStateException("برای دانلود و نصب پایگاه دانش، دست‌کم ۱۲۸ مگابایت فضای آزاد لازم است.")
+        }
         val manager = app.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val oldId = prefs.getLong(DOWNLOAD_ID_KEY, -1L)
@@ -82,10 +88,9 @@ object OfflineSourceManager {
         if (queryStatus(manager, id) != DownloadManager.STATUS_SUCCESSFUL) {
             return "دانلود هنوز کامل نشده است؛ ابتدا وضعیت دانلود را بررسی کن."
         }
-        val archive = File(
-            app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-            FILE_NAME
-        )
+        val downloadDirectory = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: return "فضای ذخیره‌سازی برنامه در دسترس نیست."
+        val archive = File(downloadDirectory, FILE_NAME)
         return try {
             val imported = OfflineKnowledgeStore.importGeoNamesCities(app, archive)
             "پایگاه GeoNames با موفقیت نصب و ایندکس شد؛ $imported شهر/مکان اکنون به‌صورت آفلاین قابل جست‌وجو است. منبع: GeoNames، مجوز CC BY 4.0."
