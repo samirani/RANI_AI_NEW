@@ -3295,3 +3295,11 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - `:app:testDebugUnitTest` and `:app:lintDebug` both passed after the Android Keystore AES-GCM profile encryption, silence trimming/odd-byte handling, and service engine-lifecycle fixes.
 - This confirms Kotlin/Java compile, unit tests, Lint, source and prepared model integrity, metadata preparation, and ONNX Runtime CPU smoke inference. It still does not confirm Sherpa JNI native loading inside Android, APK assembly/install, or microphone/voice behavior on POCO F3.
 - Next stage is an isolated debug trial APK with a distinct application ID suffix, so it can be installed alongside the currently working RANI app without uninstalling/replacing it. Main remains untouched; PR #13 remains draft.
+
+
+## 2026-12-29T14:26:15+03:30 — Isolated POCO trial APK pipeline added
+
+- Added debug-only `applicationIdSuffix '.speakertrial'` and label `RANI AI Speaker Trial` on the feature branch. This creates package `com.rani.ai.speakertrial`, allowing installation beside the current `com.rani.ai` app without uninstalling or overwriting its data. This suffix must be removed before merging/releasing to main.
+- Added `.github/workflows/owner-speaker-trial-apk.yml`, scoped to pushes on `feature/owner-speaker-verification-sherpa` (plus manual dispatch). It installs pinned Python/ONNX tooling, runs full `:app:assembleDebug` (therefore stages all existing offline models plus the prepared WeSpeaker model), verifies the APK exists, prints size/SHA-256, and uploads a 7-day artifact. It does not publish a release or touch main.
+- The APK is a separate trial package and will be signed with the configured release key only if the workflow environment provides it; otherwise Gradle uses its debug key. Because the package ID differs, it can still be installed alongside the currently working app.
+- Build workflow run is pending. Do not share/install until artifact upload completes and the APK checksum/package are verified. POCO F3 native model loading and real voice verification remain user-device tests.
