@@ -3303,3 +3303,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Added `.github/workflows/owner-speaker-trial-apk.yml`, scoped to pushes on `feature/owner-speaker-verification-sherpa` (plus manual dispatch). It installs pinned Python/ONNX tooling, runs full `:app:assembleDebug` (therefore stages all existing offline models plus the prepared WeSpeaker model), verifies the APK exists, prints size/SHA-256, and uploads a 7-day artifact. It does not publish a release or touch main.
 - The APK is a separate trial package and will be signed with the configured release key only if the workflow environment provides it; otherwise Gradle uses its debug key. Because the package ID differs, it can still be installed alongside the currently working app.
 - Build workflow run is pending. Do not share/install until artifact upload completes and the APK checksum/package are verified. POCO F3 native model loading and real voice verification remain user-device tests.
+
+
+## 2026-12-29T14:29:59+03:30 — Trial APK built, uploaded, downloaded and checksum-verified
+
+- Branch-only workflow run #1 / run ID `52505594791` completed successfully. Full `:app:assembleDebug` staged all offline model assets (including WeSpeaker preparation) and built the debug APK; upload artifact succeeded.
+- Artifact: `rani-owner-speaker-trial-debug-apk`, artifact ID `18137163700`, expires `2027-01-05T10:58:00Z`. GitHub Actions run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52505594791.
+- APK path inside artifact: `app-debug.apk`; exact size 513,281,599 bytes; SHA-256 `59986774f9c620949ed0be7e04d0ff050dd5174e02dd1cd621fd77de6dde19c3`. Artifact ZIP was downloaded and extracted in the working container; the APK file exists and its size/SHA match the workflow log.
+- Debug package is configured as `com.rani.ai.speakertrial` with label `RANI AI Speaker Trial`; it is separate from `com.rani.ai` so it can be installed alongside the current app. This suffix is temporary and must be removed before merge/release.
+- This confirms APK assembly and artifact integrity only. No Android device install, Sherpa JNI native load/inference, owner enrollment, false-accept/reject test, or POCO F3 performance test has yet been performed. User must install the trial package and perform these device tests; do not uninstall the existing app.
