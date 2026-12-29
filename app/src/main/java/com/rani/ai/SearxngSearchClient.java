@@ -105,8 +105,9 @@ public final class SearxngSearchClient {
         if (query == null) return false;
         String q = PersianLanguage.normalize(query);
         if (q.length() < 3 || q.length() > 180) return false;
-        if (q.matches(".*[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}.*")
-                || q.matches(".*[0-9۰-۹٠-٩]{7,}.*")
+        String digitsOnly = q.replaceAll("[^0-9۰-۹٠-٩]", "");
+        if (q.matches("(?i).*[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}.*")
+                || digitsOnly.length() >= 7
                 || q.matches(".*\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b.*")) return false;
         String[] blocked = {
             "خانواده", "همسر", "زنم", "شوهرم", "دخترم", "پسرم", "فرزندم",
