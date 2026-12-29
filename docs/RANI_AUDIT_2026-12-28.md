@@ -1545,3 +1545,8 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 ## 2026-12-29T11:19:48+03:30 — اصلاح شرط اجرای CI در pull request آزمایشی
 - پیش از بازکردن PR، شرط job تست اصلاح شد تا در event نوع pull_request نیز اجرا شود؛ شرط قبلی فقط push یا workflow_dispatch را پوشش می‌داد و در PR تست را skip می‌کرد.
 - این اصلاح فقط روی شاخهٔ آزمایشی انجام شد. پس از ساخت PR باید اجرای واقعی job checks و logهای -Xlint:deprecation تأیید شوند.
+
+
+## 2026-12-29T11:20:49+03:30 — آماده‌سازی مجدد PR پس از فعال‌شدن workflow در main
+- workflow pull_request اکنون در base branch main نیز موجود است؛ این commit جدید روی شاخهٔ آزمایشی برای ایجاد رویداد synchronize و اجرای CI در PR شمارهٔ 12 ثبت می‌شود.
+- نسخهٔ main دست‌نخورده از نظر ابزار build باقی مانده؛ تست PR با تنظیمات آزمایشی AGP 9.4.1 / Gradle 9.8.1 / Kotlin 2.5.0 اجرا خواهد شد.
