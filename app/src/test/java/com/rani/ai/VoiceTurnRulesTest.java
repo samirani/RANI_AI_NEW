@@ -4,6 +4,14 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class VoiceTurnRulesTest {
+    @Test public void searxngTimeoutNeverExceedsRemainingBudgetOrConfiguredCap() {
+        assertEquals(0, SearxngSearchClient.boundedTimeoutMs(0L, 7000));
+        assertEquals(0, SearxngSearchClient.boundedTimeoutMs(-1L, 7000));
+        assertEquals(900, SearxngSearchClient.boundedTimeoutMs(900L, 7000));
+        assertEquals(7000, SearxngSearchClient.boundedTimeoutMs(25000L, 7000));
+        assertEquals(10000, SearxngSearchClient.boundedTimeoutMs(25000L, 10000));
+    }
+
     @Test public void acceptsOkOnlyAtEnd() {
         assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، اوکی"));
         assertTrue(VoiceTurnRules.endsWithOk("اوکی"));
