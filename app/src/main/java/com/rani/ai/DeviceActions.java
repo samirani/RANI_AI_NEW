@@ -156,6 +156,7 @@ public final class DeviceActions {
         }
         if (android.os.Build.VERSION.SDK_INT >= 23
                 && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            pendingCall = new PendingCall(number, label);
             requestPermission(context, Manifest.permission.CALL_PHONE,
                     "برای برقراری تماس، رانی به اجازه شماره‌گیری نیاز دارد. مجوز را تأیید کن و فرمان تماس را دوباره بگو.");
             return "برای شروع تماس اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن و فرمان تماس را دوباره بگو.";
@@ -194,31 +195,10 @@ public final class DeviceActions {
                         "برای شروع تماس تلفنی، رانی به اجازه شماره‌گیری نیاز دارد. پس از تأیید مجوز، دوباره بگو «بله تماس بگیر» تا تماس شروع شود.");
                 return "برای تماس مستقیم اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن؛ بعد دوباره بگو «بله تماس بگیر». اگر پنجره نمایش داده نشد، برنامه رانی را باز کن و مجوز تماس را فعال کن.";
             }
-            try {
-                TelecomManager telecomManager =
-                        (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
-                if (telecomManager == null) {
-                    open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
-                    pendingCall = null;
-                    return "سرویس تماس مستقیم در دسترس نبود؛ شماره‌گیر با شماره " + pending.label + " باز شد تا خودت تماس را آغاز کنی.";
-                }
-                telecomManager.placeCall(Uri.fromParts("tel", pending.number, null), new Bundle());
-                pendingCall = null;
-                return "درخواست تماس با " + pending.label + " به سیستم تلفن ارسال شد؛ وضعیت برقراری تماس را از صفحه تماس بررسی کن.";
-            } catch (SecurityException e) {
-                requestPermission(context, Manifest.permission.CALL_PHONE,
-                        "برای تماس مستقیم، اجازه شماره‌گیری تلفنی لازم است.");
-                return "اجازه تماس مستقیم فعال نیست. مجوز تماس را تأیید کن و دوباره بگو «بله تماس بگیر».";
-            } catch (Exception e) {
-                try {
-                    open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
-                    pendingCall = null;
-                    return "تماس مستقیم در دسترس نبود؛ شماره‌گیر با شماره " + pending.label + " باز شد تا خودت تماس را آغاز کنی.";
-                } catch (Exception ignored) {
-                    pendingCall = null;
-                    return "باز کردن صفحه تماس ممکن نشد؛ شماره را دوباره بررسی کن.";
-                }
-            }
+            callAfterSpeech = pending;
+            pendingCall = null;
+            return CALL_AFTER_SPEECH_PREFIX
+                    + (pending.label.equals("شماره واردشده") ? "number" : "contact");
         }
         pendingCall = null;
         return null;
@@ -271,7 +251,7 @@ public final class DeviceActions {
         try {
             open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
             pendingCall = null;
-            return "شماره‌گیر با شماره " + pending.label + " باز شد؛ تماس را خودت آغاز کن.";
+            return "شماره‌گیر برای " + pending.label + " باز شد؛ تماس را خودت آغاز کن.";
         } catch (Exception e) {
             pendingCall = null;
             return "باز کردن شماره‌گیر ممکن نشد؛ شماره را دوباره بررسی کن.";
