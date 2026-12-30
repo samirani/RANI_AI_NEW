@@ -234,10 +234,37 @@ public class RaniAccessibilityService extends AccessibilityService {
 
     /** null: فرمان صفحه نیست؛ true: اجرا شد؛ false: هدف پیدا نشد یا اجرا نشد. */
     public static Boolean execute(String raw) {
-        RaniAccessibilityService s = instance;
-        if (s == null || raw == null) return null;
-        lastActionError = null;
+        if (raw == null) return null;
         String c = IntentNormalizer.normalize(raw);
+        boolean screenOffRequest = has(c, "صفحه گوشی رو خاموش کن", "صفحه رو خاموش کن",
+                "نمایشگر رو خاموش کن", "صفحه نمایش رو خاموش کن");
+        boolean lockRequest = has(c, "گوشی رو قفل کن", "دستگاه رو قفل کن",
+                "موبایل رو قفل کن", "قفل صفحه", "قفل کن");
+        if (screenOffRequest || lockRequest) {
+            lastActionError = null;
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                lastActionError = "این نسخه اندروید از قفل‌کردن صفحه از طریق سرویس دسترس‌پذیری پشتیبانی نمی‌کند.";
+                return false;
+            }
+            RaniAccessibilityService service = instance;
+            if (service == null) {
+                lastActionError = "برای خاموش‌کردن صفحه یا قفل‌کردن گوشی، سرویس دسترس‌پذیری RANI AI را از تنظیمات گوشی فعال کن.";
+                return false;
+            }
+            boolean performed = service.performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
+            if (!performed) {
+                lastActionError = "اندروید اجرای فرمان قفل صفحه را نپذیرفت؛ وضعیت سرویس دسترس‌پذیری را بررسی کن.";
+                return false;
+            }
+            // Android exposes one public accessibility action for both intents:
+            // turning the display off also locks the device; a non-locking screen-off
+            // operation is not available to ordinary third-party apps.
+            return true;
+        }
+
+        RaniAccessibilityService s = instance;
+        if (s == null) return null;
+        lastActionError = null;
         if (has(c, "برگرد", "برگرد عقب", "صفحه قبل")) return s.performGlobalAction(GLOBAL_ACTION_BACK);
         if (has(c, "برو صفحه اصلی", "صفحه اصلی", "هوم", "برو خانه")) return s.performGlobalAction(GLOBAL_ACTION_HOME);
         if (has(c, "اعلان ها رو باز کن", "پنل اعلان", "نوتیفیکیشن ها")) return s.performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);
