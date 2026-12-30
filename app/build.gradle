@@ -221,6 +221,10 @@ tasks.register('stageRaniModelAssets') {
                         if (partial.isFile() && partial.length() == expectedLength &&
                                 hashFile(partial) == model.sha256) {
                             verifiedDownload = true
+                            // The final range remains in this temporary file; never package it.
+                            if (chunkFile.exists() && !chunkFile.delete()) {
+                                throw new GradleException("Cannot clean up temporary model chunk: ${model.path}")
+                            }
                         } else {
                             throw new IOException("Assembled model failed exact size or SHA-256 verification")
                         }
