@@ -129,7 +129,7 @@ public final class OfflineBrain {
         return onlineFallback(context, userText);
     }
 
-    private static boolean requiresFreshWeb(String command) {
+    static boolean requiresFreshWeb(String command) {
         return has(command, "آخرین اخبار", "اخبار امروز", "خبرهای امروز", "جدیدترین اخبار",
                 "آخرین وضعیت", "قیمت امروز", "نرخ امروز", "امروز چند", "امروز چه خبر",
                 "latest news", "today's news", "current news", "latest price", "current price");
