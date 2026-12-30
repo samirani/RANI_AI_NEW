@@ -3546,3 +3546,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - لاگ Gradle صریحاً `BUILD SUCCESSFUL in 41s` را نشان می‌دهد؛ taskهای `:app:testDebugUnitTest` و `:app:lintDebug` هر دو موفق شدند. APK ساخته نشد.
 - تست واحد تشخیص درخواست صریح منبع/لینک نیز در همین اجرای موفق گنجانده شده است. این آزمون CI صحت منطق و lint را بررسی می‌کند؛ کیفیت پاسخ مدل روی پرسش‌های واقعی اینترنتی و دستگاه هنوز به آزمون runtime نیاز دارد.
 - شاخهٔ `main` همچنان روی commit پایهٔ `88fa52adebf80b6cd642a1c16fa483fe0e65204e` قرار دارد و تغییر نکرده است؛ PR شمارهٔ ۱۹ باز و Draft است و merge نشده.
+
+
+## درخواست ساخت APK آزمایشی — 2026-12-30T03:08:23.658Z
+- کاربر اجازه/درخواست شروع ساخت APK را داد.
+- هدف امن فعلی: ساخت APK آزمایشی Debug از شاخهٔ ایزولهٔ `work/rani-fixes-2026-12-30`، نه از `main`؛ شاخهٔ `main` باید بدون تغییر بماند.
+- workflow `.github/workflows/build-apk.yml` فقط با `workflow_dispatch` و ورودی اجباری `confirm_build=true` اجرا می‌شود؛ در آن، تست واحد، lint، دریافت و بررسی اندازه/SHA-256 مدل‌ها و `:app:assembleDebug` انجام می‌شود.
+- ابزار GitHub متصل در این نشست امکان خواندن workflow/run و artifact را دارد، اما اکشن dispatch دستی workflow در ابزارهای موجود ارائه نشده است؛ بنابراین از این نشست اجرای build شروع نشده و نباید ادعای شروع یا موفقیت ساخت شود.
+- اقدام لازم برای شروع: در GitHub Actions، workflow با نام `RANI AI Manual APK Build` را باز کنید، branch را روی `work/rani-fixes-2026-12-30` قرار دهید، گزینهٔ `confirm_build` را فعال و `Run workflow` را بزنید. سپس run و artifact را می‌توان از GitHub بررسی کرد.
+- این APK فقط نسخهٔ آزمایشی شاخهٔ کاری است؛ هنوز اصلاحات تماس و بانک دانش کامل نشده‌اند و APK نباید نسخهٔ نهایی تلقی شود.
