@@ -163,11 +163,18 @@ public final class OfflineBrain {
     }
 
     static boolean requiresFreshWeb(String command) {
-        return has(command, "آخرین اخبار", "اخبار امروز", "خبرهای امروز", "جدیدترین اخبار",
+        String q = IntentNormalizer.normalize(command == null ? "" : command);
+        if (has(q, "آخرین اخبار", "اخبار امروز", "خبرهای امروز", "جدیدترین اخبار",
                 "مهم‌ترین خبرهای امروز", "مهمترین خبرهای امروز", "مهم‌ترین خبر امروز",
                 "خبر مهم امروز", "اخبار مهم امروز", "خبرهای تازه امروز", "آخرین خبرهای امروز",
                 "آخرین وضعیت", "قیمت امروز", "نرخ امروز", "امروز چند", "امروز چه خبر",
-                "latest news", "today's news", "current news", "latest price", "current price");
+                "latest news", "today's news", "current news", "latest price", "current price")) return true;
+
+        // Natural Persian price phrasing: "امروز قیمت بیت‌کوین چند دلار است؟"
+        boolean current = has(q, "امروز", "الان", "در حال حاضر", "فعلی", "current", "today", "now");
+        boolean price = has(q, "قیمت", "نرخ", "چند دلار", "چند تومان", "price", "rate", "worth");
+        boolean asset = has(q, "بیت کوین", "بیتکوین", "bitcoin", "btc", "دلار", "طلا", "سکه", "اتریوم", "ethereum");
+        return current && price && asset;
     }
 
     private static String onlineFallback(Context context, String userText) {
