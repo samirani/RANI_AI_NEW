@@ -131,7 +131,7 @@ public final class OfflineBrain {
             for (String retrievalQuery : KnowledgeQueryPlanner.variants(userText)) {
                 String evidence = OfflineSourceManager.search(context, retrievalQuery);
                 if (evidence == null || evidence.trim().isEmpty()) continue;
-                if (offlineEvidenceBuilder.length() > 0) offlineEvidenceBuilder.append("\\n");
+                if (offlineEvidenceBuilder.length() > 0) offlineEvidenceBuilder.append('\n');
                 offlineEvidenceBuilder.append(evidence);
                 if (offlineEvidenceBuilder.length() >= 9000) break;
             }
