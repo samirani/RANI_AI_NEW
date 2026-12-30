@@ -128,7 +128,7 @@ public final class LocalMemoryStore {
             if (item.startsWith("-") || item.startsWith("•") || item.startsWith("*")) {
                 item = item.substring(1).trim();
             } else {
-                item = item.replaceFirst("^\\\\d+[.)]\\\\s*", "");
+                item = item.replaceFirst("^\\d+[.)]\\s*", "");
             }
             if (item.isEmpty()) continue;
             if (item.length() > MAX_CHARS) { skipped++; continue; }
