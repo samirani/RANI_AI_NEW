@@ -6,15 +6,14 @@ public final class VoiceTurnRules {
 
     public static boolean endsWithOk(String text) {
         String normalized = PersianLanguage.normalize(text);
-        return "اوکی".equals(normalized) || "اکی".equals(normalized) || "ممنون".equals(normalized)
-                || normalized.endsWith(" اوکی") || normalized.endsWith(" اکی") || normalized.endsWith(" ممنون");
+        return "ممنون".equals(normalized) || normalized.endsWith(" ممنون");
     }
 
     public static String stripTrailingOk(String text) {
         if (text == null) return "";
         String normalized = PersianLanguage.normalize(text);
-        if ("اوکی".equals(normalized) || "اکی".equals(normalized) || "ممنون".equals(normalized)) return "";
-        return text.replaceFirst("(?iu)(?:^|[\\s\\u200c]+)(?:اوکی|اکی|ممنون)[\\s\\p{Punct}،؛؟!,.]*$", "")
+        if ("ممنون".equals(normalized)) return "";
+        return text.replaceFirst("(?iu)(?:^|[\\s\\u200c]+)ممنون[\\s\\p{Punct}،؛؟!,.]*$", "")
                 .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
     }
 
@@ -22,7 +21,7 @@ public final class VoiceTurnRules {
         return "شب خوش رانی".equals(PersianLanguage.normalize(text));
     }
 
-    /** Sleep/end-conversation is a command too: it requires the same approved trailing confirmation token («اوکی», «اکی», or «ممنون»). */
+    /** Sleep/end-conversation is a command too: it requires the sole approved trailing confirmation token («ممنون»). */
     public static boolean isSleepTurn(String text) {
         return endsWithOk(text) && isSleepPhrase(stripTrailingOk(text));
     }
