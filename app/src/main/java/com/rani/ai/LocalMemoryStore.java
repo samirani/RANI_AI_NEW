@@ -25,7 +25,7 @@ public final class LocalMemoryStore {
     private LocalMemoryStore() {}
 
     public static boolean isEnabled(Context context) {
-        return context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getBoolean(ENABLED, false);
+        return context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getBoolean(ENABLED, true);
     }
     public static void setEnabled(Context context, boolean enabled) {
         context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, enabled).apply();
