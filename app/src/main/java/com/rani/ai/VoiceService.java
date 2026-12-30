@@ -542,6 +542,29 @@ public class VoiceService extends Service {
         if (!serviceRunning) return;
         processingCommand = false;
         listeningForCommand = false;
+
+        // Outgoing calls are dispatched only after the short announcement has finished.
+        // On success, do not restart microphone capture or play any post-call narration.
+        if (DeviceActions.isCallAfterSpeechResult(answer)) {
+            String announcement = DeviceActions.callAnnouncement(answer);
+            ChatMessageStore.append(this, "assistant", announcement);
+            updateNotification("در حال آماده‌سازی تماس");
+            raniTTS.speak(announcement, () -> mainHandler.post(() -> {
+                if (!serviceRunning) return;
+                String dispatchError = DeviceActions.dispatchCallAfterSpeech(this);
+                if (dispatchError == null) {
+                    listeningForCommand = false;
+                    commandHandled = false;
+                    updateNotification("تماس آغاز شد؛ شنود رانی متوقف است");
+                } else {
+                    ChatMessageStore.append(this, "assistant", dispatchError);
+                    listeningForCommand = false;
+                    updateNotification("تماس برقرار نشد");
+                }
+            }));
+            return;
+        }
+
         ChatMessageStore.append(this, "assistant", answer);
         updateNotification("پاسخ رانی آماده شد");
         raniTTS.speak(answer, () -> mainHandler.post(() -> {
