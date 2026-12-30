@@ -246,14 +246,14 @@ public final class SearxngSearchClient {
         String value = html.replaceAll("(?is)<script\\b.*?</script>", " ")
                 .replaceAll("(?is)<style\\b.*?</style>", " ")
                 .replaceAll("(?is)<[^>]+>", " ")
-                .replace("&nbsp;", " ").replace("&#39;", "'").replace("&quot;", "\\\"")
+                .replace("&nbsp;", " ").replace("&#39;", "'").replace("&quot;", "\"")
                 .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">");
         return value.replaceAll("\\s+", " ").trim();
     }
 
     private static String decodeHtml(String value) {
         return value == null ? "" : value.replace("&amp;", "&").replace("&#x2F;", "/")
-                .replace("&quot;", "\\\"").replace("&#39;", "'");
+                .replace("&quot;", "\"").replace("&#39;", "'");
     }
 
     /** Conservative local filter: personal or sensitive queries never leave the device. */
