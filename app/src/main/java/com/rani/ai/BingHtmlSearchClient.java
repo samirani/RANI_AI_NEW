@@ -42,7 +42,7 @@ public final class BingHtmlSearchClient {
             connection.setRequestProperty("Accept", "text/html,application/xhtml+xml");
             connection.setRequestProperty("Accept-Language", "en-US,en;q=0.9");
             connection.setRequestProperty("User-Agent",
-                    "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36");
+                    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36");
             if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
             ByteArrayOutputStream body = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
