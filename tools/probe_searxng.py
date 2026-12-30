@@ -153,21 +153,21 @@ def probe_duckduckgo() -> tuple[bool, list[str]]:
 
 
 ALT_PROVIDERS = (
-    ("Bing", "https://www.bing.com/search?", r"""(?is)<li\b[^>]*class=['"][^'"]*b_algo[^'"]*['"][^>]*>(.*?)</li>"""),
-    ("Yahoo", "https://search.yahoo.com/search?", r"""(?is)<div\b[^>]*class=['"][^'"]*algo[^'"]*['"][^>]*>(.*?)</div>"""),
-    ("Google", "https://www.google.com/search?", r"""(?is)<div\b[^>]*class=['"][^'"]*MjjYud[^'"]*['"][^>]*>(.*?)</div>"""),
-    ("Brave", "https://search.brave.com/search?", r"""(?is)<div\b[^>]*class=['"][^'"]*snippet[^'"]*['"][^>]*>(.*?)</div>"""),
-    ("Mojeek", "https://www.mojeek.com/search?", r"""(?is)<li\b[^>]*class=['"][^'"]*result[^'"]*['"][^>]*>(.*?)</li>"""),
+    ("Bing", "https://www.bing.com/search?", "q", r"""(?is)<li\b[^>]*class=['"][^'"]*b_algo[^'"]*['"][^>]*>(.*?)</li>"""),
+    ("Yahoo", "https://search.yahoo.com/search?", "p", r"""(?is)<div\b[^>]*class=['"][^'"]*algo[^'"]*['"][^>]*>(.*?)</div>"""),
+    ("Google", "https://www.google.com/search?", "q", r"""(?is)<div\b[^>]*class=['"][^'"]*MjjYud[^'"]*['"][^>]*>(.*?)</div>"""),
+    ("Brave", "https://search.brave.com/search?", "q", r"""(?is)<div\b[^>]*class=['"][^'"]*snippet[^'"]*['"][^>]*>(.*?)</div>"""),
+    ("Mojeek", "https://www.mojeek.com/search?", "q", r"""(?is)<li\b[^>]*class=['"][^'"]*result[^'"]*['"][^>]*>(.*?)</li>"""),
 )
 
 
 def probe_alternative_html() -> tuple[int, list[str]]:
     messages: list[str] = []
     passed = 0
-    for name, endpoint, block_pattern in ALT_PROVIDERS:
+    for name, endpoint, query_param, block_pattern in ALT_PROVIDERS:
         language_passes = 0
         for language, query in QUERIES:
-            address = endpoint + urlencode({"q": query})
+            address = endpoint + urlencode({query_param: query})
             request = Request(
                 address,
                 headers={
