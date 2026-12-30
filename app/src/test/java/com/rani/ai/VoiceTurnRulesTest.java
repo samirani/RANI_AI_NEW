@@ -254,4 +254,13 @@ public class VoiceTurnRulesTest {
         String unsafe = "<article class='result'><h3><a href='http://127.0.0.1/admin'>Local</a></h3></article>";
         assertNull(SearxngSearchClient.parseHtmlResults(unsafe));
     }
+
+    @Test public void cameraCaptureCommandRequiresRecognizedCameraSurface() {
+        assertTrue(RaniAccessibilityService.isCaptureRequest("عکس بگیر"));
+        assertTrue(RaniAccessibilityService.isCaptureRequest("take a photo"));
+        assertTrue(RaniAccessibilityService.isCameraPackageName("com.android.camera"));
+        assertTrue(RaniAccessibilityService.isCameraPackageName("com.google.android.GoogleCamera"));
+        assertFalse(RaniAccessibilityService.isCameraPackageName("com.android.settings"));
+        assertFalse(RaniAccessibilityService.isCameraPackageName(null));
+    }
 }
