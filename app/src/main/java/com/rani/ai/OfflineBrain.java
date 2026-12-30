@@ -45,17 +45,17 @@ public final class OfflineBrain {
         String math = calculate(command);
         if (math != null) return math;
 
+        // Deterministic date questions must be resolved before greeting or model routing.
+        if (DateQuestionResolver.isDateQuestion(command)) {
+            return DateQuestionResolver.today();
+        }
+
         // Built-in local facts are a deterministic first-line offline knowledge source.
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
         if (has(command, "پایتخت ایران", "پایتخت کشور ایران")) return "پایتخت ایران، تهران است.";
         if (has(command, "شیراز کجاست", "درباره شیراز", "شیراز چه شهری")) {
             return "شیراز مرکز استان فارس در جنوب ایران است؛ شهری تاریخی با جاهایی مثل حافظیه، سعدیه، ارگ کریم‌خان و باغ ارم.";
-        }
-
-        // Deterministic date questions must be resolved before greeting or model routing.
-        if (DateQuestionResolver.isDateQuestion(command)) {
-            return DateQuestionResolver.today();
         }
 
         if (has(command, "سلام", "درود", "سلام رانی", "صبح بخیر", "عصر بخیر", "شب بخیر")) {
