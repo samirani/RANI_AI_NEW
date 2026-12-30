@@ -3564,3 +3564,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - The manual APK workflow `.github/workflows/build-apk.yml` was re-read on the working branch. It requires a `workflow_dispatch` event and `confirm_build=true`, then runs unit tests, lint, pinned model staging/integrity verification, `:app:assembleDebug`, and uploads the debug APK plus SHA256SUMS.
 - No run of the manual APK workflow was present in the returned branch run list. Therefore no new APK artifact is verified or available from this check. Do not treat the successful internal checks run as an APK build.
 - Branch safety: live `main` HEAD remains `88fa52adebf80b6cd642a1c16fa483fe0e65204e`; working branch HEAD remains `fede851726226bcdf123d21ad9bebedcc3c1db58`. PR #19 remains open and unmerged. No source, workflow, APK, or main-branch changes were made during this status check.
+
+
+## Manual APK build result — 2026-12-30T03:13:30Z
+
+- User confirmed they had started the manual build workflow. Live Actions run found: `52668565948`, workflow `RANI AI Manual APK Build`, event `workflow_dispatch`, conclusion `success`.
+- Important branch detail: this run built `main` at `88fa52adebf80b6cd642a1c16fa483fe0e65204e`, not the working branch `work/rani-fixes-2026-12-30`. Thus this is a successful debug APK for the current main baseline; it does not contain the isolated fixes from PR #19.
+- All build job steps succeeded: unit tests, lint, pinned model staging/integrity verification, debug APK assembly, output verification, and artifact upload.
+- Artifact: `rani-ai-debug-apk-2`, artifact ID `18207210952`, size 389,866,023 bytes, SHA-256 digest for ZIP `070b8edccf0515178200ea4b0b0a4ab3d9be077d59cc48dec3648c25db2e1592`, expires `2027-01-13T03:10:54Z`. The artifact was successfully fetched as a ZIP file reference; local container inspection of its contents was unavailable in this session.
+- The user should be told clearly that the build succeeded, but if they intended to test PR #19 fixes, rerun the manual workflow selecting `work/rani-fixes-2026-12-30` rather than `main`.
+- No source changes or merges were made. `main` remains the built branch and PR #19 remains unmerged.
