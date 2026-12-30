@@ -368,6 +368,57 @@ object OfflineKnowledgeStore {
         return hits
     }
 
+    /** Deterministic answers for common GeoNames fields; returns null when the dataset cannot support the claim. */
+    @JvmStatic
+    fun answer(context: Context, rawQuery: String?): String? {
+        if (rawQuery.isNullOrBlank()) return null
+        val normalized = PersianLanguage.normalize(rawQuery)
+        val asksPopulation = normalized.contains("جمعیت") || normalized.contains("چند نفر")
+        val asksCountry = normalized.contains("کدام کشور") || normalized.contains("چه کشوری")
+                || normalized.contains("در کدام کشور")
+        if (!asksPopulation && !asksCountry) return null
+
+        val tokens = queryTokens(rawQuery)
+        val cityTokens = tokens.filterNot { it in setOf("جمعیت", "کشور", "نفر") }
+        if (cityTokens.isEmpty()) return null
+        val strict = buildMatchQuery(rawQuery) ?: return null
+        var hits = queryHits(context, strict, rawQuery)
+        if (hits.isEmpty()) {
+            val relaxed = buildFallbackMatchQuery(rawQuery) ?: return null
+            hits = queryHits(context, relaxed, rawQuery)
+        }
+        val candidates = hits.filter { hit ->
+            val title = PersianLanguage.normalize(hit.title).lowercase(Locale.ROOT)
+            cityTokens.any { title.contains(it.lowercase(Locale.ROOT)) }
+        }.sortedByDescending { it.score }
+        val best = candidates.firstOrNull() ?: return null
+
+        if (asksPopulation) {
+            val population = extractPopulation(best.content) ?: return null
+            return "جمعیت ثبت‌شده برای ${best.title} در پایگاه GeoNames حدود " +
+                    String.format(Locale.US, "%,d", population) +
+                    " نفر است؛ آمار ممکن است با جمعیت فعلی تفاوت داشته باشد."
+        }
+        val country = extractCountryName(best.content) ?: return null
+        return "شهر ${best.title} در کشور $country قرار دارد."
+    }
+
+    internal fun extractPopulation(content: String?): Long? {
+        if (content.isNullOrBlank()) return null
+        val match = Regex("""جمعیت\s+([0-9]{1,15})""").find(content) ?: return null
+        return match.groupValues.getOrNull(1)?.toLongOrNull()?.takeIf { it > 0L }
+    }
+
+    internal fun extractCountryName(content: String?): String? {
+        if (content.isNullOrBlank()) return null
+        val names = listOf(
+            "ایران", "ایالات متحده آمریکا", "بریتانیا", "فرانسه", "آلمان", "ترکیه",
+            "عراق", "افغانستان", "پاکستان", "هلند", "کانادا", "استرالیا", "ژاپن",
+            "چین", "هند", "امارات", "عربستان", "ایتالیا", "اسپانیا", "روسیه"
+        )
+        return names.firstOrNull { content.contains(it) }
+    }
+
     /** Returns ranked, source-attributed evidence, or null when no local match exists. */
     @JvmStatic
     fun search(context: Context, rawQuery: String?): String? {
