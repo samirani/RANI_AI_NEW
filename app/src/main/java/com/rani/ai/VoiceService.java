@@ -11,6 +11,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+import android.telephony.PhoneStateListener;
+import android.telephony.TelephonyManager;
 import android.util.Log;
 import org.json.JSONObject;
 import java.util.concurrent.CountDownLatch;
@@ -51,6 +53,34 @@ public class VoiceService extends Service {
     private volatile long lastValidInteractionElapsedRealtime = 0L;
     private volatile String sleepStatusDetail = "رانی در خواب عمیق است؛ برای بیدارکردن، برنامه را باز کن.";
     private volatile CountDownLatch firstAudioFrameLatch;
+    private TelephonyManager telephonyManager;
+    private PhoneStateListener callStateListener;
+    private volatile boolean callRecoveryPending = false;
+    private volatile boolean callWasActive = false;
+    private int callRecoveryAttempts = 0;
+    private final Runnable callStartTimeout = () -> {
+        if (callRecoveryPending && !callWasActive) finishCallHandoff();
+    };
+    private final Runnable callRecoveryRunnable = new Runnable() {
+        @Override public void run() {
+            if (!serviceRunning || !callRecoveryPending || callWasActive) return;
+            if (speechManager == null || !speechManager.isModelReady()) {
+                scheduleCallRecoveryRetry("موتور گفتار برای بازیابی آماده نیست");
+                return;
+            }
+            speechManager.resetRecognizer();
+            if (startRecorder()) {
+                mainHandler.removeCallbacks(callRecoveryTimeout);
+                mainHandler.postDelayed(callRecoveryTimeout, 6000L);
+            } else scheduleCallRecoveryRetry("میکروفون هنوز در دسترس نیست");
+        }
+    };
+    private final Runnable callRecoveryTimeout = () -> {
+        if (callRecoveryPending && serviceRunning) {
+            stopRecorder();
+            scheduleCallRecoveryRetry("پس از تماس هنوز داده‌ای از میکروفون دریافت نشد");
+        }
+    };
 
     private final StringBuilder pendingTurn = new StringBuilder();
     private volatile String pendingTurnSnapshot = "";
@@ -173,7 +203,8 @@ public class VoiceService extends Service {
                     if (!startRecorder()) {
                         String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
                         if (detail == null || detail.trim().isEmpty()) detail = "AudioRecord نتوانست ضبط را آغاز کند";
-                        failVoiceService("microphone_start", detail, null);
+                        if (callRecoveryPending) scheduleCallRecoveryRetry(detail);
+            else failVoiceService("microphone_start", detail, null);
                         return;
                     }
                     setServiceStatus("starting_mic", "ضبط شروع شد؛ در انتظار اولین دادهٔ واقعی میکروفون");
@@ -256,6 +287,7 @@ public class VoiceService extends Service {
         firstAudioFrameLatch = firstFrame;
         boolean started = audioRecorder.start((data, length) -> {
             firstFrame.countDown();
+            if (callRecoveryPending) mainHandler.post(this::completeCallRecovery);
             if (!serviceRunning || speechManager == null) return;
             if (wakeWordDetected && listeningForCommand && !commandHandled) {
                 if (hasSpeechEnergy(data, length)) {
@@ -303,7 +335,10 @@ public class VoiceService extends Service {
         }, (stage, code, error) -> {
             String detail = "AudioRecord/" + stage + " (code=" + code + ")" +
                     (error == null ? "" : ": " + error.getClass().getSimpleName() + ": " + error.getMessage());
-            mainHandler.post(() -> failVoiceService("microphone_" + stage, detail, error));
+            mainHandler.post(() -> {
+                if (callRecoveryPending) scheduleCallRecoveryRetry(detail);
+                else failVoiceService("microphone_" + stage, detail, error);
+            });
         });
         if (!started) {
             String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
@@ -551,15 +586,20 @@ public class VoiceService extends Service {
             updateNotification("در حال آماده‌سازی تماس");
             raniTTS.speak(announcement, () -> mainHandler.post(() -> {
                 if (!serviceRunning) return;
+                beginCallHandoff();
                 String dispatchError = DeviceActions.dispatchCallAfterSpeech(this);
                 if (dispatchError == null) {
+                    mainHandler.removeCallbacks(callStartTimeout);
+                    mainHandler.postDelayed(callStartTimeout, 60000L);
                     listeningForCommand = false;
                     commandHandled = false;
-                    updateNotification("تماس آغاز شد؛ شنود رانی متوقف است");
+                    updateNotification("تماس فعال شد؛ رانی پس از پایان تماس خودکار آماده می‌شود");
                 } else {
+                    unregisterCallStateListener();
                     ChatMessageStore.append(this, "assistant", dispatchError);
                     listeningForCommand = false;
-                    updateNotification("تماس برقرار نشد");
+                    updateNotification("تماس برقرار نشد؛ شنیدن رانی در حال بازگشت است");
+                    scheduleCallRecoveryRetry("تماس برقرار نشد");
                 }
             }));
             return;
@@ -581,6 +621,106 @@ public class VoiceService extends Service {
             }
         }));
     }
+    private void beginCallHandoff() {
+        callRecoveryPending = true;
+        callWasActive = false;
+        callRecoveryAttempts = 0;
+        cancelIdleSleep();
+        mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+        mainHandler.removeCallbacks(callRecoveryRunnable);
+        mainHandler.removeCallbacks(callRecoveryTimeout);
+        mainHandler.removeCallbacks(callStartTimeout);
+        wakeWordDetected = false;
+        listeningForCommand = false;
+        commandHandled = false;
+        speechDetectedDuringCommand = false;
+        processingCommand = false;
+        pendingTurn.setLength(0);
+        pendingTurnSnapshot = "";
+        currentPartialText = "";
+        clearChatDraft();
+        stopRecorder();
+        if (speechManager != null) speechManager.resetRecognizer();
+        registerCallStateListener();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void registerCallStateListener() {
+        if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Log.e(TAG, "READ_PHONE_STATE missing; cannot monitor call completion");
+            return;
+        }
+        try {
+            telephonyManager = (TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            if (telephonyManager == null) return;
+            callStateListener = new PhoneStateListener() {
+                @Override public void onCallStateChanged(int state, String phoneNumber) {
+                    if (!callRecoveryPending || !serviceRunning) return;
+                    if (state != TelephonyManager.CALL_STATE_IDLE) {
+                        callWasActive = true;
+                        mainHandler.removeCallbacks(callStartTimeout);
+                        updateNotification("تماس در جریان است؛ رانی پس از پایان تماس دوباره گوش می‌دهد");
+                    } else if (callWasActive) {
+                        callWasActive = false;
+                        Log.i(TAG, "Phone call ended; scheduling RANI microphone recovery");
+                        unregisterCallStateListener();
+                        finishCallHandoff();
+                    }
+                }
+            };
+            telephonyManager.listen(callStateListener, PhoneStateListener.LISTEN_CALL_STATE);
+        } catch (RuntimeException error) {
+            Log.e(TAG, "Could not register phone state listener", error);
+            unregisterCallStateListener();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void unregisterCallStateListener() {
+        try {
+            if (telephonyManager != null && callStateListener != null)
+                telephonyManager.listen(callStateListener, PhoneStateListener.LISTEN_NONE);
+        } catch (Exception error) { Log.w(TAG, "Could not unregister phone state listener", error); }
+        callStateListener = null;
+        telephonyManager = null;
+    }
+
+    private void finishCallHandoff() {
+        if (!serviceRunning || !callRecoveryPending || callWasActive) return;
+        mainHandler.removeCallbacks(callStartTimeout);
+        mainHandler.removeCallbacks(callRecoveryRunnable);
+        mainHandler.postDelayed(callRecoveryRunnable, 1800L);
+    }
+
+    private void scheduleCallRecoveryRetry(String reason) {
+        if (!serviceRunning || !callRecoveryPending || callWasActive) return;
+        mainHandler.removeCallbacks(callRecoveryRunnable);
+        mainHandler.removeCallbacks(callRecoveryTimeout);
+        callRecoveryAttempts++;
+        long delay = Math.min(1000L * callRecoveryAttempts, 5000L);
+        updateNotification("در حال بازگرداندن شنیدن رانی…");
+        setServiceStatus("recovering_audio", reason + "؛ تلاش مجدد خودکار شماره " + callRecoveryAttempts);
+        mainHandler.postDelayed(callRecoveryRunnable, delay);
+    }
+
+    private void completeCallRecovery() {
+        if (!callRecoveryPending || !serviceRunning) return;
+        callRecoveryPending = false;
+        callRecoveryAttempts = 0;
+        mainHandler.removeCallbacks(callRecoveryRunnable);
+        mainHandler.removeCallbacks(callRecoveryTimeout);
+        mainHandler.removeCallbacks(callStartTimeout);
+        listeningForCommand = false;
+        wakeWordDetected = false;
+        commandHandled = false;
+        speechDetectedDuringCommand = false;
+        if (wakeWordManager != null) wakeWordManager.reset();
+        setServiceStatus("ready", "تماس پایان یافت؛ میکروفون و تشخیص گفتار دوباره فعال‌اند و رانی منتظر «سلام رانی» است.");
+        updateNotification("تماس پایان یافت؛ رانی آماده و منتظر «سلام رانی» است");
+        scheduleIdleSleep();
+    }
+
     private void endConversation() {
         cancelIdleSleep();
         processingCommand = false;
@@ -650,6 +790,11 @@ public class VoiceService extends Service {
     @Override public void onDestroy() {
         serviceRunning = false;
         cancelIdleSleep();
+        mainHandler.removeCallbacks(callStartTimeout);
+        mainHandler.removeCallbacks(callRecoveryRunnable);
+        mainHandler.removeCallbacks(callRecoveryTimeout);
+        unregisterCallStateListener();
+        callRecoveryPending = false;
         wakeWordDetected = false;
         listeningForCommand = false;
         getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
