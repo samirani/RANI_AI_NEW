@@ -233,4 +233,11 @@ public class VoiceTurnRulesTest {
         assertEquals(MemoryCommandParser.Action.NONE,
                 MemoryCommandParser.parse("من سامانم به یاد داشته باش بعداً ادامه میدم").action);
     }
+
+    @Test public void currentAndLatestQueriesMustUseLiveSearch() {
+        assertTrue(OfflineBrain.requiresFreshWeb("آخرین اخبار امروز ایران چیست"));
+        assertTrue(OfflineBrain.requiresFreshWeb("قیمت امروز دلار"));
+        assertTrue(OfflineBrain.requiresFreshWeb("latest news today"));
+        assertFalse(OfflineBrain.requiresFreshWeb("دمای جوش آب چنده"));
+    }
 }
