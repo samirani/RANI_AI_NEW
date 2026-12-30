@@ -3,6 +3,10 @@ name: RANI AI Verified APK Build
 # Build the debug APK on main only when the bundled model/runtime integration changes.
 # Manual dispatch remains available for explicitly requested rebuilds.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/RANI_APK_BUILD_REQUEST_2026-12-31.md"
   workflow_dispatch:
     inputs:
       confirm_build:
@@ -20,7 +24,7 @@ concurrency:
 
 jobs:
   build_apk:
-    if: ${{ inputs.confirm_build == true }}
+    if: ${{ github.event_name == 'push' || inputs.confirm_build == true }}
     runs-on: ubuntu-latest
     env:
       RANI_KEYSTORE_BASE64: ${{ secrets.RANI_KEYSTORE_BASE64 }}
