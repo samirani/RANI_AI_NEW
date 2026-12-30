@@ -142,11 +142,13 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.isSleepPhrase("شب خوش رانی، دوربین رو باز کن"));
     }
 
-    @Test public void sleepTurnRequiresTrailingOk() {
+    @Test public void sleepTurnRequiresTrailingMamnoon() {
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی بعداً"));
-        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
-        assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، ممنون!"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی اکی"));
     }
 
     @Test public void idleSleepUsesThreeMinutesOfMonotonicIdleTime() {
