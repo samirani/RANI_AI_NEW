@@ -8,6 +8,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -25,6 +27,10 @@ public final class SearxngSearchClient {
     private static final int CONNECT_TIMEOUT_CAP_MS = 2_500;
     private static final int READ_TIMEOUT_CAP_MS = 3_500;
     private static final int MAX_ENDPOINT_ATTEMPTS = 4;
+    private static final Pattern RESULT_ARTICLE = Pattern.compile("(?is)<article\\b[^>]*class=['\\\"][^'\\\"]*result[^'\\\"]*['\\\"][^>]*>(.*?)</article>");
+    private static final Pattern RESULT_LINK = Pattern.compile("(?is)<a\\b([^>]*)href=['\\\"]([^'\\\"]+)['\\\"]([^>]*)>(.*?)</a>");
+    private static final Pattern RESULT_HEADING = Pattern.compile("(?is)<h[1-6]\\b[^>]*>(.*?)</h[1-6]>");
+    private static final Pattern RESULT_CONTENT = Pattern.compile("(?is)<p\\b[^>]*class=['\\\"][^'\\\"]*(?:content|result-content)[^'\\\"]*['\\\"][^>]*>(.*?)</p>");
 
     private SearxngSearchClient() {}
 
@@ -84,6 +90,15 @@ public final class SearxngSearchClient {
                 connection.setRequestProperty("User-Agent", "RANI-AI/2.10 (Android; optional search)");
                 int status = connection.getResponseCode();
                 if (status != HttpURLConnection.HTTP_OK) {
+                    // Many public instances disable JSON but still serve normal HTML.
+                    // Try the browser format before marking a JSON-only endpoint unavailable.
+                    if (status == HttpURLConnection.HTTP_FORBIDDEN) {
+                        String htmlContext = searchHtml(base, q, searchDeadline);
+                        if (htmlContext != null) {
+                            if (prefs != null) prefs.edit().remove(cooldownKey).apply();
+                            return htmlContext;
+                        }
+                    }
                     if (prefs != null) {
                         long delay = status == 403 ? 24L * 60L * 60L * 1000L
                                 : status == 429 ? 10L * 60L * 1000L : 2L * 60L * 1000L;
@@ -115,7 +130,19 @@ public final class SearxngSearchClient {
                 if (android.os.SystemClock.elapsedRealtime() >= searchDeadline) {
                     throw new java.io.IOException("SearXNG total search deadline exceeded");
                 }
-                JSONObject json = new JSONObject(new String(body.toByteArray(), StandardCharsets.UTF_8));
+                String responseText = new String(body.toByteArray(), StandardCharsets.UTF_8);
+                JSONObject json;
+                try {
+                    json = new JSONObject(responseText);
+                } catch (Exception notJson) {
+                    String htmlContext = parseHtmlResults(responseText);
+                    if (htmlContext != null) {
+                        if (prefs != null) prefs.edit().remove(cooldownKey).apply();
+                        return htmlContext;
+                    }
+                    failures.append(base).append(": non-JSON response; ");
+                    continue;
+                }
                 JSONArray results = json.optJSONArray("results");
                 if (results == null || results.length() == 0) {
                     failures.append(base).append(": empty results; ");
@@ -147,6 +174,86 @@ public final class SearxngSearchClient {
             }
         }
         return null;
+    }
+
+    private static String searchHtml(String base, String query, long deadline) {
+        HttpURLConnection htmlConnection = null;
+        try {
+            long remaining = deadline - android.os.SystemClock.elapsedRealtime();
+            int connectTimeout = boundedTimeoutMs(Math.max(1L, remaining / 3L), CONNECT_TIMEOUT_CAP_MS);
+            int readTimeout = boundedTimeoutMs(remaining - connectTimeout, READ_TIMEOUT_CAP_MS);
+            if (connectTimeout == 0 || readTimeout == 0) return null;
+            String address = base + "/search?q=" + Uri.encode(query) + "&language=auto&safesearch=1";
+            htmlConnection = (HttpURLConnection) new URL(address).openConnection();
+            htmlConnection.setRequestMethod("GET");
+            htmlConnection.setConnectTimeout(connectTimeout);
+            htmlConnection.setReadTimeout(readTimeout);
+            htmlConnection.setInstanceFollowRedirects(true);
+            htmlConnection.setRequestProperty("Accept", "text/html,application/xhtml+xml");
+            htmlConnection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36");
+            int status = htmlConnection.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK) return null;
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            try (InputStream input = htmlConnection.getInputStream()) {
+                while (true) {
+                    long left = deadline - android.os.SystemClock.elapsedRealtime();
+                    int timeout = boundedTimeoutMs(left, READ_TIMEOUT_CAP_MS);
+                    if (timeout == 0) return null;
+                    htmlConnection.setReadTimeout(timeout);
+                    int count = input.read(buffer);
+                    if (count < 0) break;
+                    if (!responseChunkFitsLimit(body.size(), count, 700000L)) return null;
+                    body.write(buffer, 0, count);
+                }
+            }
+            return parseHtmlResults(new String(body.toByteArray(), StandardCharsets.UTF_8));
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (htmlConnection != null) htmlConnection.disconnect();
+        }
+    }
+
+    static String parseHtmlResults(String html) {
+        if (html == null || html.isEmpty()) return null;
+        Matcher articles = RESULT_ARTICLE.matcher(html);
+        StringBuilder output = new StringBuilder("نتایج جست‌وجوی وب (منابع بیرونی و غیرقابل اعتماد):\\n");
+        int count = 0;
+        while (articles.find() && count < 6) {
+            String article = articles.group(1);
+            Matcher links = RESULT_LINK.matcher(article);
+            if (!links.find()) continue;
+            String href = decodeHtml(links.group(2));
+            if (!SafePageReader.isSyntacticallySafeUrl(href)) continue;
+            String titleMarkup = article;
+            Matcher heading = RESULT_HEADING.matcher(article);
+            if (heading.find()) titleMarkup = heading.group(1);
+            String title = cleanHtmlText(titleMarkup);
+            if (title.isEmpty()) title = cleanHtmlText(links.group(4));
+            if (title.isEmpty()) continue;
+            Matcher contentMatcher = RESULT_CONTENT.matcher(article);
+            String snippet = contentMatcher.find() ? cleanHtmlText(contentMatcher.group(1)) : "";
+            output.append(++count).append(") ").append(title).append("\\n");
+            if (!snippet.isEmpty()) output.append(snippet, 0, Math.min(snippet.length(), 650)).append("\\n");
+            output.append("نشانی: ").append(href).append("\\n");
+        }
+        return count == 0 ? null : output.toString();
+    }
+
+    private static String cleanHtmlText(String html) {
+        if (html == null) return "";
+        String value = html.replaceAll("(?is)<script\\\\b.*?</script>", " ")
+                .replaceAll("(?is)<style\\\\b.*?</style>", " ")
+                .replaceAll("(?is)<[^>]+>", " ")
+                .replace("&nbsp;", " ").replace("&#39;", "'").replace("&quot;", "\\\"")
+                .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">");
+        return value.replaceAll("\\\\s+", " ").trim();
+    }
+
+    private static String decodeHtml(String value) {
+        return value == null ? "" : value.replace("&amp;", "&").replace("&#x2F;", "/")
+                .replace("&quot;", "\\\"").replace("&#39;", "'");
     }
 
     /** Conservative local filter: personal or sensitive queries never leave the device. */
