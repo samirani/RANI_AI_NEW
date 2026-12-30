@@ -35,7 +35,7 @@ public final class OnlineFallbackPolicy {
 
         // Remove a trailing bibliography/source/download section, including page titles
         // that may not contain a visible URL.
-        value = value.replaceAll("(?is)(?:^|\\n)\\s*(?:منابع?(?:\\s+پیشنهادی)?|لینک(?:‌ها|ها)?(?:\\s+دانلود)?|صفحات?\\s+پیشنهادی|برای\\s+مطالعه\\s+بیشتر)\\s*[:：]?[^\\n]*(?:\\n[\\s\\S]*)?$", " ");
+        value = value.replaceAll("(?is)(?:^|\\n)\\s*(?:منابع?(?:\\s+پیشنهادی)?|لینک(?:‌های|های|‌ها|ها)?(?:\\s+دانلود)?|صفحات?(?:\\s+پیشنهادی)?|سایت(?:‌ها|ها)?|برای\\s+(?:مطالعه\\s+بیشتر|دانلود))\\s*[:：]?[^\\n]*(?:\\n[\\s\\S]*)?$", " ");
 
         // Remove standalone source/address/download lines and citation-only lines.
         value = value.replaceAll("(?im)^\\s*(?:نشانی|آدرس(?:\\s+سایت)?|لینک(?:\\s+دانلود)?|دانلود\\s+از|رفرنس|ارجاع)\\s*[:：].*$", " ");
