@@ -207,6 +207,19 @@ public class VoiceTurnRulesTest {
         assertEquals(180000L, IdleSleepPolicy.IDLE_TIMEOUT_MS);
     }
 
+    @Test public void commonPersianBitcoinPriceQuestionRequiresLiveWeb() {
+        assertTrue(OfflineBrain.requiresFreshWeb("امروز قیمت بیت کوین چند دلار است؟"));
+        assertTrue(OfflineBrain.requiresFreshWeb("قیمت بیت‌کوین الان چند دلاره؟"));
+        assertTrue(OfflineBrain.requiresFreshWeb("Bitcoin price today in USD"));
+        assertFalse(OfflineBrain.requiresFreshWeb("بیت کوین چیست؟"));
+        assertFalse(OfflineBrain.requiresFreshWeb("سلام رانی"));
+    }
+
+    @Test public void bitcoinPriceQueryHasKnownEnglishSearchTranslation() {
+        assertEquals("Bitcoin BTC price USD today",
+                SearchQueryTranslator.translateKnown("امروز قیمت بیت کوین چند دلار است؟"));
+    }
+
     @Test public void onlineFallbackRequiresEnabledSafeQueryAndLocalFailure() {
         assertFalse(OnlineFallbackPolicy.shouldSearch(false, true, false));
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, false, false));
