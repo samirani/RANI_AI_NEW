@@ -22,7 +22,7 @@ public final class OnlineAnswerFormatter {
         value = DOMAIN.matcher(value).replaceAll("");
         value = value.replaceAll("(?im)^\\s*(?:نتایج جست.?وجوی آنلاین|online search results)\\s*:?\\s*", "");
         value = value.replaceAll("(?m)^\\s*[-*•]+\\s*", "");
-        value = SPACE.matcher(value).replaceAll(" ").replaceAll("\\n{2,}", "\\n").trim();
+        value = SPACE.matcher(value).replaceAll(" ").replace('\n', ' ').trim();
         value = value.replaceAll("\\s+([،؛,.!?؟])", "$1").trim();
         if (value.length() > 420) {
             int boundary = -1;
