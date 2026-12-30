@@ -111,7 +111,7 @@ public final class DeviceActions {
     private static final long PENDING_CALL_TIMEOUT_MS = 60_000L;
     private static volatile PendingCall pendingCall;
     private static volatile PendingCall callAfterSpeech;
-    private static final String CALL_AFTER_SPEECH_PREFIX = "\u0001RANI_CALL_AFTER_SPEECH:";
+    private static final String CALL_AFTER_SPEECH_PREFIX = "__RANI_CALL_AFTER_SPEECH__:";
 
     private static final class PendingCall {
         final String number;
