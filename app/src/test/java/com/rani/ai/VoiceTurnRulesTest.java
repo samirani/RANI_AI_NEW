@@ -358,4 +358,16 @@ public class VoiceTurnRulesTest {
         String unsafe = "<li class='b_algo'><h2><a href='http://127.0.0.1/admin'>Local</a></h2></li>";
         assertNull(BingHtmlSearchClient.parseHtmlResults(unsafe));
     }
+    @Test public void offlineEvidenceMustBeRequiredBeforeLocalModelCanAnswer() {
+        assertFalse(OfflineBrain.hasOfflineEvidence(null));
+        assertFalse(OfflineBrain.hasOfflineEvidence("  "));
+        assertTrue(OfflineBrain.hasOfflineEvidence("محتوای بازیابی‌شده از پایگاه دانش"));
+    }
+
+    @Test public void missingOfflineAndOnlineEvidenceMustReturnDontKnow() {
+        assertEquals("نمی‌دونم.", OnlineFallbackPolicy.unavailableMessage());
+        assertFalse(OnlineFallbackPolicy.shouldSearch(true, true, true));
+        assertTrue(OnlineFallbackPolicy.shouldSearch(true, true, false));
+    }
+
 }
