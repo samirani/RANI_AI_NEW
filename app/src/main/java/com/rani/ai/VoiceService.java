@@ -440,7 +440,7 @@ public class VoiceService extends Service {
     private void handleUnrecognizedSpeech() {
         if (!serviceRunning) return;
         // An ASR miss is not an end-of-turn signal. Stay silent and keep
-        // collecting speech until the explicit trailing «اوکی» is recognized.
+        // collecting speech until the explicit trailing «ممنون»، «اوکی» یا «اکی» is recognized.
         listeningForCommand = false;
         commandHandled = false;
         speechDetectedDuringCommand = false;
