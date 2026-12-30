@@ -173,7 +173,8 @@ public final class OfflineBrain {
                 "latest news", "today's news", "current news", "latest price", "current price")) return true;
 
         // Natural Persian price phrasing: "امروز قیمت بیت‌کوین چند دلار است؟"
-        boolean current = has(q, "امروز", "الان", "در حال حاضر", "فعلی", "current", "today", "now");
+        boolean current = has(q, "امروز", "الان", "در حال حاضر", "فعلی", "جدید", "جدیدترین",
+                "آخرین", "لحظه ای", "لحظه‌ای", "به روز", "به‌روز", "live", "latest", "current", "today", "now");
         boolean price = has(q, "قیمت", "نرخ", "چند دلار", "چند تومان", "price", "rate", "worth");
         boolean asset = has(q, "بیت کوین", "بیتکوین", "bitcoin", "btc", "دلار", "طلا", "سکه", "اتریوم", "ethereum");
         return current && price && asset;
