@@ -44,4 +44,14 @@ public class DateQuestionResolverTest {
         assertFalse(DateQuestionResolver.isGreetingQuestion("درود، با نفس تماس بگیر"));
         assertFalse(DateQuestionResolver.isGreetingQuestion("سلام، راهنمای قابلیت‌ها را بگو"));
     }
+    @Test public void smallTalkMustNotSwallowNewsQuestions() {
+        assertTrue(DateQuestionResolver.isSmallTalkQuestion("چه خبر؟"));
+        assertTrue(DateQuestionResolver.isSmallTalkQuestion("سلام، خوبی؟"));
+        assertTrue(DateQuestionResolver.isSmallTalkQuestion("چطوری رانی"));
+        assertFalse(DateQuestionResolver.isSmallTalkQuestion("امروز چه خبرهای مهمی هست؟"));
+        assertFalse(DateQuestionResolver.isSmallTalkQuestion("آخرین اخبار امروز ایران چیست؟"));
+        assertFalse(DateQuestionResolver.isSmallTalkQuestion("قیمت جدید طلا چنده؟"));
+        assertFalse(OfflineBrain.requiresFreshWeb("امروز چه خبرهای مهمی هست؟") == false);
+    }
+
 }
