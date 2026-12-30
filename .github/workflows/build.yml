@@ -9,6 +9,7 @@ on:
       - "app/**"
       - ".github/workflows/build.yml"
       - "tools/probe_searxng.py"
+      - "cloudflare/rani-online-gateway/**"
   pull_request:
     branches: [main]
     paths:
@@ -17,6 +18,7 @@ on:
       - "gradle.properties"
       - ".github/workflows/build.yml"
       - ".github/workflows/build-apk.yml"
+      - "cloudflare/rani-online-gateway/**"
   workflow_dispatch:
     inputs:
       run_checks:
@@ -44,6 +46,13 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test secure online search gateway
+        working-directory: cloudflare/rani-online-gateway
+        run: node --test
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
