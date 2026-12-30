@@ -11,8 +11,17 @@ public final class MemoryCommandParser {
     private MemoryCommandParser() {}
 
     public static Parsed parse(String raw) {
-        String s = PersianLanguage.normalize(raw);
+        String s = VoiceTurnRules.stripTrailingOk(PersianLanguage.normalize(raw)).trim();
         if (s.isEmpty()) return new Parsed(Action.NONE, "");
+        String rememberSuffix = " به یاد داشته باش";
+        if (s.endsWith(rememberSuffix)) {
+            String value = s.substring(0, s.length() - rememberSuffix.length()).trim();
+            if (!value.isEmpty()) return new Parsed(Action.REMEMBER, value);
+        }
+        if (s.startsWith("به یاد داشته باش ")) {
+            String value = s.substring("به یاد داشته باش ".length()).trim();
+            if (!value.isEmpty()) return new Parsed(Action.REMEMBER, value);
+        }
         if (s.equals("حافظه رانی رو پاک کن") || s.equals("همه چیز رو از حافظه پاک کن")
                 || s.equals("همه چیز را از حافظه پاک کن")) return new Parsed(Action.FORGET_ALL, "");
         if (s.equals("چی یادت هست") || s.equals("چی از من یادت هست")
