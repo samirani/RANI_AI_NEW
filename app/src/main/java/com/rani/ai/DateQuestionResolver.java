@@ -41,7 +41,10 @@ public final class DateQuestionResolver {
                 .replace('ي', 'ی').replace('ك', 'ک')
                 .replace('‌', ' ').replaceAll("\\s+", " ").trim();
         return a.contains("سلام کاکو") || a.contains("سلام به روی ماهت")
-                || a.contains("به به سلام") || a.contains("رانی آماده ست");
+                || a.contains("به به سلام") || a.contains("رانی آماده ست")
+                || a.contains("رانی آمادست") || a.contains("رانی آماده است")
+                || (a.contains("به به رانی") && a.contains("بگو ببینم"))
+                || (a.contains("رانی") && a.contains("چه خبر") && a.contains("بگو ببینم"));
     }
 
     private static boolean containsAny(String source, String... values) {
