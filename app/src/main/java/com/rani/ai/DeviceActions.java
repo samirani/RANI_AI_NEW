@@ -133,7 +133,7 @@ public final class DeviceActions {
         String number = extractPhoneNumber(command);
         String label;
         if (number != null) {
-            label = number;
+            label = "شماره واردشده";
         } else {
             String name = extractCallName(command);
             if (name.isEmpty()) return "نام مخاطب یا شماره تلفن را واضح بگو.";
@@ -147,7 +147,7 @@ public final class DeviceActions {
             if (contact == null) return "مخاطبی با نام «" + name + "» و شماره قابل استفاده پیدا نکردم.";
             if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + name + "» پیدا شد؛ نام کامل‌تر یا شماره دقیق را بگو تا اشتباهی تماس نگیرم.";
             number = normalizePhoneNumber(contact.number);
-            label = name + " (" + number + ")";
+            label = name;
         }
         if (number == null || number.replaceAll("[^0-9]", "").length() < 7
                 || number.replaceAll("[^0-9]", "").length() > 15) {
