@@ -5045,3 +5045,11 @@ The user explicitly authorized coordinated implementation and source-level remed
 - آخرین HEAD شاخهٔ کاری در زمان ثبت: `edd3f77b85ffb592f34983f3be865b0105141272`. GitHub Actions run شمارهٔ 495 / شناسهٔ `52679031365` برای PR در وضعیت pending بود؛ نتیجهٔ سبز هنوز در دست نیست. Run قبلی روی commit قدیمی‌تر است و مبنای پذیرش نسخهٔ فعلی نیست.
 - هیچ APK ساخته یا منتشر نشده و PR عمداً Draft است. تا سبز شدن unit tests/lint و بازبینی patch، ادغام انجام نشود. تماس واقعی و رفتار توقف میکروفون هنوز باید روی POCO F3 آزمایش شود.
 - این تغییرات هنوز پنج بانک دانش را کامل نمی‌کنند: فقط GeoNames importer فعلی وجود دارد. پنج منبع پیشنهادی برای تکمیل مرحله‌ای عبارت‌اند از Wikipedia فارسی (MediaWiki XML dump، با رعایت CC BY-SA)، زیرمجموعهٔ موضوعی Wikidata (CC0)، GeoNames (CC BY 4.0)، extract منطقه‌ای OpenStreetMap (ODbL) و مستندات رسمی Android/AOSP (Apache-2.0 برای مستندات AOSP و CC BY 4.0 برای سایر محتوای مربوط). این فهرست پیشنهاد اجرایی بر اساس نیازهای ثبت‌شده است؛ هر بسته نیازمند URL نسخه‌دار، حجم واقعی، hash، parser، attribution و تست دانلود/ایندکس/جست‌وجوی آفلاین است. ZIM/Kiwix تا حل ابهام مجوز GPLv3 وارد برنامهٔ اصلی نمی‌شود.
+
+
+## نتیجهٔ CI برای مرحلهٔ اول اصلاح تماس و retrieval — 2026-12-30
+- GitHub Actions run `52679031365` / run number `495` روی commit `edd3f77b85ffb592f34983f3be865b0105141272` با نتیجهٔ **success** تمام شد؛ هر دو مرحلهٔ `:app:testDebugUnitTest` و `:app:lintDebug` در workflow «No APK» موفق شدند. هیچ مرحلهٔ assemble/sign/upload APK اجرا نشد.
+- پس از آن فقط متن توضیحی/پیام انقضای درخواست در `DeviceActions.java` در commit `f6f994006d339ae02f8e94e91706910a23a39d3b` اصلاح شد؛ منطق اجرایی نسبت به commit آزمایش‌شده تغییر نکرد.
+- PR #20 همچنان Draft و merge نشده است؛ HEAD فعلی PR برابر `f6f994006d339ae02f8e94e91706910a23a39d3b` و mergeable=true گزارش شده، اما mergeability state هنوز unstable است. بنابراین تغییرات در main فعال نشده‌اند.
+- تست CI فقط unit tests و lint است؛ تماس واقعی، پخش TTS پیش از dispatch، توقف واقعی میکروفون در تماس، fallback شماره‌گیر و عملکرد روی POCO F3 هنوز device-tested نیستند.
+- پنج بانک دانش هنوز تکمیل نشده‌اند؛ بهبود retrieval در این PR زیرساختی است و importer/downloader/UI مستقل برای چهار منبع دیگر لازم است. هیچ APK ساخته نشده است.
