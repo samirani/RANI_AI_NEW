@@ -317,7 +317,10 @@ public final class OfflineBrain {
         return false;
     }
     private static String normalize(String s) {
-        return IntentNormalizer.normalize(toEnglishDigits(s == null ? "" : s));
+        // Use the semantic/colloquial device-command normalizer before routing.
+        // This layer resolves natural variants such as "چراغ پشت گوشی" and
+        // "وایرلس" into the canonical vocabulary understood by CommandExecutor.
+        return SmartCommandEngine.normalize(toEnglishDigits(s == null ? "" : s));
     }
     private static String toEnglishDigits(String s) {
         char[] fa = "۰۱۲۳۴۵۶۷۸۹".toCharArray();
