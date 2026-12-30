@@ -145,7 +145,11 @@ public final class OfflineBrain {
         String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         String onlineAnswer = handleAiDecision(context, onlineDecision);
         if (onlineAnswer != null) return onlineAnswer;
-        return "نتایج جست‌وجوی آنلاین:\n" + searchContext.trim();
+        // Never expose raw source pages or URLs unless the user explicitly asks for them.
+        if (OnlineFallbackPolicy.requestsSources(userText)) {
+            return "نتایج جست‌وجوی آنلاین:\n" + searchContext.trim();
+        }
+        return OnlineFallbackPolicy.unavailableMessage();
     }
 
     private static String handleAiDecision(Context context, String output) {
