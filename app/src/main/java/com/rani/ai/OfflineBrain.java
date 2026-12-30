@@ -110,6 +110,9 @@ public final class OfflineBrain {
 
         String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
 
+        // Time-sensitive requests must use the live-search path rather than a potentially stale parametric answer.
+        if (requiresFreshWeb(command)) return onlineFallback(context, userText);
+
         // Search installed open-data packages before asking the local model when enabled.
         // Retrieved records are private evidence only; assess relevance internally and never expose source names, links, or page details.
         boolean offlineKnowledgeEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
@@ -126,10 +129,18 @@ public final class OfflineBrain {
         return onlineFallback(context, userText);
     }
 
+    private static boolean requiresFreshWeb(String command) {
+        return has(command, "آخرین اخبار", "اخبار امروز", "خبرهای امروز", "جدیدترین اخبار",
+                "آخرین وضعیت", "قیمت امروز", "نرخ امروز", "امروز چند", "امروز چه خبر",
+                "latest news", "today's news", "current news", "latest price", "current price");
+    }
+
     private static String onlineFallback(Context context, String userText) {
         boolean onlineEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("online_search_enabled", true);
+        if (!onlineEnabled) return "جست‌وجوی آنلاین خاموش است؛ برای این پرسش باید آن را از تنظیمات رانی روشن کنی.";
         boolean safeForWeb = SearxngSearchClient.isSafeQuery(userText);
+        if (!safeForWeb) return "برای حفظ حریم خصوصی، این درخواست به موتور جست‌وجوی آنلاین ارسال نشد.";
         if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
