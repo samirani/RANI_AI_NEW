@@ -215,6 +215,15 @@ public class VoiceTurnRulesTest {
         assertFalse(OfflineBrain.requiresFreshWeb("سلام رانی"));
     }
 
+    @Test public void newGoldPriceWordingMustReachLiveSearch() {
+        assertTrue(OfflineBrain.requiresFreshWeb("قیمت جدید طلا"));
+        assertTrue(OfflineBrain.requiresFreshWeb("قیمت جدید طلای ۱۸ عیار چنده؟"));
+        assertTrue(OfflineBrain.requiresFreshWeb("آخرین نرخ طلا"));
+        assertFalse(OfflineBrain.requiresFreshWeb("طلا چیست؟"));
+        assertEquals("Iran 18 karat gold price today",
+                SearchQueryTranslator.translateKnown("قیمت جدید طلا"));
+    }
+
     @Test public void bitcoinPriceQueryHasKnownEnglishSearchTranslation() {
         assertEquals("Bitcoin BTC price USD today",
                 SearchQueryTranslator.translateKnown("امروز قیمت بیت کوین چند دلار است؟"));
