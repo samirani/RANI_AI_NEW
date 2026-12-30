@@ -75,6 +75,7 @@ android {
     }
 }
 
+// One bundled LLM only: Qwen3.5-0.8B Mixed48, LiteRT-LM 0.20.0+, CPU backend.
 def raniModelFiles = [
     [
         path: 'rani_models/nava_nano_q8/encoder.int8.onnx',
