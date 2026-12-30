@@ -26,7 +26,6 @@ public final class KnowledgeQueryPlanner {
                 .replace("کدوم", "کدام")
                 .replace("چیه", "چیست")
                 .replace("چی است", "چیست")
-                .replace("کجاس", "کجاست")
                 .replace("چه جوری", "چگونه")
                 .replace("چطوری", "چگونه")
                 .replaceAll("\\s+", " ").trim();

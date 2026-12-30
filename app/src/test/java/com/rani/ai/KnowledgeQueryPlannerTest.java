@@ -19,7 +19,7 @@ public class KnowledgeQueryPlannerTest {
 
     @Test public void removesQuestionTailFromCapitalSearchVariant() {
         List<String> variants = KnowledgeQueryPlanner.variants("پایتخت فرانسه کجاست");
-        assertTrue(variants.contains("پایتخت فرانسه"));
+        assertTrue("Unexpected variants: " + variants, variants.contains("پایتخت فرانسه"));
     }
 
     @Test public void normalizesArabicYehAndKafInSearchVariants() {
