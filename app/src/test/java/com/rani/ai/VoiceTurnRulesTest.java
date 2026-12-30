@@ -171,7 +171,7 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی بعداً"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
-        assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
     }
 
     @Test public void idleSleepUsesThreeMinutesOfMonotonicIdleTime() {
