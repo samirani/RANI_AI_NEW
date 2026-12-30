@@ -132,7 +132,7 @@ object OfflineSourceManager {
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val savedDirectoryType = prefs.getString(
             DOWNLOAD_DIR_TYPE_KEY, STORAGE_DOWNLOADS
-        ) ?: Environment.DIRECTORY_DOWNLOADS
+        ) ?: STORAGE_DOWNLOADS
         val downloadDirectory = app.getExternalFilesDir(savedDirectoryType)
             ?: return "فضای ذخیره‌سازی برنامه در دسترس نیست."
         val archive = File(downloadDirectory, FILE_NAME)
