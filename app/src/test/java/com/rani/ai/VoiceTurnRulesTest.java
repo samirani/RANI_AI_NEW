@@ -231,6 +231,12 @@ public class VoiceTurnRulesTest {
         assertNotNull(OfflineKnowledge.answer("نقطه جوش آب در سطح دریا چند درجه است؟"));
         assertNotNull(OfflineKnowledge.answer("آب خالص در فشار معمول سطح دریا چند درجه میجوشه؟"));
         assertTrue(OfflineKnowledge.answer("آب خالص در فشار معمول سطح دریا چند درجه میجوشه؟").contains("۱۰۰"));
+
+        // Regression coverage for the short everyday wording that previously returned "نمی‌دانم".
+        assertNotNull(OfflineKnowledge.answer("آب کی میجوشه؟"));
+        assertNotNull(OfflineKnowledge.answer("آب کی می جوشه؟"));
+        assertNotNull(OfflineKnowledge.answer("آب کی می‌جوشه؟"));
+        assertTrue(OfflineKnowledge.answer("آب کی میجوشه؟").contains("۱۰۰"));
     }
 
     @Test public void rememberSuffixStoresOnlyContentBeforeExactTerminalPhrase() {
