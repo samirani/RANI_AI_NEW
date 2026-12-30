@@ -50,6 +50,9 @@ object OfflineKnowledgeCatalog {
     )
 
     @JvmStatic
+    fun catalogEntriesForTest(): List<OfflineSourceCatalogEntry> = entries.toList()
+
+    @JvmStatic
     fun all(context: Context): List<OfflineSourceCatalogEntry> = entries.map { entry ->
         if (entry.sourceId == "geonames_cities500" &&
             OfflineKnowledgeStore.hasGeoNames(context)
