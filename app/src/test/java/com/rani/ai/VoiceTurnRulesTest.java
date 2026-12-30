@@ -182,4 +182,11 @@ public class VoiceTurnRulesTest {
         assertFalse(DeviceActions.callAnnouncement(contact).matches(".*[0-9۰-۹٠-٩].*"));
         assertFalse(DeviceActions.callAnnouncement(directNumber).matches(".*[0-9۰-۹٠-٩].*"));
     }
+
+    @Test public void offlineKnowledgeQueryDropsPersianQuestionFillersAndHasRelaxedFallback() {
+        assertEquals("شیراز*", OfflineKnowledgeStore.buildMatchQuery("شیراز در کدام کشور قرار دارد؟"));
+        assertEquals("تهران* AND ایران*", OfflineKnowledgeStore.buildMatchQuery("تهران، ایران کجاست"));
+        assertEquals("تهران* OR ایران*", OfflineKnowledgeStore.buildFallbackMatchQuery("تهران و ایران کجاست"));
+        assertNull(OfflineKnowledgeStore.buildFallbackMatchQuery("این چیست و کجا"));
+    }
 }
