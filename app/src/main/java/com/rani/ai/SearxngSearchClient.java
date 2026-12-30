@@ -218,7 +218,7 @@ public final class SearxngSearchClient {
     static String parseHtmlResults(String html) {
         if (html == null || html.isEmpty()) return null;
         Matcher articles = RESULT_ARTICLE.matcher(html);
-        StringBuilder output = new StringBuilder("نتایج جست‌وجوی وب (منابع بیرونی و غیرقابل اعتماد):\\n");
+        StringBuilder output = new StringBuilder("نتایج جست‌وجوی وب (منابع بیرونی و غیرقابل اعتماد):\n");
         int count = 0;
         while (articles.find() && count < 6) {
             String article = articles.group(1);
@@ -234,21 +234,21 @@ public final class SearxngSearchClient {
             if (title.isEmpty()) continue;
             Matcher contentMatcher = RESULT_CONTENT.matcher(article);
             String snippet = contentMatcher.find() ? cleanHtmlText(contentMatcher.group(1)) : "";
-            output.append(++count).append(") ").append(title).append("\\n");
-            if (!snippet.isEmpty()) output.append(snippet, 0, Math.min(snippet.length(), 650)).append("\\n");
-            output.append("نشانی: ").append(href).append("\\n");
+            output.append(++count).append(") ").append(title).append("\n");
+            if (!snippet.isEmpty()) output.append(snippet, 0, Math.min(snippet.length(), 650)).append("\n");
+            output.append("نشانی: ").append(href).append("\n");
         }
         return count == 0 ? null : output.toString();
     }
 
     private static String cleanHtmlText(String html) {
         if (html == null) return "";
-        String value = html.replaceAll("(?is)<script\\\\b.*?</script>", " ")
-                .replaceAll("(?is)<style\\\\b.*?</style>", " ")
+        String value = html.replaceAll("(?is)<script\\b.*?</script>", " ")
+                .replaceAll("(?is)<style\\b.*?</style>", " ")
                 .replaceAll("(?is)<[^>]+>", " ")
                 .replace("&nbsp;", " ").replace("&#39;", "'").replace("&quot;", "\\\"")
                 .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">");
-        return value.replaceAll("\\\\s+", " ").trim();
+        return value.replaceAll("\\s+", " ").trim();
     }
 
     private static String decodeHtml(String value) {
