@@ -16,10 +16,20 @@ import org.json.JSONObject;
 /** Optional SearXNG metasearch client. Search results are untrusted context for the local model. */
 public final class SearxngSearchClient {
     private static final String[] INSTANCES = {
+        // Recently listed, responsive public instances are tried first; all remain best-effort.
+        "https://search.chocolatemoo53.com",
+        "https://search.lumy.live",
+        "https://search.pi.vps.pw",
+        "https://search.canine.tools",
+        "https://searxng.canine.tools",
+        "https://searx.oloke.xyz",
+        "https://searxng.website",
+        "https://opnxng.com",
+        "https://searx.party",
+        "https://searx.ononoki.org",
         "https://priv.au",
         "https://search.rhscz.eu",
         "https://searx.rhscz.eu",
-        "https://searx.ononoki.org",
         "https://searxng.eshnetwork.space",
         "https://anonsearch.win"
     };
