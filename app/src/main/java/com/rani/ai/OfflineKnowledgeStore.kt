@@ -60,27 +60,38 @@ object OfflineKnowledgeStore {
         }
     }
 
-    /** Build a safe FTS4 prefix query from normalized Persian/English text. */
-    @JvmStatic
-    fun buildMatchQuery(rawQuery: String?): String? {
-        if (rawQuery.isNullOrBlank()) return null
+    private fun queryTokens(rawQuery: String?): List<String> {
+        if (rawQuery.isNullOrBlank()) return emptyList()
         val normalized = PersianLanguage.normalize(rawQuery)
         val stopWords = setOf(
             "چی", "چیه", "چیست", "کجاست", "کجا", "چند", "درباره", "برای", "از",
-            "به", "را", "که", "و", "در", "این", "اون", "است", "هست", "کجاست", "کجاستت", "چقدره", "چقدر",
+            "به", "را", "که", "و", "در", "این", "اون", "است", "هست", "کجاستت", "چقدره", "چقدر",
             "چگونه", "چطوری", "چطور", "کدام", "کدوم", "کشور", "شهر", "شهرهای", "اسم", "نام",
-            "and", "or", "not", "near", "the", "what",
-            "where", "when", "how", "is", "are", "of", "to", "in", "on"
+            "قرار", "دارد", "میباشد", "باشد", "هستند", "میشود",
+            "and", "or", "not", "near", "the", "what", "where", "when", "how",
+            "is", "are", "of", "to", "in", "on"
         )
-        val tokens = Regex("[\\p{L}\\p{N}]{2,}")
+        return Regex("[\\p{L}\\p{N}]{2,}")
             .findAll(normalized)
             .map { it.value.lowercase(Locale.ROOT) }
             .filter { it !in stopWords }
             .distinct()
             .take(6)
             .toList()
-        if (tokens.isEmpty()) return null
-        return tokens.joinToString(" AND ") { "$it*" }
+    }
+
+    /** Build a conservative FTS4 prefix query. */
+    @JvmStatic
+    fun buildMatchQuery(rawQuery: String?): String? {
+        val tokens = queryTokens(rawQuery)
+        return if (tokens.isEmpty()) null else tokens.joinToString(" AND ") { "$it*" }
+    }
+
+    /** Relaxed fallback used only when the strict AND query returns no records. */
+    @JvmStatic
+    fun buildFallbackMatchQuery(rawQuery: String?): String? {
+        val tokens = queryTokens(rawQuery)
+        return if (tokens.isEmpty()) null else tokens.joinToString(" OR ") { "$it*" }
     }
 
     @JvmStatic
@@ -192,35 +203,78 @@ object OfflineKnowledgeStore {
         return imported
     }
 
-    /** Returns evidence with dataset attribution/version, or null when no relevant local match exists. */
-    @JvmStatic
-    fun search(context: Context, rawQuery: String?): String? {
-        val matchQuery = buildMatchQuery(rawQuery) ?: return null
+    private data class SearchHit(
+        val title: String,
+        val content: String,
+        val sourceName: String,
+        val version: String,
+        val license: String,
+        val attribution: String,
+        val score: Int
+    )
+
+    private fun queryHits(context: Context, matchQuery: String, rawQuery: String?): List<SearchHit> {
+        val tokens = queryTokens(rawQuery)
         val db = helper(context).readableDatabase
-        val output = StringBuilder()
-        var count = 0
+        val hits = ArrayList<SearchHit>()
         db.rawQuery(
-            "SELECT title, content, source_version, attribution " +
-                "FROM $FTS_TABLE WHERE $FTS_TABLE MATCH ? LIMIT 5",
+            "SELECT $FTS_TABLE.title, $FTS_TABLE.content, $FTS_TABLE.source_version, " +
+                "$FTS_TABLE.attribution, $SOURCE_TABLE.display_name, $SOURCE_TABLE.license " +
+                "FROM $FTS_TABLE LEFT JOIN $SOURCE_TABLE " +
+                "ON $FTS_TABLE.source_id = $SOURCE_TABLE.source_id " +
+                "WHERE $FTS_TABLE MATCH ? LIMIT 40",
             arrayOf(matchQuery)
         ).use { cursor ->
             while (cursor.moveToNext()) {
                 val title = cursor.getString(0) ?: continue
                 val content = cursor.getString(1) ?: ""
-                val version = cursor.getString(2) ?: "نامشخص"
-                val attribution = cursor.getString(3) ?: GEONAMES_ATTRIBUTION
-                if (count == 0) {
-                    output.append("شواهد بازیابی‌شده از پایگاه دانش آفلاین. ")
-                    output.append("منبع: ").append(attribution)
-                        .append("؛ مجوز: ").append(GEONAMES_LICENSE)
-                        .append("؛ تاریخ دریافت فایل: ").append(version.removePrefix("received-")).append(".\n")
+                val normalizedTitle = PersianLanguage.normalize(title).lowercase(Locale.ROOT)
+                val normalizedContent = PersianLanguage.normalize(content).lowercase(Locale.ROOT)
+                val score = tokens.sumOf { token ->
+                    (if (normalizedTitle.contains(token)) 4 else 0) +
+                        (if (normalizedContent.contains(token)) 1 else 0)
                 }
-                output.append("- ").append(title).append(": ")
-                    .append(content.take(900)).append("\n")
-                count++
+                hits.add(
+                    SearchHit(
+                        title = title,
+                        content = content,
+                        sourceName = cursor.getString(4) ?: "منبع دانش",
+                        version = cursor.getString(2) ?: "نامشخص",
+                        license = cursor.getString(5) ?: "نامشخص",
+                        attribution = cursor.getString(3) ?: "نامشخص",
+                        score = score
+                    )
+                )
             }
         }
-        return if (count == 0) null else output.toString().take(5200)
+        return hits
+    }
+
+    /** Returns ranked, source-attributed evidence, or null when no local match exists. */
+    @JvmStatic
+    fun search(context: Context, rawQuery: String?): String? {
+        val strictQuery = buildMatchQuery(rawQuery) ?: return null
+        var hits = queryHits(context, strictQuery, rawQuery)
+        if (hits.isEmpty()) {
+            val fallbackQuery = buildFallbackMatchQuery(rawQuery) ?: return null
+            hits = queryHits(context, fallbackQuery, rawQuery)
+        }
+        val selected = hits
+            .sortedByDescending { it.score }
+            .distinctBy { it.sourceName + "|" + it.title }
+            .take(5)
+        if (selected.isEmpty()) return null
+
+        val output = StringBuilder("شواهد بازیابی‌شده از منابع دانش آفلاین:\n")
+        selected.forEach { hit ->
+            output.append("- ").append(hit.title).append(": ")
+                .append(hit.content.take(750)).append("\n")
+            output.append("  منبع: ").append(hit.sourceName)
+                .append("؛ مجوز: ").append(hit.license)
+                .append("؛ نسخه: ").append(hit.version)
+                .append("؛ انتساب: ").append(hit.attribution).append("\n")
+        }
+        return output.toString().take(5200)
     }
 
     private fun countryNameFa(code: String): String = when (code) {
