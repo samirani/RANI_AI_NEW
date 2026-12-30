@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Probe public SearXNG JSON endpoints before RANI integration.
+"""Probe the same SearXNG JSON/HTML and DuckDuckGo paths used by RANI.
 
-This checks reachability from the GitHub Actions runner, not from the POCO F3
-or the user's Iranian mobile network. A passing result is only a candidate
-for a later on-device/network-specific test.
+Results describe only the GitHub runner network. A passing result is not proof
+that the user's phone or mobile carrier can reach the same public endpoints.
 """
 from __future__ import annotations
 
+import html
 import json
+import re
 import sys
 import time
 from urllib.error import HTTPError, URLError
@@ -15,72 +16,157 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 CANDIDATES = (
-    "https://priv.au",
-    "https://search.rhscz.eu",
-    "https://searx.rhscz.eu",
+    "https://search.chocolatemoo53.com",
+    "https://search.lumy.live",
+    "https://search.pi.vps.pw",
+    "https://search.canine.tools",
+    "https://searxng.canine.tools",
+    "https://searx.oloke.xyz",
+    "https://searxng.website",
+    "https://opnxng.com",
+    "https://searx.party",
     "https://searx.ononoki.org",
-    "https://searxng.eshnetwork.space",
-    "https://anonsearch.win",
 )
 QUERIES = (
     ("fa", "آزمایش موتور جستجوی رانی"),
     ("en", "SearXNG JSON search API test"),
 )
-TIMEOUT_SECONDS = 12
+TIMEOUT_SECONDS = 6
+
+
+def parse_searx_html(payload: bytes) -> int:
+    text = payload.decode("utf-8", errors="replace")
+    if any(marker in text.lower() for marker in ("anomaly-modal", "challenge-form", "captcha")):
+        return 0
+    articles = re.findall(
+        r"""(?is)<article\b[^>]*class=['"][^'"]*result[^'"]*['"][^>]*>(.*?)</article>""",
+        text,
+    )
+    count = 0
+    for article in articles:
+        for href, title in re.findall(
+            r"""(?is)<a\b[^>]*href=['"]([^'"]+)['"][^>]*>(.*?)</a>""",
+            article,
+        ):
+            clean_title = html.unescape(re.sub(r"(?is)<[^>]+>", " ", title)).strip()
+            if href.startswith("https://") and clean_title:
+                count += 1
+                break
+    return count
 
 
 def probe_instance(base_url: str) -> tuple[bool, list[str]]:
     messages: list[str] = []
     successful_queries = 0
     for language, query in QUERIES:
+        started = time.monotonic()
         params = urlencode({"q": query, "format": "json", "language": language, "safesearch": 1})
-        url = f"{base_url.rstrip('/')}/search?{params}"
+        json_url = f"{base_url.rstrip('/')}/search?{params}"
+        json_ok = False
+        try:
+            request = Request(
+                json_url,
+                headers={"Accept": "application/json", "User-Agent": "RANI-AI-SearXNG-preflight/1.0"},
+            )
+            with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                data = json.loads(response.read(2_000_000).decode("utf-8"))
+            results = data.get("results") if isinstance(data, dict) else None
+            if isinstance(results, list) and results:
+                messages.append(f"{language}: JSON OK, {len(results)} results")
+                json_ok = True
+        except HTTPError as exc:
+            messages.append(f"{language}: JSON HTTP {exc.code}")
+        except (URLError, TimeoutError) as exc:
+            messages.append(f"{language}: JSON network error: {exc}")
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+            messages.append(f"{language}: JSON unavailable: {exc}")
+
+        if json_ok:
+            successful_queries += 1
+            continue
+
+        # Public instances often disable JSON but still provide normal HTML.
+        html_url = f"{base_url.rstrip('/')}/search?" + urlencode(
+            {"q": query, "language": language, "safesearch": 1}
+        )
+        try:
+            request = Request(
+                html_url,
+                headers={
+                    "Accept": "text/html,application/xhtml+xml",
+                    "User-Agent": "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36",
+                },
+            )
+            with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                count = parse_searx_html(response.read(2_000_000))
+            if count:
+                successful_queries += 1
+                messages.append(f"{language}: HTML fallback OK, {count} results")
+            else:
+                messages.append(f"{language}: HTML fallback had no parseable safe results")
+        except HTTPError as exc:
+            messages.append(f"{language}: HTML fallback HTTP {exc.code}")
+        except (URLError, TimeoutError) as exc:
+            messages.append(f"{language}: HTML fallback network error: {exc}")
+        elapsed = time.monotonic() - started
+        if elapsed > TIMEOUT_SECONDS * 2 + 1:
+            messages.append(f"{language}: exceeded expected time budget ({elapsed:.1f}s)")
+    return successful_queries == len(QUERIES), messages
+
+
+def probe_duckduckgo() -> tuple[bool, list[str]]:
+    messages: list[str] = []
+    passed = 0
+    for language, query in QUERIES:
+        address = "https://html.duckduckgo.com/html/?" + urlencode({"q": query, "kl": "wt-wt"})
         request = Request(
-            url,
+            address,
             headers={
-                "Accept": "application/json",
-                "User-Agent": "RANI-AI-SearXNG-preflight/1.0",
+                "User-Agent": "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36",
+                "Accept": "text/html,application/xhtml+xml",
+                "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
+                "Referer": "https://html.duckduckgo.com/",
             },
         )
-        started = time.monotonic()
         try:
             with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
-                status = response.status
-                content_type = response.headers.get("Content-Type", "")
-                payload = response.read(2_000_000)
-            elapsed = time.monotonic() - started
-            if status != 200:
-                messages.append(f"{language}: HTTP {status} ({elapsed:.1f}s)")
+                text = response.read(650_000).decode("utf-8", errors="replace")
+            if any(marker in text.lower() for marker in ("anomaly-modal", "challenge-form", "captcha")):
+                messages.append(f"{language}: challenge/captcha")
                 continue
-            data = json.loads(payload.decode("utf-8"))
-            results = data.get("results") if isinstance(data, dict) else None
-            if not isinstance(results, list):
-                messages.append(f"{language}: response has no JSON results array ({content_type})")
-                continue
-            successful_queries += 1
-            messages.append(f"{language}: JSON OK, {len(results)} results, {elapsed:.1f}s")
+            anchors = re.findall(
+                r"""(?is)<a\b([^>]*)href=['"]([^'"]+)['"][^>]*>(.*?)</a>""",
+                text,
+            )
+            results = [item for item in anchors if "result__a" in item[0] and item[1].startswith("https://")]
+            if results:
+                passed += 1
+                messages.append(f"{language}: HTML OK, {len(results)} results")
+            else:
+                messages.append(f"{language}: no parseable result links")
         except HTTPError as exc:
             messages.append(f"{language}: HTTP {exc.code}")
         except (URLError, TimeoutError) as exc:
             messages.append(f"{language}: network error: {exc}")
-        except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
-            messages.append(f"{language}: invalid JSON: {exc}")
-        except Exception as exc:  # report unexpected endpoint/probe failures
-            messages.append(f"{language}: probe error: {type(exc).__name__}: {exc}")
-    return successful_queries == len(QUERIES), messages
+    return passed == len(QUERIES), messages
 
 
 def main() -> int:
     passed = 0
-    print("SearXNG pre-integration probe — GitHub runner network only")
+    print("SearXNG JSON/HTML and DuckDuckGo pre-integration probe — GitHub runner network only")
     for base_url in CANDIDATES:
         ok, messages = probe_instance(base_url)
-        print(f"\n[{ 'PASS' if ok else 'FAIL' }] {base_url}")
+        print(f"\n[{'PASS' if ok else 'FAIL'}] {base_url}")
         for message in messages:
             print(f"  - {message}")
         passed += int(ok)
-    print(f"\nSummary: {passed}/{len(CANDIDATES)} instances passed both Persian and English JSON probes.")
-    print("Do not integrate based on this probe alone; repeat from the target phone/network.")
+    ddg_ok, ddg_messages = probe_duckduckgo()
+    print(f"\n[{'PASS' if ddg_ok else 'FAIL'}] DuckDuckGo HTML fallback")
+    for message in ddg_messages:
+        print(f"  - {message}")
+    passed += int(ddg_ok)
+    print(f"\nSummary: {passed}/{len(CANDIDATES) + 1} providers passed both Persian and English probes.")
+    print("This is GitHub-runner evidence only; repeat from the target phone/network.")
     return 0 if passed else 1
 
 
