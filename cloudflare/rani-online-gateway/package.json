@@ -1,0 +1,6 @@
+{
+  "name": "rani-online-search-gateway",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
