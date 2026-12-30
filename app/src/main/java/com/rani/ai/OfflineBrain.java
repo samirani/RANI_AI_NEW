@@ -103,7 +103,7 @@ public final class OfflineBrain {
         String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
 
         // Search installed open-data packages before asking the local model when enabled.
-        // Retrieved records are evidence only; the model must assess relevance and cite the source.
+        // Retrieved records are private evidence only; assess relevance internally and never expose source names, links, or page details.
         boolean offlineKnowledgeEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("offline_knowledge_enabled", true);
         String offlineEvidence = offlineKnowledgeEnabled
