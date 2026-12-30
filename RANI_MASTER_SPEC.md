@@ -49,3 +49,31 @@
 - تحت هیچ شرایطی شاخهٔ جدید ساخته نشود؛ این ممنوعیت حتی در صورت خراب‌شدن برنامه یا نیاز به بازیابی و اصلاح فوری نیز برقرار است.
 - در صورت بروز خرابی، بررسی و اصلاح باید مستقیماً روی `main` و با حفظ سوابق commit انجام شود؛ ساخت شاخهٔ موقت، پشتیبان یا آزمایشی مجاز نیست.
 - این سیاست جایگزین هر گردش‌کار قبلی مبتنی بر ایجاد شاخهٔ جدید است و باید در تمام اقدامات بعدی پروژه رعایت شود.
+
+
+## ممیزی کامل‌بودن main پیش از حذف شاخه‌های اضافی — 2026-12-30 10:02:23 (Asia/Tehran, UTC+03:30)
+
+### نتیجهٔ تصمیمی
+- ممیزی شاخهٔ اصلی `main` و مقایسهٔ هر ۲۶ شاخهٔ دیگر با آن انجام شد. نتیجه: مخزن `main` هنوز همهٔ تغییرات قابل‌مشاهده در شاخه‌های دیگر را در خود ندارد؛ بنابراین حذف همهٔ شاخه‌های اضافی در این مرحله ایمن نیست و هیچ شاخه‌ای در این مرحله حذف نشد.
+- HEAD شاخهٔ `main` هنگام ممیزی: `800fb77bac9a592281d15b5fb791fd74fd148edb`.
+- درخت فایل main شامل ۸۴ ورودی و بدون truncation بود. فایل‌های اصلی برنامه، Gradle build files، manifest، تست‌ها و workflowهای CI/APK موجودند.
+
+### تغییرات مهمی که هنوز باید تعیین تکلیف شوند
+- `device/poco-f3-android13-compat`: دارای ۸۲ commit جلوتر در مقایسه و تغییرات قابل‌توجه در Manifest، AudioRecorder، DeviceActions، VoiceService، OfflineBrain و موارد دیگر؛ فایل‌های `ContactCallResolver.java`، `RaniNeuralTTS.java` و مستند سازگاری POCO F3 در main دیده نشدند.
+- `feature/owner-speaker-verification-sherpa`: شامل `SpeakerEmbeddingEngine.kt`، `SpeakerVerifier.kt`، تست و workflow آزمایشی؛ این فایل‌ها در فهرست main دیده نشدند. PR #13 باز است.
+- `feature/persian-offline-piper-tts`: شامل `PiperOfflineSpeaker.kt` و تغییرات مهم در RaniTTS و build؛ فایل Piper در main دیده نشد. PR #3 باز است.
+- `feature/offline-hybrid-knowledge-engine` و `feature/offline-hybrid-knowledge-engine-ci`: تغییرات در موتور دانش آفلاین، مدیریت منابع، جست‌وجو و خواندن صفحات؛ بخشی از فایل‌ها در main وجود دارند اما اختلاف نسخه‌ها و کدهای باقیمانده باید خط‌به‌خط ارزیابی شوند.
+- شاخه‌های `feature/replace-vosk-shenava`، `feature/shenava-rizeh-asr`، `feature/speaker-verification-spike`، `rani-v2-clean`، `rani-v2-real-assistant`، `rani-v2.2-voice-fix`، `upgrade/agp-9.4.1-gradle-9.8.1-diagnostics`، `prebuild/final-audit-2026-12-28` و `work/rani-fixes-2026-12-30` نیز اختلاف‌های کدی یا build/workflow دارند و نباید بدون بررسی محتوای دقیق حذف شوند.
+- ۱۰ PR باز شناسایی شد: #19، #13، #12، #11، #10، #9، #8، #7، #6 و #3. چند PR هنوز به شاخه‌های اضافی وابسته‌اند.
+- بعضی شاخه‌ها صرفاً عقب‌تر از main هستند و commit منحصربه‌فرد جلوتر ندارند؛ با این حال چون شرط «کامل‌بودن کل پروژه روی main» برقرار نیست، در این مرحله هیچ شاخه‌ای حذف نشد.
+
+### آمادگی ساخت APK از main
+- workflow ساخت APK در `.github/workflows/build-apk.yml` موجود است و دستی اجرا می‌شود؛ ورودی `confirm_build=true` لازم است.
+- workflow جاوای ۱۷ و Gradle ۸.۱۴.۹ را نصب می‌کند، تست‌های unit و lint را اجرا می‌کند، مدل‌های ASR و LLM را از revisionهای pin‌شده دریافت و با SHA-256 بررسی می‌کند، سپس `:app:assembleDebug` را اجرا و APK را به‌عنوان artifact بارگذاری می‌کند.
+- فایل‌های `gradlew` و `gradle/wrapper/gradle-wrapper.properties` در main موجود نیستند؛ workflow فعلی این کمبود را با نصب Gradle در runner جبران می‌کند. ساخت محلی با wrapper آماده نیست.
+- آخرین اجرای بررسی داخلی پس از ادغام PR #21 موفق بود: run `52694764832`, commit `a0813030bd2a794e453537bc86ac264ce33984ee`, نتیجهٔ unit/lint و search probe موفق.
+- آخرین APK موفق موجود از run `52690002742` و commit `7d92993c8e0ebca41a271c57e286a4f63887a300` ساخته شده؛ این build پیش از ادغام PR #21 بوده است. پس از ادغام PR #21 هنوز APK تازه‌ای ساخته نشده و تست روی POCO F3 نیز انجام نشده است.
+- جمع‌بندی: زیرساخت workflow برای تلاش ساخت APK روی main حاضر است، اما build تازه روی HEAD پس از PR #21 هنوز تأیید نشده؛ همچنین کامل‌بودن تمام قابلیت‌های پروژه از نظر شاخه‌ها تأیید نمی‌شود.
+
+### اقدام بعدی ایمن
+- هیچ شاخه‌ای حذف نشود تا اختلاف‌های کد و فایل‌های منحصربه‌فرد هر شاخه بررسی و هر قابلیت لازم، در صورت تأیید، مستقیماً روی `main` حفظ و آزمون شود. هیچ شاخهٔ جدیدی ساخته نشود.
