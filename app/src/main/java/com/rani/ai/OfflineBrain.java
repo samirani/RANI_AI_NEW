@@ -110,9 +110,6 @@ public final class OfflineBrain {
 
         String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
 
-        // Time-sensitive requests must use the live-search path rather than a potentially stale parametric answer.
-        if (requiresFreshWeb(command)) return onlineFallback(context, userText);
-
         // Search installed open-data packages before asking the local model when enabled.
         // Retrieved records are private evidence only; assess relevance internally and never expose source names, links, or page details.
         boolean offlineKnowledgeEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
@@ -128,7 +125,10 @@ public final class OfflineBrain {
         // No network request is made when the local model returns a usable decision.
         String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
         String localAnswer = handleAiDecision(context, localDecision);
-        if (localAnswer != null) return localAnswer;
+        // Local memory and installed offline knowledge are always consulted before web.
+        // Fresh-information requests may still use the web after the local model declines or lacks grounded local evidence.
+        if (localAnswer != null && (!requiresFreshWeb(command)
+                || (offlineEvidence != null && !offlineEvidence.trim().isEmpty()))) return localAnswer;
 
         return onlineFallback(context, userText);
     }
@@ -148,7 +148,12 @@ public final class OfflineBrain {
         if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
-        String searchContext = SearxngSearchClient.search(context, userText);
+        // Secure provider gateway: Brave is primary and Exa is server-side fallback.
+        // Provider credentials never ship in the APK; if the gateway is not configured, legacy paths remain available.
+        String searchContext = OnlineSearchGatewayClient.search(context, userText);
+        if (searchContext == null || searchContext.trim().isEmpty()) {
+            searchContext = SearxngSearchClient.search(context, userText);
+        }
         if (searchContext == null || searchContext.trim().isEmpty()) {
             searchContext = DuckDuckGoHtmlSearchClient.search(userText);
         }
