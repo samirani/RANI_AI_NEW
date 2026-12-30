@@ -20,7 +20,7 @@ public final class MemoryRelevanceMatcher {
     public static double score(String question, String fact) {
         String normalizedQuestion = normalize(question);
         String normalizedFact = normalize(fact);
-        if (asksOwnName(normalizedQuestion) && isOwnNameFact(normalizedFact)) return 0.96;
+        if (asksOwnName(normalizedQuestion)) return isOwnNameFact(normalizedFact) ? 0.96 : 0.0;
         if (asksChildrenNames(normalizedQuestion) && hasDaughterFact(normalizedFact)) return 0.92;
         if (asksDaughterCount(normalizedQuestion) && hasDaughterFact(normalizedFact)) return 0.90;
         Set<String> q = tokens(question);
