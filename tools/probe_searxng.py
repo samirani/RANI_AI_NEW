@@ -80,6 +80,8 @@ def probe_instance(base_url: str) -> tuple[bool, list[str]]:
             messages.append(f"{language}: JSON network error: {exc}")
         except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
             messages.append(f"{language}: JSON unavailable: {exc}")
+        except Exception as exc:
+            messages.append(f"{language}: JSON probe error: {type(exc).__name__}: {exc}")
 
         if json_ok:
             successful_queries += 1
@@ -108,6 +110,8 @@ def probe_instance(base_url: str) -> tuple[bool, list[str]]:
             messages.append(f"{language}: HTML fallback HTTP {exc.code}")
         except (URLError, TimeoutError) as exc:
             messages.append(f"{language}: HTML fallback network error: {exc}")
+        except Exception as exc:
+            messages.append(f"{language}: HTML fallback probe error: {type(exc).__name__}: {exc}")
         elapsed = time.monotonic() - started
         if elapsed > TIMEOUT_SECONDS * 2 + 1:
             messages.append(f"{language}: exceeded expected time budget ({elapsed:.1f}s)")
@@ -148,6 +152,8 @@ def probe_duckduckgo() -> tuple[bool, list[str]]:
             messages.append(f"{language}: HTTP {exc.code}")
         except (URLError, TimeoutError) as exc:
             messages.append(f"{language}: network error: {exc}")
+        except Exception as exc:
+            messages.append(f"{language}: probe error: {type(exc).__name__}: {exc}")
     return passed == len(QUERIES), messages
 
 
@@ -206,6 +212,8 @@ def probe_alternative_html() -> tuple[int, list[str]]:
                 messages.append(f"{name}/{language}: HTTP {exc.code}")
             except (URLError, TimeoutError) as exc:
                 messages.append(f"{name}/{language}: network error: {exc}")
+            except Exception as exc:
+                messages.append(f"{name}/{language}: probe error: {type(exc).__name__}: {exc}")
         if language_passes == len(QUERIES):
             passed += 1
     return passed, messages
