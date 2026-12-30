@@ -1162,3 +1162,11 @@
 - وضعیت CI در لحظه ثبت: run شماره 600، ID `52744113465`، commit `3a27f7d35d11990bbbc3a60635e087adaefe8f5f` در حالت pending بود؛ بنابراین هیچ نتیجه موفقیت تست جدید ادعا نمی‌شود. runهای 598/599 به‌علت commitهای بعدی صف/لغو شده بودند.
 - مرز استقرار: سورس Worker در GitHub بارگذاری شده، اما Worker هنوز در حساب Cloudflare deploy نشده است؛ URL و client token واقعی هنوز ساخته/وارد نشده‌اند. برای فعال‌سازی زنده باید حساب Cloudflare و کلیدهای ارائه‌دهنده Brave/Exa در قالب Worker secrets، و `RANI_CLIENT_TOKEN` تنظیم شود؛ سپس URL و token در تنظیمات رانی وارد گردد. هیچ API key یا هزینه‌ای در مخزن قرار نگرفت و هیچ خرید اعتباری انجام نشد.
 - تست end-to-end با provider keys و شبکه POCO F3 و ساخت APK جدید هنوز انجام نشده است. بارگذاری سورس در main به معنی فعال‌شدن سرویس آنلاین روی گوشی نیست.
+
+
+## نتیجه اولیه CI درگاه آنلاین و اصلاح ذخیره تنظیمات — 2026-12-30 15:22:27 (Asia/Tehran, UTC+03:30)
+- GitHub Actions run شماره 598، ID `52744060214`، commit `81005668a5d5ad48cadb64d175c0f0009b02945c` با `completed/success` تمام شد. مرحله Node با عنوان `Test secure online search gateway` موفق شد و Gradle `:app:testDebugUnitTest :app:lintDebug` نیز موفق شد؛ workflow صراحتاً APK نساخته است. تست probe عمومی SearXNG در workflow informational و continue-on-error است و موفقیت job آن، سلامت providerهای وب را اثبات نمی‌کند.
+- اصلاح تکمیلی کلاینت/UI: commit `31884b109d1c1494afe4b36eb680ec0073c30a84` باعث می‌شود هنگام تغییر URL، توکن قبلی رمزنگاری‌شده حفظ شود اگر فیلد توکن خالی بماند؛ commit `79d4d90f712660a2937701004b0717dc3427fa6c` پیام UI را با این رفتار هماهنگ کرد.
+- CI پس از اصلاحات اخیر: run شماره 601، ID `52744242859`، commit `31884b109d1c1494afe4b36eb680ec0073c30a84` در حال اجرا؛ run شماره 602، ID `52744256711`، commit نهایی UI `79d4d90f712660a2937701004b0717dc3427fa6c` در حالت pending بود. نتیجه این دو اجرا هنوز اعلام نمی‌شود.
+- وضعیت فعال‌سازی همچنان: کد و تست‌ها در main بارگذاری شده‌اند، اما Cloudflare Worker deploy نشده و هیچ provider key/token زنده تنظیم نشده است. درگاه آنلاین هنوز روی گوشی فعال و end-to-end تأییدشده نیست؛ هیچ APK جدیدی ساخته نشده است.
+- فقط شاخه main استفاده شده؛ شاخه جدیدی ساخته نشده است.
