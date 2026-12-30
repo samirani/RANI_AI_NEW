@@ -48,13 +48,13 @@ public final class OnlineSearchGatewayClient {
         try {
             SharedPreferences.Editor editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
             editor.putString(ENDPOINT, normalized);
-            if (secret.isEmpty()) {
+            if (normalized.isEmpty()) {
                 editor.remove(TOKEN_IV).remove(TOKEN_CIPHER);
-            } else {
+            } else if (!secret.isEmpty()) {
                 byte[][] encrypted = encrypt(secret);
                 editor.putString(TOKEN_IV, Base64.encodeToString(encrypted[0], Base64.NO_WRAP));
                 editor.putString(TOKEN_CIPHER, Base64.encodeToString(encrypted[1], Base64.NO_WRAP));
-            }
+            } // A blank token keeps an existing encrypted token when only the URL is changed.
             editor.apply();
             return true;
         } catch (Exception ignored) {
