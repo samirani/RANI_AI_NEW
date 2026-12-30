@@ -170,4 +170,16 @@ public class VoiceTurnRulesTest {
         assertFalse(OnlineFallbackPolicy.isExecutionFailure("چراغ‌قوه روشن شد."));
         assertFalse(OnlineFallbackPolicy.isExecutionFailure("شماره‌گیر باز شد تا خودت تماس را آغاز کنی."));
     }
+
+    @Test public void outgoingCallUsesShortNumberFreeAnnouncementAfterSpeechMarker() {
+        String contact = "\\u0001RANI_CALL_AFTER_SPEECH:contact";
+        String directNumber = "\\u0001RANI_CALL_AFTER_SPEECH:number";
+        assertTrue(DeviceActions.isCallAfterSpeechResult(contact));
+        assertTrue(DeviceActions.isCallAfterSpeechResult(directNumber));
+        assertFalse(DeviceActions.isCallAfterSpeechResult("مخاطب رو پیدا کردم"));
+        assertEquals("مخاطب رو پیدا کردم", DeviceActions.callAnnouncement(contact));
+        assertEquals("شماره رو دریافت کردم", DeviceActions.callAnnouncement(directNumber));
+        assertFalse(DeviceActions.callAnnouncement(contact).matches(".*[0-9۰-۹٠-٩].*"));
+        assertFalse(DeviceActions.callAnnouncement(directNumber).matches(".*[0-9۰-۹٠-٩].*"));
+    }
 }
