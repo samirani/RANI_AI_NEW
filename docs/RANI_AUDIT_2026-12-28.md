@@ -3512,3 +3512,136 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - خطاهای shell در step خلاصه‌سازی نهایی به‌علت backtickهای داخل echo در لاگ دیده شد، اما step و کل job با موفقیت خاتمه یافتند و پس از آن artifact نیز با موفقیت بارگذاری شد؛ این خطاها build/APK را ناموفق نکرده‌اند.
 - بازبینی سورس فعلی همچنان نشان می‌دهد `VoiceTurnRules.endsWithOk` و `stripTrailingOk` فقط «اوکی» را می‌شناسند و «اکی» را نه؛ `DeviceActions.prepareCall` شماره را در label و پاسخ برمی‌گرداند و تماس را پشت تأیید جداگانه قرار می‌دهد؛ `OfflineBrain.onlineFallback` در مسیر شکست مدل متن خام نتایج جست‌وجو را با احتمال URL برمی‌گرداند؛ و جست‌وجوی دانش همچنان AND اجباری FTS4 با سقف پنج نتیجه و بدون رتبه‌بندی صریح است.
 - نتیجه: APK Debug واقعاً ساخته و artifact آن تأیید شده است؛ اما این به معنی رفع خطاهای رفتاری، قبولی runtime، نصب و آزمون روی POCO F3 یا آماده‌بودن Release نیست. تا این نوبت هیچ کد برنامه تغییر نکرده است. قواعد حفاظت از نسخهٔ سالم و نیاز به تکمیل ممیزی/تأیید تغییر مشخص همچنان برقرار است.
+
+
+## شروع اصلاحات ایزوله در شاخهٔ کاری — 2026-12-30T03:01:18.276Z
+- کاربر صریحاً اجازه داد اصلاحات در شاخهٔ جداگانه انجام شوند و شاخهٔ `main` تا تأیید نهایی دست‌نخورده بماند.
+- شاخهٔ `work/rani-fixes-2026-12-30` از HEAD زندهٔ `main` یعنی `88fa52adebf80b6cd642a1c16fa483fe0e65204e` ساخته شد؛ هیچ تغییری روی `main` انجام نشد.
+- نخستین اصلاح محدود: `VoiceTurnRules.endsWithOk` و `stripTrailingOk` اکنون هر دو املای مستقل «اوکی» و «اکی» را فقط در انتهای متن می‌پذیرند و فقط همان واژهٔ پایانی را حذف می‌کنند؛ حضور هرکدام در میانهٔ جمله همچنان پایان نوبت نیست. قواعد خواب نیز از همان تشخیص مشترک استفاده می‌کند.
+- تست‌های واحد افزوده‌شده: هر دو املای پایانی، حالت مستقل، نشانه‌گذاری انتهایی، عدم پذیرش در میانهٔ جمله، حذف فقط واژهٔ انتهایی و فرمان خواب با هر دو املا.
+- فایل‌های تغییرکرده فقط `app/src/main/java/com/rani/ai/VoiceTurnRules.java` و `app/src/test/java/com/rani/ai/VoiceTurnRulesTest.java` هستند. هیچ تغییر دیگری در برنامه، تنظیمات، وابستگی‌ها، مجوزها، manifest یا APK انجام نشده است.
+- commitهای شاخه: `27a51a8ce73418923ed00f2df7e4149babd1bef8` (اصلاح قاعده) و `eb7cc87a009363fd72b4051b2272b3bc0fa0492f` (تست‌ها).
+- اجرای Gradle محلی/دستگاهی از این محیط ممکن نیست. workflow فعلی روی pull request به `main` تست واحد و lint را اجرا می‌کند؛ نتیجهٔ خودکار تا ایجاد PR و تکمیل Actions هنوز تأیید نشده است. بنابراین این اصلاح فعلاً «کد و تست افزوده‌شده» است، نه «تست اجراشده و قبول‌شده».
+- شاخهٔ `main` عمداً دست‌نخورده باقی مانده و هیچ APK جدیدی تولید نشده است.
+
+
+## نتیجهٔ CI برای اصلاح واژهٔ پایان — 2026-12-30T03:03:07.916Z
+- اجرای GitHub Actions با شناسهٔ `52667551167` برای PR شمارهٔ ۱۹ و commit `d94c64a359ee8cb3b3f234c9532e88f6ccd57bfd` با وضعیت `success` تکمیل شد.
+- لاگ اجرای Gradle صریحاً `BUILD SUCCESSFUL in 42s` را نشان می‌دهد. هر دو task `:app:testDebugUnitTest` و `:app:lintDebug` موفق شدند؛ task ساخت APK اجرا نشد.
+- بنابراین تست‌های واحد افزوده‌شده برای «اوکی/اکی» و Lint در CI قبول شدند. این نتیجه آزمون واقعی صوتی روی گوشی، callback تکراری در runtime، تماس تلفنی یا عملکرد دستگاه را پوشش نمی‌دهد.
+- PR شمارهٔ ۱۹ همچنان Draft و باز است؛ merge نشده است. شاخهٔ `main` تغییری نکرده است.
+
+
+## اصلاح سیاست نمایش منابع آنلاین — 2026-12-30T03:04:15.344Z
+- نیازمندی کاربر: پاسخ مبتنی بر جست‌وجوی آنلاین باید مستقیم و بدون معرفی سایت، صفحه، لینک یا URL باشد؛ نمایش منبع فقط در صورت درخواست صریح کاربر مجاز است.
+- `OnlineFallbackPolicy.requestsSources` افزوده شد تا درخواست صریح لینک/منبع/رفرنس/ارجاع/صفحه اینترنتی را تشخیص دهد.
+- در `OfflineBrain.onlineFallback` اگر مدل محلی نتواند پاسخ قابل‌استفاده بسازد، نتایج خام جست‌وجو فقط هنگام درخواست صریح منبع نمایش داده می‌شوند؛ در سؤال عادی پاسخ امن «نمی‌دونم» برگردانده می‌شود و URL خام افشا نمی‌شود.
+- دستورهای سیستم و بخش شواهد `LocalLanguageEngine` تغییر کردند تا مدل در پاسخ عادی نام منبع، نسخه، سایت، صفحه و لینک را نیاورد و فقط در صورت درخواست صریح کاربر آن‌ها را ذکر کند.
+- تست واحد برای تشخیص درخواست صریح منبع و رد پرسش عادی اضافه شد. اجرای CI این تغییر هنوز در انتظار است؛ نتیجهٔ قبلی CI فقط اصلاح واژهٔ پایان را پوشش می‌داد.
+- تغییرات روی شاخهٔ کاری و PR شمارهٔ ۱۹ هستند؛ هیچ تغییری روی `main` یا APK اعمال نشده است.
+
+
+## نتیجهٔ CI برای سیاست نمایش منابع آنلاین — 2026-12-30T03:06:01.638Z
+- اجرای GitHub Actions با شناسهٔ `52667922403` برای PR شمارهٔ ۱۹ و کد منبع commit `733058830db54e6b0d2058b2b73985897991d5ee` با وضعیت موفق تکمیل شد.
+- لاگ Gradle صریحاً `BUILD SUCCESSFUL in 41s` را نشان می‌دهد؛ taskهای `:app:testDebugUnitTest` و `:app:lintDebug` هر دو موفق شدند. APK ساخته نشد.
+- تست واحد تشخیص درخواست صریح منبع/لینک نیز در همین اجرای موفق گنجانده شده است. این آزمون CI صحت منطق و lint را بررسی می‌کند؛ کیفیت پاسخ مدل روی پرسش‌های واقعی اینترنتی و دستگاه هنوز به آزمون runtime نیاز دارد.
+- شاخهٔ `main` همچنان روی commit پایهٔ `88fa52adebf80b6cd642a1c16fa483fe0e65204e` قرار دارد و تغییر نکرده است؛ PR شمارهٔ ۱۹ باز و Draft است و merge نشده.
+
+
+## درخواست ساخت APK آزمایشی — 2026-12-30T03:08:23.658Z
+- کاربر اجازه/درخواست شروع ساخت APK را داد.
+- هدف امن فعلی: ساخت APK آزمایشی Debug از شاخهٔ ایزولهٔ `work/rani-fixes-2026-12-30`، نه از `main`؛ شاخهٔ `main` باید بدون تغییر بماند.
+- workflow `.github/workflows/build-apk.yml` فقط با `workflow_dispatch` و ورودی اجباری `confirm_build=true` اجرا می‌شود؛ در آن، تست واحد، lint، دریافت و بررسی اندازه/SHA-256 مدل‌ها و `:app:assembleDebug` انجام می‌شود.
+- ابزار GitHub متصل در این نشست امکان خواندن workflow/run و artifact را دارد، اما اکشن dispatch دستی workflow در ابزارهای موجود ارائه نشده است؛ بنابراین از این نشست اجرای build شروع نشده و نباید ادعای شروع یا موفقیت ساخت شود.
+- اقدام لازم برای شروع: در GitHub Actions، workflow با نام `RANI AI Manual APK Build` را باز کنید، branch را روی `work/rani-fixes-2026-12-30` قرار دهید، گزینهٔ `confirm_build` را فعال و `Run workflow` را بزنید. سپس run و artifact را می‌توان از GitHub بررسی کرد.
+- این APK فقط نسخهٔ آزمایشی شاخهٔ کاری است؛ هنوز اصلاحات تماس و بانک دانش کامل نشده‌اند و APK نباید نسخهٔ نهایی تلقی شود.
+
+
+## Verification update — 2026-12-30T03:10:10.392Z
+
+- User asked to check the RANI build status. Live GitHub Actions query for branch `work/rani-fixes-2026-12-30` returned 9 runs; the latest run is #470 / run ID `52668494551`, event `pull_request`, head `fede851726226bcdf123d21ad9bebedcc3c1db58`.
+- Run #470 is the internal checks workflow `.github/workflows/build.yml`, not the manual APK workflow. Its `checks` job completed successfully; the `search_probe` job was skipped. The internal checks workflow is explicitly configured to run checks only and does not assemble or upload an APK.
+- The manual APK workflow `.github/workflows/build-apk.yml` was re-read on the working branch. It requires a `workflow_dispatch` event and `confirm_build=true`, then runs unit tests, lint, pinned model staging/integrity verification, `:app:assembleDebug`, and uploads the debug APK plus SHA256SUMS.
+- No run of the manual APK workflow was present in the returned branch run list. Therefore no new APK artifact is verified or available from this check. Do not treat the successful internal checks run as an APK build.
+- Branch safety: live `main` HEAD remains `88fa52adebf80b6cd642a1c16fa483fe0e65204e`; working branch HEAD remains `fede851726226bcdf123d21ad9bebedcc3c1db58`. PR #19 remains open and unmerged. No source, workflow, APK, or main-branch changes were made during this status check.
+
+
+## Manual APK build result — 2026-12-30T03:13:30Z
+
+- User confirmed they had started the manual build workflow. Live Actions run found: `52668565948`, workflow `RANI AI Manual APK Build`, event `workflow_dispatch`, conclusion `success`.
+- Important branch detail: this run built `main` at `88fa52adebf80b6cd642a1c16fa483fe0e65204e`, not the working branch `work/rani-fixes-2026-12-30`. Thus this is a successful debug APK for the current main baseline; it does not contain the isolated fixes from PR #19.
+- All build job steps succeeded: unit tests, lint, pinned model staging/integrity verification, debug APK assembly, output verification, and artifact upload.
+- Artifact: `rani-ai-debug-apk-2`, artifact ID `18207210952`, size 389,866,023 bytes, SHA-256 digest for ZIP `070b8edccf0515178200ea4b0b0a4ab3d9be077d59cc48dec3648c25db2e1592`, expires `2027-01-13T03:10:54Z`. The artifact was successfully fetched as a ZIP file reference; local container inspection of its contents was unavailable in this session.
+- The user should be told clearly that the build succeeded, but if they intended to test PR #19 fixes, rerun the manual workflow selecting `work/rani-fixes-2026-12-30` rather than `main`.
+- No source changes or merges were made. `main` remains the built branch and PR #19 remains unmerged.
+
+
+## User-approved confirmation-word change — 2026-12-30T03:37:14.812Z
+
+- The user explicitly replaced the previous terminal confirmation words «اوکی» / «اکی» with «ممنون» because the spoken «اوکی» flow continued to fail on-device.
+- New authoritative rule: only the exact Persian word «ممنون» at the very end of the utterance closes the turn. It may be followed by punctuation. A mid-sentence «ممنون» does not close the turn. «اوکی» and «اکی» are no longer confirmation words. «ممنونم» is not included in this change; the approved token is «ممنون».
+- Updated `VoiceTurnRules.java` on isolated working branch `work/rani-fixes-2026-12-30`: trailing «ممنون» is detected and stripped before command processing; sleep-turn confirmation uses the same rule.
+- Updated `VoiceTurnRulesTest.java`: coverage now checks trailing-only acceptance, punctuation, mid-sentence rejection, rejection of «اوکی»/«اکی», stripping behavior, and sleep-turn behavior.
+- Commits: rule `0cdf49a39d3050c5c11f2e4aa9b244f31d3936a3`; tests `6814446c9cc78290cff9ab0c9bb1d429c72da8e1`.
+- This is a source/test change only on the working branch. It has not been built into an APK or verified on the user's device. CI/unit tests have not yet been run for this new change. `main` remains untouched; do not merge until the user approves after device testing.
+
+
+## اصلاح تست قدیمی واژهٔ پایان و آماده‌سازی ساخت — 2026-12-30T03:41:38.242Z
+- بررسی لاگ GitHub Actions روی commit قبلی شاخهٔ کاری نشان داد شکست CI از یک تست قدیمیِ باقی‌مانده در همان کلاس بود: متد `sleepTurnRequiresTrailingOk` هنوز انتظار داشت «اوکی» فرمان خواب را تأیید کند؛ این با قانون قطعی جدید «ممنون» تناقض داشت. خطا در منطق اصلی terminator نبود، بلکه تست قدیمی به‌روزرسانی نشده بود.
+- در `app/src/test/java/com/rani/ai/VoiceTurnRulesTest.java` همان تست قدیمی اصلاح شد: اکنون «ممنون» انتهایی را می‌پذیرد، «اوکی» و «اکی» را رد می‌کند و حالت نشانه‌گذاری انتهایی را نیز پوشش می‌دهد.
+- commit اصلاح تست: `d91ba26eca10b7114643b5c8fffa80aff0568cbc` روی شاخهٔ ایزولهٔ `work/rani-fixes-2026-12-30`. منطق اصلی `VoiceTurnRules.java` تغییری نکرده است.
+- اجرای CI قبلی `52672444513` با یک تست ناموفق خاتمه یافت؛ اصلاح فوق هنوز منتظر اجرای مجدد CI است. تا دریافت نتیجهٔ موفق، این تغییر «آمادهٔ نصب» یا «تأییدشده» محسوب نمی‌شود.
+- هنوز APK شامل قانون «ممنون» ساخته نشده است. ابزار dispatch دستی workflow ساخت APK در اتصال فعلی موجود نیست؛ بنابراین نمی‌توان ساخت را از این نشست آغاز کرد. پس از قبولی CI باید workflow دستی `RANI AI Manual APK Build` روی همین شاخه اجرا شود.
+- شاخهٔ `main` عمداً دست‌نخورده باقی مانده است. ادغام به main تا آزمون نصب/رفتاری روی دستگاه و تأیید نهایی کاربر انجام نمی‌شود.
+
+
+## الزام پاسخ کوتاه و بدون معرفی لینک در جست‌وجوی آنلاین — 2026-12-30T03:43:16.715Z
+- توضیح مجدد و قطعی کاربر: وقتی رانی برای پاسخ به سؤال به اینترنت متصل/جست‌وجوی آنلاین می‌کند، خروجی عادی باید فقط جواب مستقیم و خلاصهٔ سؤال باشد؛ نباید فهرست سایت‌ها، صفحه‌ها، لینک‌ها، لینک دانلود یا پیشنهاد بازکردن صفحات را نمایش دهد. منبع/لینک فقط وقتی مجاز است که کاربر صریحاً خودش درخواست کند.
+- بررسی مسیر زندهٔ `OfflineBrain.onlineFallback` نشان داد سیاست قبلی فقط در مسیر شکست مدل از نمایش متن خام نتایج جلوگیری می‌کرد؛ اما وقتی مدل پاسخ `reply` می‌ساخت، مقدار `value` بدون پالایش به کاربر بازگردانده می‌شد. بنابراین دستور prompt به‌تنهایی تضمین کافی نبود و مدل می‌توانست لینک یا فهرست صفحه را همچنان در پاسخ تولید کند.
+- اصلاح ایزوله روی شاخهٔ `work/rani-fixes-2026-12-30`: `OnlineFallbackPolicy.sanitizeOnlineAnswer` اضافه شد تا پاسخ مدل در مسیر آنلاین را قبل از نمایش پالایش کند؛ لینک Markdown کامل، نشانی‌های وب، خطوط نشانی/لینک/دانلود/رفرنس و بخش انتهایی منابع یا صفحه‌های پیشنهادی حذف می‌شوند. اگر پس از پالایش چیزی برای پاسخ باقی نماند، پاسخ امن «نمی‌دونم» داده می‌شود.
+- `OfflineBrain.onlineFallback` اکنون پاسخ تولیدشده از شواهد وب را از sanitizer عبور می‌دهد. دستور سیستم `LocalLanguageEngine` نیز تقویت شد تا جواب عادی اینترنتی کوتاه و مستقیم، در چند جمله، و بدون فهرست سایت/صفحه/لینک/دانلود باشد. مسیر نمایش منبع خام همچنان فقط برای درخواست صریح کاربر در نظر گرفته شده است.
+- تست واحد `ordinaryOnlineAnswersAreSanitizedToDirectAnswers` اضافه شد تا حذف بخش منابعِ بدون URL، حذف لینک Markdown و URL خام، و خالی‌شدن پاسخِ صرفاً لینک‌محور را بررسی کند. این تست‌ها هنوز نیازمند نتیجهٔ موفق CI هستند.
+- commitهای این اصلاح: `072eb8682644690bc236f0a7a05bd7f0b9816e54` (sanitizer)، `82cbb94a5fe33909804ec2604cd7a43b9935ba13` (اتصال به fallback)، `6561ac5e1d96265b87b2cdfaf470ba9255916dc5` (prompt)، `973a353a5cf9bc424e5f4f80131d1f15271f3fc6` (تست)، `10fa3e8c01869bb28acab43a2a1dc67920d94288` (پوشش عنوان‌های فارسی منابع/دانلود).
+- هنوز APK ساخته نشده و پاسخ واقعی روی گوشی آزمایش نشده است. شاخهٔ `main` دست‌نخورده می‌ماند؛ ادغام و اعلام «آماده نصب» فقط پس از قبولی CI و ساخت artifact از همین شاخه مجاز است.
+
+
+## درخواست کاربر: هشت بستهٔ مستقل دانش فناوری با دانلود جداگانه — 2026-12-30T07:26:00+03:30
+- کاربر خواست منابع فناوری معرفی‌شده به رانی افزوده شوند و لینک/بستهٔ دانلود هرکدام جدا از دو منبع عمومی قبلی، یعنی ویکی‌پدیای فارسی و ویکی‌دیتا، باشد.
+- فهرست فناوری پس از حذف هم‌پوشانی‌ها: (۱) Stack Exchange شامل Stack Overflow، (۲) MDN Web Docs، (۳) Android Developers، (۴) مستندات پروژه‌های منتخب GitHub، (۵) Linux Kernel documentation، (۶) Python documentation، (۷) Microsoft Learn، (۸) NVIDIA documentation. Stack Overflow به‌عنوان مجموعه‌ای جدا از Stack Exchange و Linux Kernel به‌عنوان یک بستهٔ تکراری عمومی لینوکس شمرده نشوند.
+- انتظار رابط کاربری: هر مجموعه لینک/گزینهٔ دریافت مستقل و کنترل دانلود/نصب/ایندکس/نسخه/به‌روزرسانی مستقل داشته باشد؛ دو منبع ویکی‌پدیای فارسی و ویکی‌دیتا نیز جدا باقی بمانند. دانلود یا نصب یک منبع نباید به دیگری وابسته باشد.
+- سیاست انتخاب لینک: اولویت با آرشیو رسمی ناشر است. اگر آرشیو رسمی آماده وجود ندارد، باید روش ساخت بسته از منبع رسمی/مجاز و امکان بازتوزیع آن بررسی شود. هیچ URL دانلودی نباید حدس زده شود یا پیش از تأیید منبع/نسخه/مجوز به رابط اضافه شود.
+- ممیزی لازم برای هر منبع: قالب و نسخه، حجم، روش دانلود و پشتیبانی از resume، checksum/signature، مجوز استفاده و بازتوزیع، attribution، روش import/index، نیاز فضای ذخیره‌سازی و کیفیت retrieval. منابع با مجوز یا روش آفلاین نامشخص تا زمان رفع ابهام منتشر نشوند.
+- معیار رفتاری: پس از دریافت و نصب و ایندکس موفق، هر منبع باید بدون اینترنت قابل جست‌وجو باشد؛ شواهد باید منبع/نسخهٔ قابل ردیابی داشته و از مسیر retrieval مشترک به Qwen محلی برسند. وضعیت دانلود، نصب، ایندکس و آمادگی جست‌وجوی آفلاین چهار وضعیت مستقل‌اند.
+- بررسی مقدماتی منابع وب در همین نشست: مستندات Python آرشیوهای رسمی HTML/متن/EPUB نسخه‌دار ارائه می‌کند؛ مستندات Android Open Source Project برای محتوای مستندات/نمونه‌کد عمدتاً مجوز Apache 2.0 را اعلام می‌کند؛ برای MDN، Android docs، Stack Exchange، GitHub منتخب، Linux Kernel، Microsoft Learn و NVIDIA باید فرمت آفلاین/بستهٔ رسمی و شرایط بازتوزیع دقیقاً به تفکیک بررسی شود. این بررسی مقدماتی به‌تنهایی مجوز بازتوزیع یا آماده‌بودن بسته‌ها را ثابت نمی‌کند.
+- منابع وب مقدماتی: Python documentation download archive؛ Android Open Source Project content license؛ مستندات عمومی offline formats. هیچ لینک دانلود نهایی برای UI هنوز تأیید نشده است.
+- ایمنی تغییر: این فقط ثبت نیازمندی و موافقت با تجربهٔ دانلود مستقل است. هیچ سورس، معماری، تنظیم، dependency، permission، manifest، فایل داده یا APK در این مرحله تغییر نکرد؛ هیچ دیتاستی دانلود یا ایندکس نشده؛ شاخهٔ اصلی دست‌نخورده است. ممیزی read-only منبع‌به‌منبع باید قبل از هر پیاده‌سازی انجام شود و هر تغییر کد/ساخت APK نیازمند تأیید مشخص جداگانه است.
+- وضعیت: Requested / documented only; source feasibility, licensing, official download endpoints, importer/indexing and device acceptance remain pending.
+
+
+## تأکید کاربر بر جست‌وجوی همهٔ بانک‌های آفلاین پیش از آنلاین — 2026-12-30
+- درخواست: قبل از هر fallback اینترنتی، RANI باید همهٔ منابع دانش آفلاینِ دانلودشده، نصب‌شده و فعال را بررسی کند؛ آنلاین فقط زمانی مجاز است که از جست‌وجوی آفلاین پاسخ کافی پیدا نشود. فعال‌بودن اتصال اینترنت نباید ترتیب را تغییر دهد.
+- منابع مشمول: GeoNames، ویکی‌پدیای فارسی، ویکی‌دیتا و هر بستهٔ فناوری مستقل (Stack Exchange/Stack Overflow، MDN، Android Developers، مخازن منتخب GitHub، Linux Kernel، Python، Microsoft Learn و NVIDIA). منابع نصب‌نشده نباید به‌عنوان بررسی‌شده گزارش شوند.
+- جریان الزامی: پرسش ← جست‌وجوی تمام منابع آفلاین نصب‌شده ← ادغام و رتبه‌بندی شواهد با شناسه/نسخهٔ منبع ← ارزیابی کفایت ← پاسخ با Qwen محلی و بدون هیچ درخواست شبکه در صورت کفایت؛ در غیر این صورت و فقط پس از آن، fallback آنلاینِ مجاز. در صورت خاموش/غیرمجازبودن آنلاین، پاسخ عدم‌قطعیت بدهد.
+- آزمون پذیرش: با وجود اینترنت روشن، پرسشی که پاسخ کافی در یکی از بانک‌های آفلاین دارد نباید هیچ درخواست شبکه‌ای ایجاد کند. پرسشی که در هیچ منبع آفلاین پاسخ کافی ندارد باید به مسیر آنلاین برود، مشروط به فعال و مجاز بودن آن. این رفتار باید با تست قابل مشاهده/mock شبکه ثابت شود، نه فقط با prompt یا comment.
+- ممیزی read-only شاخهٔ کاری: OfflineBrain ابتدا OfflineKnowledge.answer را بررسی می‌کند؛ سپس یک فراخوانی OfflineSourceManager.search در صورت فعال بودن تنظیم offline_knowledge_enabled انجام می‌دهد و evidence را به مدل محلی می‌دهد؛ پاسخ محلی قابل قبول همان‌جا برمی‌گردد و در غیر این صورت onlineFallback اجرا می‌شود. بنابراین اسکلت local-first وجود دارد.
+- شکاف فعلی: OfflineSourceManager فعلاً فقط GeoNames cities500 را مدیریت می‌کند؛ هنوز مدرکی نیست که همهٔ منابع آیندهٔ ویکی‌پدیا/ویکی‌دیتا/فناوری به retrieval واحد وصل شده و همگی جست‌وجو شوند. معیار کافی‌بودن شواهد نیز باید آزمون‌پذیر باشد. پس نمی‌توان گفت خواسته همین حالا در عمل به‌طور کامل تضمین شده است.
+- هیچ کد یا تنظیم یا معماری یا dependency یا permission یا manifest یا داده یا APK در این مرحله تغییر نکرد. ثبت نیازمندی و ممیزی read-only انجام شد؛ پیاده‌سازی نیازمند تکمیل ممیزی و تأیید صریح تغییر مشخص است. main دست‌نخورده باقی بماند.
+- وضعیت: documented; source coverage and no-network-on-sufficient-local-evidence acceptance tests pending.
+
+
+## رفتار در قطع اینترنت و نبود پاسخ آفلاین — 2026-12-30T04:00:23.216Z
+- درخواست صریح کاربر: اگر اتصال اینترنت قطع باشد و RANI پس از جست‌وجوی منابع دانش آفلاینِ نصب‌شده و فعال پاسخ کافی و قابل‌اعتماد پیدا نکند، پاسخ دقیق و کوتاه «نمی‌دانم» بدهد.
+- در حالت قطع اینترنت، RANI نباید تلاش بی‌نتیجه برای جست‌وجوی آنلاین انجام دهد، پاسخ حدسی یا ساختگی بسازد، یا وانمود کند منبعی را بررسی کرده که نصب/فعال نبوده است.
+- این قاعده پس از جست‌وجوی همهٔ منابع آفلاینِ واقعاً نصب‌شده و فعال اعمال می‌شود؛ منابع دانلودنشده/نصب‌نشده در شمار منابع بررسی‌شده نیستند.
+- معیار پذیرش: اینترنت دستگاه خاموش باشد؛ پرسشی مطرح شود که در هیچ منبع آفلاین نصب‌شده پاسخ کافی ندارد؛ RANI بدون درخواست شبکه و بدون پاسخ‌سازی، فقط «نمی‌دانم» را در متن/گفتار برگرداند. همچنین اگر منبع آفلاین پاسخ کافی دارد، پاسخ محلی باید داده شود.
+- وضعیت: نیازمندی ثبت شد؛ پیاده‌سازی و آزمون عملی روی POCO F3 هنوز تأیید نشده است. این ثبت به‌تنهایی به معنی تغییر کد یا APK نیست.
+
+
+## دستور یکپارچهٔ کاربر برای تکمیل نیازمندی‌ها و گزارش نهایی — 2026-12-30T04:01:23.188Z
+- درخواست کاربر: همهٔ خواسته‌ها و تصمیم‌های ثبت‌شده دربارهٔ RANI AI باید در محصول لحاظ شوند؛ فقط ثبت مستندات کافی نیست. پس از ممیزی، پیاده‌سازی ایزولهٔ موارد مجاز، رفع عیب‌ها و اجرای آزمون‌های لازم، یک گزارش نهایی یکپارچه به کاربر ارائه شود.
+- دامنهٔ کار شامل تمام نیازمندی‌های تأییدشدهٔ موجود در این سند و گزارش ممیزی است؛ از جمله مکالمه و گفتار فارسی، قانون دقیق پایان نوبت با «ممنون»، دانش آفلاین و منابع مستقل، جست‌وجوی همهٔ منابع آفلاین پیش از آنلاین، رفتار «نمی‌دانم» هنگام قطع اینترنت و نبود پاسخ آفلاین، پاسخ آنلاین کوتاه و بدون لینک ناخواسته، تماس امن با مخاطب بدون افشای شماره، و سایر قابلیت‌های ثبت‌شده.
+- برای هر مورد باید وضعیت واقعی جداگانه گزارش شود: مستندشده، ممیزی‌شده، طراحی‌شده، پیاده‌سازی‌شده، تست‌شده در CI، ساخته‌شده در APK، آزموده‌شده روی POCO F3 و پذیرفته‌شده. هیچ موردی صرفاً به‌دلیل ثبت در سند یا وجود کد کامل اعلام نشود.
+- پیش از هر تغییر، ممیزی read-only و بررسی اثر بر قابلیت‌های فعلی انجام شود. تغییرات فقط در شاخهٔ ایزوله انجام شوند؛ شاخهٔ main و نسخهٔ سالم فعلی تا قبولی آزمون‌ها و تأیید نهایی کاربر دست‌نخورده بمانند. هیچ تغییر پرریسک در permission، manifest، معماری، dependency یا APK بدون مجوز مشخص و بررسی سازگاری انجام نشود.
+- رفع خطاها باید با آزمون مرتبط و بررسی رگرسیون همراه باشد. اگر اجرای آزمون، ساخت APK، دریافت منبع یا تست دستگاه به ابزار/دسترسی/اقدام کاربر نیاز دارد، مانع دقیق ثبت و گزارش شود؛ موفقیت فرضی یا ادعای کار پس‌زمینه مجاز نیست.
+- گزارش نهایی فقط پس از پایان کارهای قابل‌اجرا و رفع عیب‌های قابل‌رفع ارائه شود و باید فهرست تغییرات، فایل‌ها و commitها، نتیجهٔ CI، وضعیت APK، آزمون‌های انجام‌شده، موارد تأییدنشده/مانع‌دار و هر اقدام لازم از کاربر را روشن کند.
+- وضعیت این دستور: ثبت‌شده به‌عنوان دستور اجرایی یکپارچه؛ تکمیل همهٔ موارد هنوز ادعا نمی‌شود.

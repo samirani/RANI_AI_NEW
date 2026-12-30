@@ -8,6 +8,43 @@ public final class OnlineFallbackPolicy {
         return onlineEnabled && safeQuery && !localResolved;
     }
 
+    /** Source names, links, or pages are shown only after an explicit request. */
+    public static boolean requestsSources(String userText) {
+        String value = PersianLanguage.normalize(userText);
+        return value.contains("لینک") || value.contains("منبع")
+                || value.contains("رفرنس") || value.contains("ارجاع")
+                || value.contains("آدرس سایت") || value.contains("صفحه اینترنتی")
+                || value.contains("صفحه وب") || value.contains("وب سایت")
+                || value.contains("سایت معرفی");
+    }
+
+    /**
+     * Enforces the user-facing online-answer contract after model generation.
+     * Ordinary answers must not expose URLs, linked page titles, or source/download lists.
+     */
+    public static String sanitizeOnlineAnswer(String answer) {
+        if (answer == null) return "";
+        String value = answer.trim();
+        if (value.isEmpty()) return "";
+
+        // Drop complete Markdown links rather than leaving page titles as recommendations.
+        value = value.replaceAll("(?is)\\[[^\\]]*\\]\\(\\s*(?:https?://|www\\.)[^)]*\\)", " ");
+        // Drop HTML anchors and any remaining bare web addresses.
+        value = value.replaceAll("(?is)<a\\b[^>]*>.*?</a>", " ");
+        value = value.replaceAll("(?i)\\b(?:https?://|www\\.)[^\\s<>]+", " ");
+
+        // Remove a trailing bibliography/source/download section, including page titles
+        // that may not contain a visible URL.
+        value = value.replaceAll("(?is)(?:^|\\n)\\s*(?:منابع?(?:\\s+پیشنهادی)?|لینک(?:‌های|های|‌ها|ها)?(?:\\s+دانلود)?|صفحات?(?:\\s+پیشنهادی)?|سایت(?:‌ها|ها)?|برای\\s+(?:مطالعه\\s+بیشتر|دانلود))\\s*[:：]?[^\\n]*(?:\\n[\\s\\S]*)?$", " ");
+
+        // Remove standalone source/address/download lines and citation-only lines.
+        value = value.replaceAll("(?im)^\\s*(?:نشانی|آدرس(?:\\s+سایت)?|لینک(?:\\s+دانلود)?|دانلود\\s+از|رفرنس|ارجاع)\\s*[:：].*$", " ");
+        value = value.replaceAll("(?im)^\\s*\\[\\d{1,3}\\]\\s*$", " ");
+        value = value.replaceAll("[ \\t]+", " ").replaceAll("(?m)^[ \\t]+|[ \\t]+$", "")
+                .replaceAll("\\n{3,}", "\\n\\n").trim();
+        return value;
+    }
+
     public static String unavailableMessage() {
         return "نمی‌دونم";
     }

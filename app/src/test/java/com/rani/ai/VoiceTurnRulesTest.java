@@ -63,29 +63,28 @@ public class VoiceTurnRulesTest {
         assertEquals(AccessibilityButtonState.READY, AccessibilityButtonState.resolve(true, "ready"));
     }
 
-    @Test public void acceptsOkOnlyAtEnd() {
-        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، اوکی"));
-        assertTrue(VoiceTurnRules.endsWithOk("اوکی"));
-        assertFalse(VoiceTurnRules.endsWithOk("اوکی دوربین رو باز کن"));
-        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن اوکی بعد چراغ رو روشن کن"));
+    @Test public void acceptsMamnoonOnlyAtEnd() {
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، ممنون"));
+        assertTrue(VoiceTurnRules.endsWithOk("ممنون"));
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن ممنون!"));
+        assertFalse(VoiceTurnRules.endsWithOk("ممنون دوربین رو باز کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن ممنون بعد چراغ رو روشن کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن اوکی"));
+        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن اکی"));
     }
 
-    @Test public void stripsOnlyTrailingOk() {
-        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن، اوکی"));
-        assertEquals("", VoiceTurnRules.stripTrailingOk("اوکی"));
-        assertEquals("اوکی دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("اوکی دوربین رو باز کن"));
+    @Test public void stripsOnlyTrailingMamnoon() {
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن، ممنون"));
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن ممنون!"));
+        assertEquals("", VoiceTurnRules.stripTrailingOk("ممنون"));
+        assertEquals("ممنون دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("ممنون دوربین رو باز کن"));
     }
 
-
-    @Test public void typedTurnRequiresTrailingOkAndRemovesControlWord() {
-        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن"));
-        assertFalse(VoiceTurnRules.endsWithOk("اوکی دوربین رو باز کن"));
-        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن اوکی بعد چراغ رو روشن کن"));
-        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، اوکی"));
-        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن اوکی!"));
-        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن، اوکی"));
-        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن اوکی!"));
-        assertEquals("", VoiceTurnRules.stripTrailingOk("اوکی!"));
+    @Test public void sleepTurnRequiresTrailingMamnoon() {
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، ممنون!"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون بعداً"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
     }
 
     @Test public void normalizationPreservesRaniAndNormalizesStandaloneRa() {
@@ -143,11 +142,13 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.isSleepPhrase("شب خوش رانی، دوربین رو باز کن"));
     }
 
-    @Test public void sleepTurnRequiresTrailingOk() {
+    @Test public void sleepTurnRequiresTrailingMamnoon() {
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی بعداً"));
-        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
-        assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، ممنون!"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی اکی"));
     }
 
     @Test public void idleSleepUsesThreeMinutesOfMonotonicIdleTime() {
@@ -156,6 +157,25 @@ public class VoiceTurnRulesTest {
         assertTrue(IdleSleepPolicy.hasExpired(1000L, 181000L));
         assertFalse(IdleSleepPolicy.hasExpired(5000L, 4999L));
         assertEquals(180000L, IdleSleepPolicy.IDLE_TIMEOUT_MS);
+    }
+
+    @Test public void ordinaryOnlineAnswersAreSanitizedToDirectAnswers() {
+        assertEquals("پایتخت ژاپن توکیو است.",
+                OnlineFallbackPolicy.sanitizeOnlineAnswer(
+                        "پایتخت ژاپن توکیو است.\\n\\nمنابع:\\n1) صفحه ویکی‌پدیا\\n2) صفحه اطلاعاتی"));
+        assertEquals("پاسخ کوتاه.",
+                OnlineFallbackPolicy.sanitizeOnlineAnswer(
+                        "پاسخ کوتاه. [دانلود فایل](https://example.com/file.apk) https://example.com/page"));
+        assertEquals("", OnlineFallbackPolicy.sanitizeOnlineAnswer(
+                "[صفحه پیشنهادی](https://example.com)"));
+    }
+
+    @Test public void onlineSourcesAreShownOnlyWhenExplicitlyRequested() {
+        assertTrue(OnlineFallbackPolicy.requestsSources("لینک منبع رو بده"));
+        assertTrue(OnlineFallbackPolicy.requestsSources("منبع این خبر چیه؟"));
+        assertTrue(OnlineFallbackPolicy.requestsSources("صفحه اینترنتی رو معرفی کن"));
+        assertFalse(OnlineFallbackPolicy.requestsSources("شیراز در کدام کشور قرار دارد؟"));
+        assertFalse(OnlineFallbackPolicy.requestsSources("اطلاعات جدید درباره هواشناسی بده"));
     }
 
     @Test public void onlineFallbackRequiresEnabledSafeQueryAndLocalFailure() {

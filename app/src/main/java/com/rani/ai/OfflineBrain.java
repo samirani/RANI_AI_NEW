@@ -144,8 +144,15 @@ public final class OfflineBrain {
         searchContext = SafePageReader.enrich(searchContext);
         String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         String onlineAnswer = handleAiDecision(context, onlineDecision);
-        if (onlineAnswer != null) return onlineAnswer;
-        return "نتایج جست‌وجوی آنلاین:\n" + searchContext.trim();
+        if (onlineAnswer != null) {
+            String conciseAnswer = OnlineFallbackPolicy.sanitizeOnlineAnswer(onlineAnswer);
+            return conciseAnswer.isEmpty() ? OnlineFallbackPolicy.unavailableMessage() : conciseAnswer;
+        }
+        // Never expose raw source pages or URLs unless the user explicitly asks for them.
+        if (OnlineFallbackPolicy.requestsSources(userText)) {
+            return "نتایج جست‌وجوی آنلاین:\n" + searchContext.trim();
+        }
+        return OnlineFallbackPolicy.unavailableMessage();
     }
 
     private static String handleAiDecision(Context context, String output) {
