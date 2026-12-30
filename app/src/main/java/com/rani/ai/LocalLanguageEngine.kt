@@ -91,9 +91,9 @@ object LocalLanguageEngine {
                 return false
             }
 
-            // The upstream reference export peaks near 1.9 GiB RSS on another
-            // Android device. Keep a conservative free-memory reserve so a
-            // low-memory phone session fails gracefully instead of risking OOM.
+            // The exact Mixed48 export reached about 2.68 GiB peak RSS in the
+            // published Linux CPU benchmark; POCO F3 has not been measured.
+            // Require a 3 GiB free-memory reserve and fail gracefully on pressure.
             val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
                 ?: run {
                     lastInitializationError = "وضعیت حافظه گوشی قابل بررسی نیست؛ بارگذاری مدل آفلاین انجام نشد."
@@ -101,7 +101,7 @@ object LocalLanguageEngine {
                 }
             val memoryInfo = ActivityManager.MemoryInfo()
             activityManager.getMemoryInfo(memoryInfo)
-            val minimumAvailableBytes = 2250L * 1024L * 1024L
+            val minimumAvailableBytes = 3L * 1024L * 1024L * 1024L
             if (memoryInfo.availMem < minimumAvailableBytes) {
                 lastInitializationError = "حافظه آزاد گوشی برای بارگذاری مدل آفلاین کافی نیست. برنامه‌های سنگین را ببند و دوباره تلاش کن."
                 return false
