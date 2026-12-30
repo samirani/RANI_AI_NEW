@@ -172,8 +172,8 @@ public class VoiceTurnRulesTest {
     }
 
     @Test public void outgoingCallUsesShortNumberFreeAnnouncementAfterSpeechMarker() {
-        String contact = "\u0001RANI_CALL_AFTER_SPEECH:contact";
-        String directNumber = "\u0001RANI_CALL_AFTER_SPEECH:number";
+        String contact = "__RANI_CALL_AFTER_SPEECH__:contact";
+        String directNumber = "__RANI_CALL_AFTER_SPEECH__:number";
         assertTrue(DeviceActions.isCallAfterSpeechResult(contact));
         assertTrue(DeviceActions.isCallAfterSpeechResult(directNumber));
         assertFalse(DeviceActions.isCallAfterSpeechResult("مخاطب رو پیدا کردم"));
