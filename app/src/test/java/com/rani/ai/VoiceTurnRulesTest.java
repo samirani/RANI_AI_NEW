@@ -132,6 +132,12 @@ public class VoiceTurnRulesTest {
         assertEquals(MemoryCommandParser.Action.NONE, MemoryCommandParser.parse("سلام رانی").action);
     }
 
+    @Test public void raniSearchCoordinatorRejectsEmptyEvidenceAndUnsafeQueries() {
+        assertFalse(RaniSearchEngine.hasEvidence(null));
+        assertFalse(RaniSearchEngine.hasEvidence("  "));
+        assertTrue(RaniSearchEngine.hasEvidence("نتیجهٔ جست‌وجو"));
+    }
+
     @Test public void onlineSearchRejectsPersonalOrSensitiveQueries() {
         assertTrue(SearxngSearchClient.isSafeQuery("current weather in Shiraz"));
         assertFalse(SearxngSearchClient.isSafeQuery("شماره تلفن من 09123456789"));
