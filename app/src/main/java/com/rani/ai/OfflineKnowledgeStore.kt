@@ -388,12 +388,7 @@ object OfflineKnowledgeStore {
             hits = queryHits(context, relaxed, rawQuery)
         }
         val candidates = hits.filter { hit ->
-            val title = PersianLanguage.normalize(hit.title).lowercase(Locale.ROOT)
-            val content = PersianLanguage.normalize(hit.content).lowercase(Locale.ROOT)
-            cityTokens.any {
-                val token = it.lowercase(Locale.ROOT)
-                title.contains(token) || content.contains(token)
-            }
+            matchesCityTokens(hit.title, hit.content, cityTokens)
         }.sortedByDescending { it.score }
         val best = candidates.firstOrNull() ?: return null
         val cityName = cityTokens.joinToString(" ")
@@ -406,6 +401,15 @@ object OfflineKnowledgeStore {
         }
         val country = extractCountryName(best.content) ?: return null
         return "شهر $cityName در کشور $country قرار دارد."
+    }
+
+    internal fun matchesCityTokens(title: String?, content: String?, tokens: List<String>): Boolean {
+        val normalizedTitle = PersianLanguage.normalize(title ?: "").lowercase(Locale.ROOT)
+        val normalizedContent = PersianLanguage.normalize(content ?: "").lowercase(Locale.ROOT)
+        return tokens.any { rawToken ->
+            val token = rawToken.lowercase(Locale.ROOT)
+            token.isNotEmpty() && (normalizedTitle.contains(token) || normalizedContent.contains(token))
+        }
     }
 
     internal fun extractPopulation(content: String?): Long? {
