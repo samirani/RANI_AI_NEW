@@ -9,6 +9,9 @@ public final class OfflineKnowledge {
 
     public static String answer(String q) {
         if (q == null || q.trim().isEmpty()) return null;
+        q = PersianLanguage.normalize(q).replace("میجوشه", "می جوشه")
+                .replace("میجوشد", "می جوشد").replace("میجوشن", "می جوشن")
+                .replace("یخ میزنه", "یخ می زنه").replace("یخ میزند", "یخ می زنه");
 
         if (has(q, "آب چند درجه می جوشه", "دمای جوش آب", "آب کی می جوشه")) {
             return "آب خالص در فشار معمول سطح دریا حدود ۱۰۰ درجه سانتی‌گراد می‌جوشه. در ارتفاعات، به‌خاطر فشار کمتر هوا، دمای جوش پایین‌تره.";
