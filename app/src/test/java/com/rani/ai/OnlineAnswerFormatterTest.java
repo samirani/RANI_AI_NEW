@@ -6,7 +6,7 @@ import static org.junit.Assert.*;
 public class OnlineAnswerFormatterTest {
     @Test public void removesUrlsAndVisibleSourceLines() {
         String result = OnlineAnswerFormatter.concise(
-                "پاسخ کوتاه.\nمنبع: Example Site https://example.com/page\\nلینک: https://example.org");
+                "پاسخ کوتاه.\nمنبع: Example Site https://example.com/page\nلینک: https://example.org");
         assertEquals("پاسخ کوتاه.", result);
         assertFalse(result.contains("http"));
         assertFalse(result.contains("منبع"));
@@ -25,7 +25,7 @@ public class OnlineAnswerFormatterTest {
 
     @Test public void removesCitationMarkersAndSourceIntroductions() {
         String result = OnlineAnswerFormatter.concise(
-                "تهران پایتخت ایران است [1].\\nطبق ویکی‌پدیا این کشور در آسیاست.\\nمنابع: Example");
+                "تهران پایتخت ایران است [1].\nطبق ویکی‌پدیا این کشور در آسیاست.\nمنابع: Example");
         assertFalse(result.contains("[1]"));
         assertFalse(result.contains("ویکی‌پدیا"));
         assertFalse(result.contains("منابع"));
@@ -34,7 +34,7 @@ public class OnlineAnswerFormatterTest {
 
     @Test public void removesMarkdownSourceNamesAndKeepsShortAnswer() {
         String result = OnlineAnswerFormatter.concise(
-                "پاسخ: آب در فشار معمول در ۱۰۰ درجه می‌جوشد.\\nمنبع: Example Site\\nhttps://example.com");
+                "پاسخ: آب در فشار معمول در ۱۰۰ درجه می‌جوشد.\nمنبع: Example Site\nhttps://example.com");
         assertFalse(result.contains("Example"));
         assertFalse(result.contains("https://"));
         assertFalse(result.contains("منبع"));
