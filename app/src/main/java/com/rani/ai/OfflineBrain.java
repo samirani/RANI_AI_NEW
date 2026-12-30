@@ -104,9 +104,6 @@ public final class OfflineBrain {
             return "زبان اصلی من فارسیه و تلاش می‌کنم محاوره‌ای و روشن جواب بدم.";
         }
 
-        String knowledge = OfflineKnowledge.answer(command);
-        if (knowledge != null) return knowledge;
-
         String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
 
         // Search installed open-data packages before asking the local model when enabled.
@@ -121,6 +118,10 @@ public final class OfflineBrain {
         String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
         String localAnswer = handleAiDecision(context, localDecision);
         if (localAnswer != null) return localAnswer;
+
+        // Built-in local facts are a last offline layer after installed dataset retrieval.
+        String knowledge = OfflineKnowledge.answer(command);
+        if (knowledge != null) return knowledge;
 
         return onlineFallback(context, userText);
     }
@@ -144,8 +145,12 @@ public final class OfflineBrain {
         searchContext = SafePageReader.enrich(searchContext);
         String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         String onlineAnswer = handleAiDecision(context, onlineDecision);
-        if (onlineAnswer != null) return onlineAnswer;
-        return "نتایج جست‌وجوی آنلاین:\n" + searchContext.trim();
+        if (onlineAnswer != null) {
+            String concise = OnlineAnswerFormatter.concise(onlineAnswer);
+            if (!concise.isEmpty()) return concise;
+        }
+        // Never expose raw search snippets, page titles, sources, or URLs as a fallback.
+        return OnlineFallbackPolicy.unavailableMessage();
     }
 
     private static String handleAiDecision(Context context, String output) {
