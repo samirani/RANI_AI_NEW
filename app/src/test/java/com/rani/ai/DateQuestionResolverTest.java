@@ -1,0 +1,30 @@
+package com.rani.ai;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class DateQuestionResolverTest {
+    @Test public void recognizesFullAndColloquialDateQuestions() {
+        assertTrue(DateQuestionResolver.isDateQuestion("امروز چندمه؟"));
+        assertTrue(DateQuestionResolver.isDateQuestion("امروز چه تاریخی؟"));
+        assertTrue(DateQuestionResolver.isDateQuestion("تاریخ امروز چیه"));
+        assertTrue(DateQuestionResolver.isDateQuestion("چندمه؟"));
+    }
+
+    @Test public void doesNotClassifyUnrelatedQuestionsAsDateQuestions() {
+        assertFalse(DateQuestionResolver.isDateQuestion("پایتخت ژاپن کجاست؟"));
+        assertFalse(DateQuestionResolver.isDateQuestion("چند تا دختر دارم؟"));
+    }
+
+    @Test public void recognizesGreetingOnlyWhenTheUserActuallyGreets() {
+        assertTrue(DateQuestionResolver.isGreetingQuestion("سلام رانی"));
+        assertFalse(DateQuestionResolver.isGreetingQuestion("امروز چه تاریخی؟"));
+    }
+
+    @Test public void rejectsGenericGreetingAsAnAnswerToAnOrdinaryQuestion() {
+        assertTrue(DateQuestionResolver.isGenericGreeting("سلام کاکو! رانی آماده‌ست؛ چی کار کنیم؟"));
+        assertTrue(DateQuestionResolver.isGenericGreeting("سلام به روی ماهت ❤️"));
+        assertFalse(DateQuestionResolver.isGenericGreeting("امروز چهارشنبه، ۱۰ دی ۱۴۰۵ است."));
+        assertFalse(DateQuestionResolver.isGenericGreeting(null));
+    }
+}
