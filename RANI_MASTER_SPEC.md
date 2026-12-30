@@ -5071,3 +5071,10 @@ The user explicitly authorized coordinated implementation and source-level remed
 - هنوز منبع رسمی قابل اتکایی برای یک بستهٔ واحد و کوچکِ قابل دانلود از کل مستندات Android/AOSP تعیین نشده است. منبع پنجم تا تعیین روش snapshot محدود و قابل بازتولید، از نظر دانلود/ایندکس «در انتظار طراحی» می‌ماند؛ نباید URL یا حجم ساختگی تعریف شود.
 - منابع وب بررسی‌شده: https://wikitech.wikimedia.org/wiki/MediaWiki_Content_File_Exports ؛ https://wikitech.wikimedia.org/wiki/Legacy_content_dumps_sunset ؛ https://www.wikidata.org/wiki/Wikidata:Database_download ؛ https://www.geonames.org/export/ ؛ https://source.android.com/license .
 - وضعیت Git در زمان ثبت: PR #20 هنوز Draft است؛ آخرین HEAD آن f6f994006d339ae02f8e94e91706910a23a39d3b و آخرین CI run #496 موفق است. main پس از ثبت تأیید کاربر در دو سند مرجع جلو رفته و مقایسهٔ refها وضعیت diverged را نشان می‌دهد؛ پیش از ادغام باید اختلاف شاخه‌ها و وضعیت mergeability حل شود. ادغام انجام نشده است.
+
+
+## همگام‌سازی شاخهٔ اصلاح تماس با main — 2026-12-30
+- برای جلوگیری از باقی‌ماندن PR روی base قدیمی، تغییرات فعلی main (شامل ثبت تأیید کاربر و یافته‌های رسمی منابع) بدون تغییر محتوا در شاخهٔ اصلاح تماس ادغام تاریخچه‌ای شدند. commit همگام‌سازی: 1191c10f3fc4ee657b60ad6520c9ac05306d4032؛ والد اول main با SHA e89ab2d7d273726603daec4fecacdc9d22e09175 و والد دوم HEAD قبلی PR با SHA f6f994006d339ae02f8e94e91706910a23a39d3b.
+- مقایسهٔ refs پس از همگام‌سازی نشان می‌دهد شاخهٔ اصلاح از main جلو است و پشت main نیست؛ اختلاف فایل‌های PR نسبت به main محدود به چهار فایل کد/تست مورد انتظار است. PR #20 همچنان Draft و merge نشده است.
+- CI جدید برای commit همگام‌سازی در حال اجراست: run #497 / ID 52680346009، وضعیت queued هنگام ثبت این یادداشت. تا دریافت نتیجهٔ نهایی، نتیجهٔ قبلی run #496 را جایگزین این اجرای جدید تلقی نکنید.
+- هیچ APK ساخته نشده و تست دستگاهی تماس روی POCO F3 همچنان باز است. پنج منبع دانش نیز هنوز پیاده‌سازی نشده‌اند؛ گام بعدی توسعه باید ابتدا طراحی downloader و parserهای منبع‌محور را با توجه به نیاز decoderهای bzip2/7z/PBF و محدودیت فضای گوشی روشن کند.
