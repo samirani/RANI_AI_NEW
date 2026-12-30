@@ -4,17 +4,18 @@ package com.rani.ai;
 public final class VoiceTurnRules {
     private VoiceTurnRules() {}
 
+    /** Only the exact trailing token «ممنون» closes a voice turn. */
     public static boolean endsWithOk(String text) {
         String normalized = PersianLanguage.normalize(text);
-        return "ممنون".equals(normalized) || "اوکی".equals(normalized) || "اکی".equals(normalized)
-                || normalized.endsWith(" ممنون") || normalized.endsWith(" اوکی") || normalized.endsWith(" اکی");
+        return "ممنون".equals(normalized) || normalized.endsWith(" ممنون");
     }
 
+    /** Removes only the approved exact trailing «ممنون» token. */
     public static String stripTrailingOk(String text) {
         if (text == null) return "";
         String normalized = PersianLanguage.normalize(text);
         if ("ممنون".equals(normalized)) return "";
-        return text.replaceFirst("(?iu)(?:^|[\\s\\u200c]+)(?:ممنون|اوکی|اکی)[\\s\\p{Punct}،؛؟!,.]*$", "")
+        return text.replaceFirst("(?iu)(?:^|[\\s\\u200c]+)ممنون[\\s\\p{Punct}،؛؟!,.]*$", "")
                 .replaceFirst("[\\s،؛؟!,.]+$", "").trim();
     }
 
@@ -22,7 +23,7 @@ public final class VoiceTurnRules {
         return "شب خوش رانی".equals(PersianLanguage.normalize(text));
     }
 
-    /** Sleep/end-conversation is a command too: it requires the sole approved trailing confirmation token («ممنون»، «اوکی» یا «اکی»). */
+    /** Sleep/end-conversation requires the sole approved trailing token «ممنون». */
     public static boolean isSleepTurn(String text) {
         return endsWithOk(text) && isSleepPhrase(stripTrailingOk(text));
     }
