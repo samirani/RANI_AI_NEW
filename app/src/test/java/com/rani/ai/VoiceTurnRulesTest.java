@@ -222,6 +222,10 @@ public class VoiceTurnRulesTest {
         assertFalse(OfflineBrain.requiresFreshWeb("طلا چیست؟"));
         assertEquals("Iran 18 karat gold price today",
                 SearchQueryTranslator.translateKnown("قیمت جدید طلا"));
+        assertEquals("Iran 18 karat gold price today",
+                SearchQueryTranslator.translateKnown("قیمت جدید طلای ۱۸ عیار چنده؟"));
+        assertEquals("Iran 18 karat gold price today",
+                SearchQueryTranslator.translateKnown("آخرین نرخ طلا"));
     }
 
     @Test public void bitcoinPriceQueryHasKnownEnglishSearchTranslation() {
