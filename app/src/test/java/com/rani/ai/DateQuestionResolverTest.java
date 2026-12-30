@@ -51,7 +51,7 @@ public class DateQuestionResolverTest {
         assertFalse(DateQuestionResolver.isSmallTalkQuestion("امروز چه خبرهای مهمی هست؟"));
         assertFalse(DateQuestionResolver.isSmallTalkQuestion("آخرین اخبار امروز ایران چیست؟"));
         assertFalse(DateQuestionResolver.isSmallTalkQuestion("قیمت جدید طلا چنده؟"));
-        assertFalse(OfflineBrain.requiresFreshWeb("امروز چه خبرهای مهمی هست؟") == false);
+        assertTrue(OfflineBrain.requiresFreshWeb("امروز چه خبرهای مهمی هست؟"));
     }
 
 }
