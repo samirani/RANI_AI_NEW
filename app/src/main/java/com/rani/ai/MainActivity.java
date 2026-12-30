@@ -243,6 +243,26 @@ public class MainActivity extends Activity {
                 12, Color.rgb(190, 205, 224), false);
         knowledgeNote.setPadding(0, dp(4), 0, dp(8));
         offlineSection.addView(knowledgeNote);
+        TextView storageStatus = text(OfflineSourceManager.getStorageStatus(this),
+                12, Color.rgb(190, 205, 224), false);
+        storageStatus.setPadding(0, dp(4), 0, dp(5));
+        offlineSection.addView(storageStatus);
+        Button downloadsStorageButton = actionButton(
+                "ذخیره در پوشه دانلودهای برنامه", Color.rgb(38, 51, 75), Color.WHITE);
+        downloadsStorageButton.setOnClickListener(v -> {
+            OfflineSourceManager.setStorageChoice(this, android.os.Environment.DIRECTORY_DOWNLOADS);
+            storageStatus.setText(OfflineSourceManager.getStorageStatus(this));
+            addMessage("محل ذخیره بسته‌های دانش روی دانلودهای اختصاصی رانی تنظیم شد. این انتخاب برای دانلودهای بعدی اعمال می‌شود.", false);
+        });
+        offlineSection.addView(downloadsStorageButton, params(-1, dp(40), 0, 1, 0, 3));
+        Button documentsStorageButton = actionButton(
+                "ذخیره در پوشه اسناد برنامه", Color.rgb(38, 51, 75), Color.WHITE);
+        documentsStorageButton.setOnClickListener(v -> {
+            OfflineSourceManager.setStorageChoice(this, android.os.Environment.DIRECTORY_DOCUMENTS);
+            storageStatus.setText(OfflineSourceManager.getStorageStatus(this));
+            addMessage("محل ذخیره بسته‌های دانش روی اسناد اختصاصی رانی تنظیم شد. این انتخاب برای دانلودهای بعدی اعمال می‌شود.", false);
+        });
+        offlineSection.addView(documentsStorageButton, params(-1, dp(40), 0, 1, 0, 5));
         TextView sourceCatalogTitle = text("وضعیت پنج پایگاه دانش", 14, Color.WHITE, true);
         offlineSection.addView(sourceCatalogTitle, params(-1, -2, 0, 4, 0, 4));
         for (OfflineSourceCatalogEntry source : OfflineKnowledgeCatalog.all(this)) {
