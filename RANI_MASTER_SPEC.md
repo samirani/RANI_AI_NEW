@@ -464,3 +464,16 @@
 - لینک run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52715212188
 - این وضعیت snapshot زمان‌دار است و نتیجه نهایی محسوب نمی‌شود؛ باید run دوباره بررسی شود تا تست‌ها، assemble، checksum و artifact تأیید شوند.
 - فقط شاخه `main` استفاده شده؛ هیچ کدی در این مرحله تغییر نکرده و شاخه جدیدی ساخته نشده است.
+
+
+## نتیجه نهایی ساخت APK شماره ۵ — 2026-12-30 12:24:26 (Asia/Tehran, UTC+03:30)
+
+- GitHub Actions workflow: `RANI AI Manual APK Build`; run number 5; run ID `52715212188`; event `workflow_dispatch`; branch `main`; tested head SHA `28828beaef1c4f477668c16e9fd4f1cce5c51d22`.
+- وضعیت نهایی run: `completed`; نتیجه: `success`.
+- Job `build_apk`: `success`.
+- مراحل Setup job، Checkout، Java 17، Gradle، اجرای Unit Tests و Lint و stage کردن مدل‌های تأییدشده و assemble کردن Debug APK، Verify APK output، Upload APK artifact و Build summary همگی `success`.
+- Artifact تولیدشده: `rani-ai-debug-apk-5`; artifact ID: `18226565207`; حجم: `389882430` bytes; SHA-256: `4a1936365bd3cfd702d3270d9cd71670954e98adeec9cfa00072134e203f7b79`.
+- Artifact archive URL: https://api.github.com/repos/samirani/RANI_AI_NEW/actions/artifacts/18226565207/zip ; انقضای اعلام‌شده: 2027-01-13 08:51:24 UTC.
+- Run URL: https://github.com/samirani/RANI_AI_NEW/actions/runs/52715212188
+- این نتیجه موفقیت CI و تولید و بارگذاری Debug APK را تأیید می‌کند؛ تست نصب و اجرای واقعی روی گوشی هنوز انجام نشده است و نباید تأییدشده فرض شود.
+- این ثبت در هر دو سند مرجع در شاخه `main` انجام می‌شود؛ هیچ شاخهٔ دیگری انتخاب یا ساخته نشده است.
