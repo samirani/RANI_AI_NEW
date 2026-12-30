@@ -76,21 +76,10 @@ object OfflineSourceManager {
             val resolver = context.contentResolver
             val rootId = android.provider.DocumentsContract.getTreeDocumentId(tree)
             val root = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, rootId)
-            val children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId)
-            resolver.query(children, arrayOf(
-                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME
-            ), null, null, null)?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    if (cursor.getString(1) == "rani_" + sourceId + ".jsonl") {
-                        val old = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0))
-                        android.provider.DocumentsContract.deleteDocument(resolver, old)
-                        break
-                    }
-                }
-            }
+            // Versioned filenames preserve the previous package if this copy is interrupted.
+            val packageName = "rani_" + sourceId + "_" + System.currentTimeMillis() + ".jsonl"
             val created = android.provider.DocumentsContract.createDocument(
-                resolver, root, "application/x-ndjson", "rani_" + sourceId + ".jsonl"
+                resolver, root, "application/x-ndjson", packageName
             ) ?: return false
             resolver.openOutputStream(created, "w")?.use { output ->
                 packageFile.inputStream().use { input -> input.copyTo(output) }
