@@ -124,7 +124,7 @@ public final class DeviceActions {
         }
     }
 
-    private static boolean isCallRequest(String command) {
+    static boolean isCallRequest(String command) {
         return has(command, "تماس با", "تماس بگیر", "زنگ بزن", "شماره گیری", "شماره‌گیری", "شماره رو بگیر", "شماره بگیر");
     }
 
