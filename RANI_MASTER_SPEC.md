@@ -450,3 +450,17 @@
 - اجرای قبلی شماره ۳ با شناسه `52690002742` موفق بوده، اما روی commit قدیمی `7d92993c8e0ebca41a271c57e286a4f63887a300` است و جایگزین APK جدید از HEAD فعلی main محسوب نمی‌شود.
 - لینک run بررسی‌شده: https://github.com/samirani/RANI_AI_NEW/actions/runs/52715005240 . اقدام لازم برای تلاش تازه: اجرای مجدد workflow از صفحه Actions با ref برابر `main` و فعال‌کردن دقیق ورودی `confirm_build=true`؛ سپس بررسی run جدید، jobها و artifact.
 - این نتیجه در هر دو سند مرجع ثبت می‌شود. هیچ کدی تغییر نکرده، هیچ شاخه‌ای جز `main` برای کار انتخاب نشده و شاخه جدیدی ساخته نشده است.
+
+
+## تأیید ورودی ساخت APK و وضعیت اجرای شماره ۵ — 2026-12-30 12:20:04 (Asia/Tehran, UTC+03:30)
+
+- کاربر اعلام کرد تیک تأیید زیر ورودی workflow را فعال کرده است؛ run جدید GitHub Actions با موفقیت ایجاد شد.
+- Workflow: `RANI AI Manual APK Build`; run number: 5; run ID: `52715212188`; event: `workflow_dispatch`; branch: `main`; head SHA: `28828beaef1c4f477668c16e9fd4f1cce5c51d22`.
+- وضعیت زمان بررسی: run `in_progress`; job `build_apk` نیز `in_progress`.
+- مراحل انجام‌شده: Set up job، Checkout و Setup Java 17 همگی `success`.
+- مرحله جاری: Setup Gradle `in_progress`.
+- مرحله بعدی `Run unit tests, lint, stage verified models, and assemble debug APK` هنوز `pending` است؛ پس تست‌ها و assemble هنوز شروع نشده‌اند.
+- مراحل Verify APK output و Upload APK artifact نیز `pending` هستند؛ در لحظه بررسی هنوز artifact موجود نبود.
+- لینک run: https://github.com/samirani/RANI_AI_NEW/actions/runs/52715212188
+- این وضعیت snapshot زمان‌دار است و نتیجه نهایی محسوب نمی‌شود؛ باید run دوباره بررسی شود تا تست‌ها، assemble، checksum و artifact تأیید شوند.
+- فقط شاخه `main` استفاده شده؛ هیچ کدی در این مرحله تغییر نکرده و شاخه جدیدی ساخته نشده است.
