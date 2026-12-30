@@ -268,8 +268,19 @@ public class VoiceTurnRulesTest {
     @Test public void currentAndLatestQueriesMustUseLiveSearch() {
         assertTrue(OfflineBrain.requiresFreshWeb("آخرین اخبار امروز ایران چیست"));
         assertTrue(OfflineBrain.requiresFreshWeb("قیمت امروز دلار"));
+        assertTrue(OfflineBrain.requiresFreshWeb("مهم‌ترین خبرهای امروز"));
+        assertTrue(OfflineBrain.requiresFreshWeb("مهمترین خبرهای امروز"));
+        assertTrue(OfflineBrain.requiresFreshWeb("خبر مهم امروز"));
         assertTrue(OfflineBrain.requiresFreshWeb("latest news today"));
         assertFalse(OfflineBrain.requiresFreshWeb("دمای جوش آب چنده"));
+    }
+
+    @Test public void freshInformationNeverReturnsGenericLocalModelAnswer() {
+        assertFalse(OfflineBrain.shouldReturnLocalAnswer(true,
+                "سلام به روی ماهت، من اینجام؛ چه کمکی ازم برمیاد؟"));
+        assertFalse(OfflineBrain.shouldReturnLocalAnswer(true, "یک پاسخ قدیمی مدل محلی"));
+        assertTrue(OfflineBrain.shouldReturnLocalAnswer(false, "پایتخت ایران تهران است."));
+        assertFalse(OfflineBrain.shouldReturnLocalAnswer(false, null));
     }
 
     @Test public void searxngHtmlFallbackExtractsOnlySafeResultLinks() {
