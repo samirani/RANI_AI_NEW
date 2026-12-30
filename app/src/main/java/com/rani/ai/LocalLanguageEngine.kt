@@ -67,7 +67,7 @@ object LocalLanguageEngine {
             synchronized(lock) {
                 val activeConversation = conversation ?: return null
                 val history = buildHistoryContext(context, userText)
-                val memory = LocalMemoryStore.getMemoryText(context)
+                val memory = LocalMemoryStore.getRelevantMemoryText(context, userText)
                 activeConversation.sendMessage(buildPrompt(userText, history, memory, externalContext)).toString().trim()
             }
         } catch (_: Throwable) {

@@ -70,38 +70,58 @@ public final class LocalMemoryStore {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_DATA).commit();
     }
 
-    /** Finds the best matching saved fact for a natural-language recall question. */
+    /** Finds the best matching explicitly saved fact for a natural-language recall question. */
     public static synchronized String findRelevant(Context context, String question) {
         if (context == null || !isEnabled(context) || question == null) return null;
         JSONArray items = read(context);
         if (items == null || items.length() == 0) return null;
-        String q = PersianLanguage.normalize(question).replace("دوستم", "دوست من").replace("رفیقم", "رفیق من");
-        String[] stop = {"چی","چیه","کی","کجا","چه","کدام","من","منه","است","هست","بود","رو","را","از","به","برای","در","مورد","درباره","یادت","یادته","یادت هست","بگو"};
-        java.util.HashSet<String> ignored = new java.util.HashSet<>(java.util.Arrays.asList(stop));
-        java.util.HashSet<String> qTokens = new java.util.HashSet<>();
-        for (String token : q.split("\\s+")) {
-            if (token.length() > 1 && !ignored.contains(token)) qTokens.add(token);
-        }
-        if (qTokens.isEmpty()) return null;
         String best = null;
         double bestScore = 0.0;
+        double secondScore = 0.0;
         for (int i = 0; i < items.length(); i++) {
             String candidate = items.optString(i, "").trim();
             if (candidate.isEmpty()) continue;
-            String normalized = PersianLanguage.normalize(candidate);
-            String[] tokens = normalized.split("\\s+");
-            java.util.HashSet<String> memoryTokens = new java.util.HashSet<>();
-            for (String token : tokens) if (token.length() > 1 && !ignored.contains(token)) memoryTokens.add(token);
-            if (memoryTokens.isEmpty()) continue;
-            int overlap = 0;
-            for (String token : qTokens) if (memoryTokens.contains(token)) overlap++;
-            double coverage = (double) overlap / qTokens.size();
-            double precision = (double) overlap / memoryTokens.size();
-            double score = coverage * 0.75 + precision * 0.25;
-            if (normalized.contains(q) || q.contains(normalized)) score = Math.max(score, 0.95);
-            if (score > bestScore) { bestScore = score; best = candidate; }
+            double score = MemoryRelevanceMatcher.score(question, candidate);
+            if (score > bestScore) {
+                secondScore = bestScore;
+                bestScore = score;
+                best = candidate;
+            } else if (score > secondScore) {
+                secondScore = score;
+            }
         }
-        return bestScore >= 0.48 ? best : null;
+        // Avoid returning a potentially wrong fact when several memories match equally.
+        return bestScore >= 0.55 && (secondScore == 0.0 || bestScore - secondScore >= 0.10)
+                ? best : null;
+    }
+
+    /** Returns only the most relevant saved facts, not an arbitrary truncated prefix. */
+    public static synchronized String getRelevantMemoryText(Context context, String question) {
+        if (context == null || !isEnabled(context) || question == null) return "";
+        JSONArray items = read(context);
+        if (items == null || items.length() == 0) return "";
+        java.util.List<MemoryCandidate> ranked = new java.util.ArrayList<>();
+        for (int i = 0; i < items.length(); i++) {
+            String value = items.optString(i, "").trim();
+            if (value.isEmpty()) continue;
+            double score = MemoryRelevanceMatcher.score(question, value);
+            if (score >= 0.30) ranked.add(new MemoryCandidate(value, score));
+        }
+        java.util.Collections.sort(ranked, (left, right) -> Double.compare(right.score, left.score));
+        StringBuilder out = new StringBuilder();
+        int count = 0;
+        for (MemoryCandidate candidate : ranked) {
+            if (count++ >= 8 || out.length() >= 2200) break;
+            if (out.length() > 0) out.append("\\n");
+            out.append("- ").append(candidate.value);
+        }
+        return out.toString();
+    }
+
+    private static final class MemoryCandidate {
+        final String value;
+        final double score;
+        MemoryCandidate(String value, double score) { this.value = value; this.score = score; }
     }
 
     public static synchronized String getMemoryText(Context context) {
