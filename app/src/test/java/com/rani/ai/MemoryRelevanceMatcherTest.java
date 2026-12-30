@@ -4,6 +4,7 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class MemoryRelevanceMatcherTest {
+    // Regression coverage for Persian conversational memory recall after synonym normalization.
     @Test public void matchesSavedFactThroughNaturalRecallWording() {
         assertTrue(MemoryRelevanceMatcher.score("اسم دوستم چیه؟",
                 "اسم دوست من رضا است") >= 0.55);
