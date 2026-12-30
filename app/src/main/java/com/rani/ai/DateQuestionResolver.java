@@ -38,7 +38,8 @@ public final class DateQuestionResolver {
         String q = normalizePhrase(raw);
         return q.equals("خوبی") || q.equals("چطوری") || q.equals("حالت چطوره")
                 || q.equals("چه خبر") || q.equals("چه خبر رانی") || q.equals("رانی چه خبر")
-                || q.equals("حالت خوبه") || q.equals("خوبی رانی");
+                || q.equals("حالت خوبه") || q.equals("خوبی رانی")
+                || q.equals("سلام خوبی") || q.equals("سلام رانی خوبی") || q.equals("چطوری رانی");
     }
 
     private static String normalizePhrase(String raw) {
