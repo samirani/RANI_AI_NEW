@@ -15,10 +15,14 @@ object OfflineSourceManager {
     private const val FILE_NAME = "rani-geonames-cities500.zip"
     private const val SOURCE_URL = "https://download.geonames.org/export/dump/cities500.zip"
 
+    @JvmStatic
+    fun isValidStorageChoice(choice: String?): Boolean =
+        choice == Environment.DIRECTORY_DOWNLOADS || choice == Environment.DIRECTORY_DOCUMENTS
+
     /** Selects an app-private external storage area for offline packages. */
     @JvmStatic
     fun setStorageChoice(context: Context, choice: String) {
-        require(choice == Environment.DIRECTORY_DOWNLOADS || choice == Environment.DIRECTORY_DOCUMENTS) {
+        require(isValidStorageChoice(choice)) {
             "محل ذخیره‌سازی انتخاب‌شده پشتیبانی نمی‌شود."
         }
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
