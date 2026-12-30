@@ -13,6 +13,18 @@ import java.io.InputStreamReader
 import java.util.Locale
 import java.util.zip.ZipInputStream
 
+data class OfflineKnowledgeRecord(val title: String, val content: String)
+
+data class OfflineSourceInfo(
+    val sourceId: String,
+    val displayName: String,
+    val version: String,
+    val license: String,
+    val attribution: String,
+    val installedAt: Long,
+    val recordCount: Long
+)
+
 /**
  * Small on-device FTS index for downloaded open datasets.
  * Dataset files are imported transactionally; incomplete imports never become searchable.
@@ -198,6 +210,111 @@ object OfflineKnowledgeStore {
             db.setTransactionSuccessful()
         } finally {
             try { insertStatement?.close() } catch (_: Exception) { }
+            db.endTransaction()
+        }
+        return imported
+    }
+
+    /** Validates stable source identifiers used by independent offline packages. */
+    @JvmStatic
+    fun isValidSourceId(sourceId: String?): Boolean =
+        sourceId != null && Regex("[a-z0-9_]{2,64}").matches(sourceId)
+
+    /** Returns installed package metadata without exposing database internals to the UI. */
+    @JvmStatic
+    fun installedSources(context: Context): List<OfflineSourceInfo> {
+        val result = ArrayList<OfflineSourceInfo>()
+        val db = helper(context).readableDatabase
+        db.rawQuery(
+            "SELECT source_id, display_name, version, license, attribution, installed_at, record_count " +
+                "FROM $SOURCE_TABLE ORDER BY display_name COLLATE NOCASE",
+            null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result.add(
+                    OfflineSourceInfo(
+                        sourceId = cursor.getString(0),
+                        displayName = cursor.getString(1),
+                        version = cursor.getString(2),
+                        license = cursor.getString(3),
+                        attribution = cursor.getString(4),
+                        installedAt = cursor.getLong(5),
+                        recordCount = cursor.getLong(6)
+                    )
+                )
+            }
+        }
+        return result
+    }
+
+    @JvmStatic
+    fun hasSource(context: Context, sourceId: String): Boolean {
+        require(isValidSourceId(sourceId)) { "شناسهٔ منبع دانش معتبر نیست." }
+        val db = helper(context).readableDatabase
+        db.rawQuery("SELECT 1 FROM $SOURCE_TABLE WHERE source_id = ? LIMIT 1", arrayOf(sourceId)).use {
+            return it.moveToFirst()
+        }
+    }
+
+    /**
+     * Atomically replaces one source's normalized records while preserving every other source.
+     * Callers must validate and parse their source-specific package before passing records here.
+     * If iteration, validation, or insertion fails, SQLite rolls back the previous source index.
+     */
+    @JvmStatic
+    fun importRecords(
+        context: Context,
+        sourceId: String,
+        displayName: String,
+        version: String,
+        license: String,
+        attribution: String,
+        records: Sequence<OfflineKnowledgeRecord>
+    ): Int {
+        require(isValidSourceId(sourceId)) { "شناسهٔ منبع دانش معتبر نیست." }
+        require(displayName.isNotBlank() && version.isNotBlank() && license.isNotBlank() && attribution.isNotBlank()) {
+            "نام، نسخه، مجوز و انتساب منبع باید مشخص باشند."
+        }
+        val db = helper(context).writableDatabase
+        var imported = 0
+        var statement: SQLiteStatement? = null
+        db.beginTransaction()
+        try {
+            db.delete(FTS_TABLE, "source_id = ?", arrayOf(sourceId))
+            statement = db.compileStatement(
+                "INSERT INTO $FTS_TABLE(title, content, source_id, source_version, attribution) " +
+                    "VALUES(?, ?, ?, ?, ?)"
+            )
+            for (record in records) {
+                val title = record.title.trim()
+                val content = record.content.trim()
+                if (title.isEmpty() || content.isEmpty()) continue
+                statement.clearBindings()
+                statement.bindString(1, title.take(500))
+                statement.bindString(2, content.take(4000))
+                statement.bindString(3, sourceId)
+                statement.bindString(4, version.take(120))
+                statement.bindString(5, attribution.take(500))
+                statement.executeInsert()
+                imported++
+                if (imported > MAX_RECORDS) {
+                    throw IllegalStateException("تعداد رکوردهای بسته از سقف ایمن بیشتر است.")
+                }
+            }
+            require(imported > 0) { "بستهٔ دانش هیچ رکورد قابل استفاده‌ای ندارد." }
+            val metadata = ContentValues().apply {
+                put("source_id", sourceId)
+                put("display_name", displayName.take(160))
+                put("version", version.take(120))
+                put("license", license.take(160))
+                put("attribution", attribution.take(500))
+                put("installed_at", System.currentTimeMillis())
+                put("record_count", imported)
+            }
+            db.insertWithOnConflict(SOURCE_TABLE, null, metadata, SQLiteDatabase.CONFLICT_REPLACE)
+            db.setTransactionSuccessful()
+        } finally {
+            try { statement?.close() } catch (_: Exception) { }
             db.endTransaction()
         }
         return imported
