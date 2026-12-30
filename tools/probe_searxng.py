@@ -151,6 +151,65 @@ def probe_duckduckgo() -> tuple[bool, list[str]]:
     return passed == len(QUERIES), messages
 
 
+
+ALT_PROVIDERS = (
+    ("Bing", "https://www.bing.com/search?q=", r"(?is)<li\b[^>]*class=['"][^'"]*b_algo[^'"]*['"][^>]*>(.*?)</li>"),
+    ("Yahoo", "https://search.yahoo.com/search?p=", r"(?is)<div\b[^>]*class=['"][^'"]*algo[^'"]*['"][^>]*>(.*?)</div>"),
+    ("Google", "https://www.google.com/search?q=", r"(?is)<div\b[^>]*class=['"][^'"]*MjjYud[^'"]*['"][^>]*>(.*?)</div>"),
+    ("Brave", "https://search.brave.com/search?q=", r"(?is)<div\b[^>]*class=['"][^'"]*snippet[^'"]*['"][^>]*>(.*?)</div>"),
+    ("Mojeek", "https://www.mojeek.com/search?q=", r"(?is)<li\b[^>]*class=['"][^'"]*result[^'"]*['"][^>]*>(.*?)</li>"),
+)
+
+
+def probe_alternative_html() -> tuple[int, list[str]]:
+    messages: list[str] = []
+    passed = 0
+    for name, endpoint, block_pattern in ALT_PROVIDERS:
+        language_passes = 0
+        for language, query in QUERIES:
+            address = endpoint + urlencode({"q": query})
+            request = Request(
+                address,
+                headers={
+                    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36",
+                    "Accept": "text/html,application/xhtml+xml",
+                    "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
+                },
+            )
+            try:
+                with urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+                    page = response.read(1_500_000).decode("utf-8", errors="replace")
+                lower = page.lower()
+                if any(marker in lower for marker in ("captcha", "unusual traffic", "automated queries", "verify you are human")):
+                    messages.append(f"{name}/{language}: challenge or captcha")
+                    continue
+                blocks = re.findall(block_pattern, page)
+                found = False
+                for block in blocks:
+                    anchors = re.findall(
+                        r"""(?is)<a\b[^>]*href=['"]([^'"]+)['"][^>]*>(.*?)</a>""",
+                        block,
+                    )
+                    for href, title in anchors:
+                        clean_title = html.unescape(re.sub(r"(?is)<[^>]+>", " ", title)).strip()
+                        if href.startswith("https://") and clean_title:
+                            found = True
+                            break
+                    if found:
+                        break
+                if found:
+                    language_passes += 1
+                    messages.append(f"{name}/{language}: HTML results parsed")
+                else:
+                    messages.append(f"{name}/{language}: no parseable result block")
+            except HTTPError as exc:
+                messages.append(f"{name}/{language}: HTTP {exc.code}")
+            except (URLError, TimeoutError) as exc:
+                messages.append(f"{name}/{language}: network error: {exc}")
+        if language_passes == len(QUERIES):
+            passed += 1
+    return passed, messages
+
 def main() -> int:
     passed = 0
     print("SearXNG JSON/HTML and DuckDuckGo pre-integration probe — GitHub runner network only")
@@ -165,6 +224,11 @@ def main() -> int:
     for message in ddg_messages:
         print(f"  - {message}")
     passed += int(ddg_ok)
+    alternative_passed, alternative_messages = probe_alternative_html()
+    print(f"\nAlternative HTML engines: {alternative_passed}/{len(ALT_PROVIDERS)} passed both languages")
+    for message in alternative_messages:
+        print(f"  - {message}")
+    passed += alternative_passed
     print(f"\nSummary: {passed}/{len(CANDIDATES) + 1} providers passed both Persian and English probes.")
     print("This is GitHub-runner evidence only; repeat from the target phone/network.")
     return 0 if passed else 1
