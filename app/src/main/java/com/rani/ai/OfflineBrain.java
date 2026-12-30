@@ -53,6 +53,11 @@ public final class OfflineBrain {
             return "شیراز مرکز استان فارس در جنوب ایران است؛ شهری تاریخی با جاهایی مثل حافظیه، سعدیه، ارگ کریم‌خان و باغ ارم.";
         }
 
+        // Deterministic date questions must be resolved before greeting or model routing.
+        if (DateQuestionResolver.isDateQuestion(command)) {
+            return DateQuestionResolver.today();
+        }
+
         if (has(command, "سلام", "درود", "سلام رانی", "صبح بخیر", "عصر بخیر", "شب بخیر")) {
             return choose(command, "سلام به روی ماهت ❤️ من اینجام، بگو ببینم چه کمکی ازم برمیاد؟",
                     "سلام کاکو! رانی آماده‌ست؛ چی کار کنیم؟",
@@ -85,9 +90,7 @@ public final class OfflineBrain {
         if (has(command, "باتری", "شارژ گوشی", "چند درصد شارژ")) {
             return battery(context);
         }
-        if (has(command, "امروز چندمه", "تاریخ امروز", "امروز چه روزیه")) {
-            return new SimpleDateFormat("EEEE، d MMMM yyyy", new Locale("fa", "IR")).format(new Date());
-        }
+        if (DateQuestionResolver.isDateQuestion(command)) return DateQuestionResolver.today();
         if (has(command, "ساعت چنده", "الان ساعت", "ساعت رو بگو")) {
             return "الان ساعت " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()) + " است.";
         }
@@ -144,6 +147,11 @@ public final class OfflineBrain {
         // reach live search even if the small local model emits a generic greeting or guess.
         String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
         String localAnswer = handleAiDecision(context, localDecision);
+        // A generic greeting is never a valid answer to a non-greeting question.
+        if (DateQuestionResolver.isGenericGreeting(localAnswer)
+                && !DateQuestionResolver.isGreetingQuestion(command)) {
+            localAnswer = null;
+        }
         if (shouldReturnLocalAnswer(requiresFreshWeb(command), localAnswer)) return localAnswer;
 
         return onlineFallback(context, userText);
@@ -181,6 +189,10 @@ public final class OfflineBrain {
         searchContext = SafePageReader.enrich(searchContext);
         String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         String onlineAnswer = handleAiDecision(context, onlineDecision);
+        if (DateQuestionResolver.isGenericGreeting(onlineAnswer)
+                && !DateQuestionResolver.isGreetingQuestion(userText)) {
+            onlineAnswer = null;
+        }
         if (onlineAnswer != null) {
             String concise = OnlineAnswerFormatter.concise(onlineAnswer);
             if (!concise.isEmpty()) {
