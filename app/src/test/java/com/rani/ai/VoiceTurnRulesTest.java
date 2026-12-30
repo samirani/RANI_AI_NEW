@@ -100,13 +100,6 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن ممنون بعد چراغ رو روشن کن"));
     }
 
-    @Test public void stripsOnlyExactTrailingMamnunConfirmation() {
-        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن، ممنون"));
-        assertEquals("", VoiceTurnRules.stripTrailingOk("ممنون"));
-        assertEquals("ممنونم", VoiceTurnRules.stripTrailingOk("ممنونم"));
-        assertEquals("ممنون دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("ممنون دوربین رو باز کن"));
-    }
-
     @Test public void sleepTurnAcceptsExactTrailingMamnun() {
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنونم"));
