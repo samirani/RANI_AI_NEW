@@ -187,7 +187,7 @@ public class VoiceTurnRulesTest {
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, false, false));
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, true, true));
         assertTrue(OnlineFallbackPolicy.shouldSearch(true, true, false));
-        assertEquals("نمی‌دونم", OnlineFallbackPolicy.unavailableMessage());
+        assertTrue(OnlineFallbackPolicy.unavailableMessage().contains("جست‌وجوی آنلاین"));
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("این برنامه روی گوشی پیدا نشد."));
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("نتونستم این فرمان رو اجرا کنم."));
         assertTrue(OnlineFallbackPolicy.isExecutionFailure("برای کنترل چراغ‌قوه، اجازه دوربین لازم است."));
