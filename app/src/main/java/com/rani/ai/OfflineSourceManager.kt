@@ -151,6 +151,99 @@ object OfflineSourceManager {
     fun search(context: Context, query: String): String? =
         OfflineKnowledgeStore.search(context, query)
 
+    private data class TopicDefinition(val id: String, val title: String, val search: String)
+    private val topicDefinitions = mapOf(
+        "history_fa" to TopicDefinition("history_fa", "بانک تاریخی فارسی", "تاریخ ایران OR تاریخ جهان OR تمدن OR امپراتوری OR انقلاب OR جنگ جهانی"),
+        "geography_fa" to TopicDefinition("geography_fa", "بانک جغرافیایی فارسی", "جغرافیا OR قاره OR کشورها OR رودخانه OR کوهستان OR دریاچه OR آب و هوا"),
+        "technology_fa" to TopicDefinition("technology_fa", "بانک فناوری فارسی", "فناوری OR فناوری اطلاعات OR رایانه OR اینترنت OR هوش مصنوعی OR مخابرات OR رباتیک"),
+        "science_fa" to TopicDefinition("science_fa", "بانک علمی فارسی", "علوم OR فیزیک OR شیمی OR زیست شناسی OR نجوم OR ریاضیات OR زمین شناسی")
+    )
+
+    @JvmStatic fun isSupportedTopic(sourceId: String?): Boolean = sourceId != null && topicDefinitions.containsKey(sourceId)
+    @JvmStatic fun topicIdsForTest(): List<String> = topicDefinitions.keys.toList()
+
+    @JvmStatic
+    fun downloadAndInstallTopic(context: Context, sourceId: String): String {
+        val topic = topicDefinitions[sourceId] ?: return "شناسهٔ بانک دانش پشتیبانی نمی‌شود."
+        val app = context.applicationContext
+        val directory = app.getExternalFilesDir(getStorageChoice(app)) ?: return "فضای ذخیره‌سازی برنامه در دسترس نیست."
+        if (android.os.StatFs(directory.absolutePath).availableBytes < 32L * 1024L * 1024L) return "برای دریافت و نصب این بانک دست‌کم ۳۲ مگابایت فضای آزاد لازم است."
+        val packageFile = File(directory, "rani_" + sourceId + ".jsonl")
+        val partialFile = File(directory, "rani_" + sourceId + ".jsonl.part")
+        var imported = 0
+        var pageCount = 0
+        val continuation = linkedMapOf<String, String>()
+        try {
+            partialFile.parentFile?.mkdirs()
+            partialFile.outputStream().bufferedWriter(Charsets.UTF_8).use { writer ->
+                while (pageCount < 20 && imported < 1000) {
+                    val params = linkedMapOf("action" to "query", "generator" to "search", "gsrsearch" to topic.search, "gsrnamespace" to "0", "gsrlimit" to "50", "prop" to "extracts", "explaintext" to "1", "exchars" to "4000", "format" to "json", "formatversion" to "2")
+                    params.putAll(continuation)
+                    val query = params.entries.joinToString("&") { java.net.URLEncoder.encode(it.key, "UTF-8") + "=" + java.net.URLEncoder.encode(it.value, "UTF-8") }
+                    val connection = (java.net.URL("https://fa.wikipedia.org/w/api.php?" + query).openConnection() as java.net.HttpURLConnection)
+                    connection.connectTimeout = 20000
+                    connection.readTimeout = 45000
+                    connection.instanceFollowRedirects = true
+                    connection.setRequestProperty("User-Agent", "RANI-AI/2.10 offline knowledge downloader")
+                    connection.setRequestProperty("Accept", "application/json")
+                    val response = try {
+                        if (connection.responseCode != java.net.HttpURLConnection.HTTP_OK) throw java.io.IOException("HTTP " + connection.responseCode)
+                        connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    } finally { connection.disconnect() }
+                    val root = org.json.JSONObject(response)
+                    val pages = root.optJSONObject("query")?.optJSONArray("pages") ?: break
+                    if (pages.length() == 0) break
+                    for (i in 0 until pages.length()) {
+                        if (imported >= 1000) break
+                        val page = pages.optJSONObject(i) ?: continue
+                        val title = page.optString("title").trim()
+                        val extract = page.optString("extract").trim().replace(Regex("\\s+"), " ")
+                        if (title.isBlank() || extract.length < 100) continue
+                        val pageId = page.optLong("pageid", 0L)
+                        val pageUrl = if (pageId > 0L) "https://fa.wikipedia.org/w/index.php?curid=" + pageId else "https://fa.wikipedia.org/wiki/" + java.net.URLEncoder.encode(title.replace(" ", "_"), "UTF-8")
+                        val content = (extract.take(3500) + " منبع صفحه: " + pageUrl).take(3900)
+                        writer.write(org.json.JSONObject().put("title", title).put("content", content).toString())
+                        writer.newLine()
+                        imported++
+                    }
+                    continuation.clear()
+                    val next = root.optJSONObject("continue") ?: break
+                    val keys = next.keys()
+                    while (keys.hasNext()) { val key = keys.next(); continuation[key] = next.optString(key) }
+                    pageCount++
+                    if (continuation.isEmpty()) break
+                }
+            }
+            if (imported < 10) throw IllegalStateException("منبع فارسی کمتر از ۱۰ مقالهٔ قابل استفاده برگرداند؛ بانک نصب نشد.")
+            if (packageFile.exists() && !packageFile.delete()) throw IllegalStateException("نسخهٔ قبلی بسته قابل جایگزینی نیست.")
+            if (!partialFile.renameTo(packageFile)) throw IllegalStateException("فایل بانک دانلودشده نهایی نشد.")
+            val count = OfflineKnowledgeStore.importRecords(app, sourceId, topic.title, "fa-wikipedia-" + System.currentTimeMillis(), "CC BY-SA 4.0", "ویکی‌پدیای فارسی؛ عنوان و پیوند صفحهٔ اصلی در هر رکورد درج شده است", readJsonLines(packageFile))
+            return topic.title + " با موفقیت نصب و ایندکس شد؛ " + count + " مقالهٔ فارسی اکنون آفلاین قابل جست‌وجو است. بسته در پوشهٔ اختصاصی رانی نگهداری می‌شود. مجوز محتوا: CC BY-SA 4.0."
+        } catch (error: Exception) {
+            partialFile.delete()
+            return "دریافت یا نصب " + topic.title + " ناموفق بود: " + (error.message ?: error.javaClass.simpleName) + "؛ بانک قبلی در صورت وجود حفظ شده است."
+        }
+    }
+
+    private fun readJsonLines(file: File): Sequence<OfflineKnowledgeRecord> = sequence {
+        val reader = file.bufferedReader(Charsets.UTF_8)
+        try {
+            while (true) {
+                val line = reader.readLine() ?: break
+                if (line.isBlank()) continue
+                val json = org.json.JSONObject(line)
+                yield(OfflineKnowledgeRecord(json.optString("title"), json.optString("content")))
+            }
+        } finally { reader.close() }
+    }
+
+    @JvmStatic
+    fun getTopicStatus(context: Context, sourceId: String): String {
+        if (!isSupportedTopic(sourceId)) return "بانک دانش ناشناخته است."
+        val installed = OfflineKnowledgeStore.installedSources(context).firstOrNull { it.sourceId == sourceId }
+        return if (installed == null) "هنوز دانلود و نصب نشده است." else "نصب‌شده و قابل جست‌وجوی آفلاین؛ " + installed.recordCount + " مقاله؛ نسخه " + installed.version + "."
+    }
+
     private fun queryStatus(manager: DownloadManager, id: Long): Int {
         val cursor = manager.query(DownloadManager.Query().setFilterById(id)) ?: return -1
         cursor.use {

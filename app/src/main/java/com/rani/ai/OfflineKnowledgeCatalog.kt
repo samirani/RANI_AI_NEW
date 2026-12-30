@@ -2,64 +2,30 @@ package com.rani.ai
 
 import android.content.Context
 
-/** Truthful capability catalog for the five planned offline knowledge providers. */
-enum class OfflineSourceState {
-    NOT_AVAILABLE,
-    READY_TO_DOWNLOAD,
-    DOWNLOADING,
-    DOWNLOADED,
-    INSTALLING,
-    INSTALLED,
-    ERROR
-}
+enum class OfflineSourceState { NOT_AVAILABLE, READY_TO_DOWNLOAD, DOWNLOADING, DOWNLOADED, INSTALLING, INSTALLED, ERROR }
 
 data class OfflineSourceCatalogEntry(
-    val sourceId: String,
-    val displayName: String,
-    val description: String,
-    val state: OfflineSourceState,
-    val independentlyManaged: Boolean
+    val sourceId: String, val displayName: String, val description: String,
+    val state: OfflineSourceState, val independentlyManaged: Boolean
 )
 
-/**
- * Keeps the UI honest: a source is downloadable only after its complete downloader and importer
- * are implemented. Planned providers must never be presented as working download buttons.
- */
 object OfflineKnowledgeCatalog {
     private val entries = listOf(
-        OfflineSourceCatalogEntry(
-            "wikipedia_fa", "ویکی‌پدیای فارسی",
-            "دانشنامهٔ عمومی فارسی", OfflineSourceState.NOT_AVAILABLE, true
-        ),
-        OfflineSourceCatalogEntry(
-            "wikidata", "Wikidata",
-            "داده‌های ساخت‌یافته و دانستنی‌ها", OfflineSourceState.NOT_AVAILABLE, true
-        ),
-        OfflineSourceCatalogEntry(
-            "osm", "OpenStreetMap",
-            "نقشه و اطلاعات مکان‌ها", OfflineSourceState.NOT_AVAILABLE, true
-        ),
-        OfflineSourceCatalogEntry(
-            "geonames_cities500", "GeoNames",
-            "اطلس شهرها و مکان‌های جهان", OfflineSourceState.READY_TO_DOWNLOAD, true
-        ),
-        OfflineSourceCatalogEntry(
-            "android_docs", "مستندات Android/AOSP",
-            "راهنمای رسمی و نسخه‌دار اندروید", OfflineSourceState.NOT_AVAILABLE, true
-        )
+        OfflineSourceCatalogEntry("history_fa", "بانک تاریخی فارسی", "تاریخ ایران و جهان، تمدن‌ها، رویدادها و شخصیت‌ها", OfflineSourceState.READY_TO_DOWNLOAD, true),
+        OfflineSourceCatalogEntry("geography_fa", "بانک جغرافیایی فارسی", "کشورها، شهرها، قاره‌ها، آب‌ها، کوه‌ها و عوارض طبیعی", OfflineSourceState.READY_TO_DOWNLOAD, true),
+        OfflineSourceCatalogEntry("technology_fa", "بانک فناوری فارسی", "رایانه، اینترنت، هوش مصنوعی، مهندسی و فناوری‌های نو", OfflineSourceState.READY_TO_DOWNLOAD, true),
+        OfflineSourceCatalogEntry("science_fa", "بانک علمی فارسی", "فیزیک، شیمی، زیست‌شناسی، نجوم، زمین‌شناسی و ریاضی", OfflineSourceState.READY_TO_DOWNLOAD, true),
+        OfflineSourceCatalogEntry("geonames_cities500", "GeoNames — اطلس شهرهای جهان", "نام شهرها، کشورها، جمعیت ثبت‌شده و مختصات", OfflineSourceState.READY_TO_DOWNLOAD, true)
     )
 
-    @JvmStatic
-    fun catalogEntriesForTest(): List<OfflineSourceCatalogEntry> = entries.toList()
+    @JvmStatic fun catalogEntriesForTest(): List<OfflineSourceCatalogEntry> = entries.toList()
 
-    @JvmStatic
-    fun all(context: Context): List<OfflineSourceCatalogEntry> = entries.map { entry ->
-        if (entry.sourceId == "geonames_cities500" &&
-            OfflineKnowledgeStore.hasGeoNames(context)
-        ) entry.copy(state = OfflineSourceState.INSTALLED) else entry
+    @JvmStatic fun all(context: Context): List<OfflineSourceCatalogEntry> = entries.map { entry ->
+        if (OfflineKnowledgeStore.hasSource(context, entry.sourceId)) entry.copy(state = OfflineSourceState.INSTALLED) else entry
     }
 
-    @JvmStatic
-    fun isDownloadImplemented(sourceId: String): Boolean =
-        sourceId == "geonames_cities500"
+    @JvmStatic fun isDownloadImplemented(sourceId: String): Boolean =
+        sourceId == "history_fa" || sourceId == "geography_fa" ||
+            sourceId == "technology_fa" || sourceId == "science_fa" ||
+            sourceId == "geonames_cities500"
 }

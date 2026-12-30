@@ -236,7 +236,7 @@ public class MainActivity extends Activity {
                 13, Color.rgb(190, 205, 224), false);
         bundledModelsNote.setPadding(0, dp(7), 0, dp(10));
         offlineSection.addView(bundledModelsNote);
-        offlineSection.addView(text("دانش آفلاین و منابع قابل دانلود", 16, Color.WHITE, true),
+        offlineSection.addView(text("بانک‌های دانش آفلاین قابل دانلود", 16, Color.WHITE, true),
                 params(-1, -2, 0, 8, 0, 4));
         TextView knowledgeNote = text(
                 "رانی ابتدا منابع نصب‌شده روی گوشی را جست‌وجو می‌کند. برای شروع، اطلس شهرهای جهان GeoNames قابل دانلود است؛ پس از نصب و ایندکس، جست‌وجوی مکان‌ها بدون اینترنت انجام می‌شود.",
@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
             addMessage("محل ذخیره بسته‌های دانش روی اسناد اختصاصی رانی تنظیم شد. این انتخاب برای دانلودهای بعدی اعمال می‌شود.", false);
         });
         offlineSection.addView(documentsStorageButton, params(-1, dp(40), 0, 1, 0, 5));
-        TextView sourceCatalogTitle = text("وضعیت پنج پایگاه دانش", 14, Color.WHITE, true);
+        TextView sourceCatalogTitle = text("وضعیت پنج بانک دانش", 14, Color.WHITE, true);
         offlineSection.addView(sourceCatalogTitle, params(-1, -2, 0, 4, 0, 4));
         for (OfflineSourceCatalogEntry source : OfflineKnowledgeCatalog.all(this)) {
             String stateLabel;
@@ -324,11 +324,38 @@ public class MainActivity extends Activity {
                     : "جست‌وجوی منابع دانش دانلودشده خاموش شد؛ پاسخ‌گویی محلی مدل و تنظیم جست‌وجوی وب جداگانه باقی می‌مانند.", false);
         });
         offlineSection.addView(offlineKnowledgeToggle, params(-1, dp(42), 0, 2, 0, 5));
-        TextView plannedSourcesNote = text(
-                "منابع بعدی: ویکی‌پدیای فارسی/ZIM، Wikidata و OpenStreetMap. اتصال ZIM به بررسی مجوز کتابخانهٔ رسمی نیاز دارد؛ parser و واردکنندهٔ Wikidata و نقشه نیز هنوز باید ساخته و آزمایش شوند. تا آن زمان این منابع قابل دانلود/استفاده نیستند.",
-                11, Color.rgb(190, 170, 150), false);
-        plannedSourcesNote.setPadding(0, dp(4), 0, dp(8));
-        offlineSection.addView(plannedSourcesNote);
+        String[][] topicPacks = new String[][] {
+                {"history_fa", "دانلود و نصب بانک تاریخی"},
+                {"geography_fa", "دانلود و نصب بانک جغرافیایی"},
+                {"technology_fa", "دانلود و نصب بانک فناوری"},
+                {"science_fa", "دانلود و نصب بانک علمی"}
+        };
+        for (String[] pack : topicPacks) {
+            TextView topicStatus = text(OfflineSourceManager.getTopicStatus(this, pack[0]),
+                    11, Color.rgb(190, 205, 224), false);
+            topicStatus.setPadding(0, 0, 0, dp(5));
+            Button topicButton = actionButton(pack[1], Color.rgb(38, 125, 95), Color.WHITE);
+            topicButton.setOnClickListener(v -> {
+                topicButton.setEnabled(false);
+                topicButton.setText("در حال دریافت و ایندکس...");
+                new Thread(() -> {
+                    String result = OfflineSourceManager.downloadAndInstallTopic(MainActivity.this, pack[0]);
+                    runOnUiThread(() -> {
+                        topicButton.setEnabled(true);
+                        topicButton.setText(pack[1]);
+                        topicStatus.setText(OfflineSourceManager.getTopicStatus(MainActivity.this, pack[0]));
+                        addMessage(result, false);
+                    });
+                }, "RaniKnowledge-" + pack[0]).start();
+            });
+            offlineSection.addView(topicButton, params(-1, dp(44), 0, 2, 0, 3));
+            offlineSection.addView(topicStatus);
+        }
+        TextView topicPackNote = text(
+                "چهار بانک مستقل از ویکی‌پدیای فارسی دریافت می‌شوند. هر بانک پس از دریافت، به‌صورت تراکنشی در شاخص جست‌وجوی آفلاین رانی نصب می‌شود؛ اتصال اینترنت فقط برای دانلود اولیه لازم است. متن‌ها با مجوز CC BY-SA 4.0 و پیوند صفحهٔ منبع نگهداری می‌شوند.",
+                11, Color.rgb(190, 205, 224), false);
+        topicPackNote.setPadding(0, dp(4), 0, dp(8));
+        offlineSection.addView(topicPackNote);
 
 
         Button onlineSearchToggle = actionButton("", Color.rgb(38, 125, 95), Color.WHITE);
