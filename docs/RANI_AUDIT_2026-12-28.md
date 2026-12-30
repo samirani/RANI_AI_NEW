@@ -3734,3 +3734,8 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - ابزار متصل این نشست امکان خواندن وضعیت Actions و artifact را دارد، اما workflow_dispatch دستی برای workflow ساخت APK در ابزارهای موجود ارائه نشده است. در نتیجه ساخت APK از این نشست قابل اجرا نیست؛ هیچ APK جدیدی ساخته نشده است.
 - گام بعد: بررسی CI و mergeability PR #21؛ پس از موفقیت، ادغام فقط همین تغییر محدود؛ سپس بررسی امن signing و اجرای workflow ساخت APK از طریق رابط GitHub Actions. نصب و آزمون واقعی POCO F3 همچنان لازم است.
 - هیچ‌یک از PRهای قدیمی #19، #13، #12، #10، #11، #9، #8، #7، #6 و #3 ادغام نشده‌اند؛ به‌دلیل تعارض، کهنگی، اختلاف زیاد با main، وضعیت CI یا ریسک وابستگی/مجوز، هرکدام فقط پس از بازبنیان‌گذاری و ممیزی جداگانه قابل انتقال‌اند.
+
+## وضعیت اجرای CI برای PR #21 — 2026-12-30
+- GitHub Actions اجرای workflow «RANI AI Internal Checks (No APK)» را برای PR #21 آغاز کرده است: run #501، ID برابر 52686495141، HEAD برابر efbe2d78cdeb1b5a439d720a925bfe9392eb2c48.
+- آخرین مشاهدهٔ job: checks در حال اجرا؛ Setup Gradle هنوز in_progress و تست واحد/lint هنوز pending بودند. بنابراین نتیجهٔ CI هنوز نامشخص است و ادغام انجام نشده است.
+- PR #21 باز است و تغییرات محدود به VoiceTurnRules.java و VoiceTurnRulesTest.java هستند. هیچ APK ساخته نشده و هیچ workflow ساخت APK اجرا نشده است.
