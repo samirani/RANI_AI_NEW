@@ -101,7 +101,7 @@ object BundledModelInstaller {
 
     @JvmStatic
     fun getQwenFile(context: Context): File =
-        File(File(context.filesDir, STORAGE_ROOT), "qwen3/$QWEN_FILE")
+        File(File(context.filesDir, STORAGE_ROOT), "qwen35/$QWEN_FILE")
 
     private fun installGroup(context: Context, group: String, assets: List<ModelAsset>): Boolean {
         lastErrorMessage = ""
