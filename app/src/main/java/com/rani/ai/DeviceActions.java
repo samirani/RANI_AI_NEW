@@ -155,6 +155,13 @@ public final class DeviceActions {
             return "شماره تلفن کامل و معتبری پیدا نکردم؛ شماره را دوباره بگو.";
         }
         if (android.os.Build.VERSION.SDK_INT >= 23
+                && context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            pendingCall = new PendingCall(number, label);
+            requestPermission(context, Manifest.permission.READ_PHONE_STATE,
+                    "برای اینکه رانی بعد از پایان تماس خودش دوباره آماده شنیدن شود، اجازه وضعیت تماس لازم است. فقط وضعیت تماس بررسی می‌شود؛ محتوای تماس خوانده یا ضبط نمی‌شود.");
+            return "برای بازگشت خودکار رانی پس از تماس، اجازه وضعیت تماس را تأیید کن و فرمان تماس را دوباره بگو.";
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 23
                 && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             pendingCall = new PendingCall(number, label);
             requestPermission(context, Manifest.permission.CALL_PHONE,
@@ -189,6 +196,12 @@ public final class DeviceActions {
         if (has(command, "بله تماس بگیر", "آره تماس بگیر", "اره تماس بگیر",
                 "تأیید تماس", "تایید تماس", "تماس رو برقرار کن", "تماس را برقرار کن",
                 "شروع تماس", "الان تماس بگیر")) {
+            if (android.os.Build.VERSION.SDK_INT >= 23
+                    && context.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+                requestPermission(context, Manifest.permission.READ_PHONE_STATE,
+                        "برای بازگشت خودکار رانی پس از پایان تماس، اجازه وضعیت تماس لازم است. محتوای تماس خوانده یا ضبط نمی‌شود.");
+                return "برای آماده‌شدن خودکار رانی بعد از تماس، اجازه وضعیت تماس را تأیید کن و فرمان تماس را دوباره بده.";
+            }
             if (android.os.Build.VERSION.SDK_INT >= 23
                     && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
                 requestPermission(context, Manifest.permission.CALL_PHONE,
