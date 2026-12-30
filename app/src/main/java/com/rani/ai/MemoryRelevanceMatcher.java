@@ -18,6 +18,11 @@ public final class MemoryRelevanceMatcher {
     private MemoryRelevanceMatcher() {}
 
     public static double score(String question, String fact) {
+        String normalizedQuestion = normalize(question);
+        String normalizedFact = normalize(fact);
+        if (asksOwnName(normalizedQuestion) && isOwnNameFact(normalizedFact)) return 0.96;
+        if (asksChildrenNames(normalizedQuestion) && hasDaughterFact(normalizedFact)) return 0.92;
+        if (asksDaughterCount(normalizedQuestion) && hasDaughterFact(normalizedFact)) return 0.90;
         Set<String> q = tokens(question);
         Set<String> f = tokens(fact);
         if (q.isEmpty() || f.isEmpty()) return 0.0;
@@ -31,6 +36,30 @@ public final class MemoryRelevanceMatcher {
         String nf = normalize(fact);
         if (!nq.isEmpty() && (nf.contains(nq) || nq.contains(nf))) score = Math.max(score, 0.98);
         return Math.min(1.0, score);
+    }
+
+    private static boolean asksOwnName(String q) {
+        return q.contains("اسم من") || q.contains("نام من") || q.equals("اسمم چیه")
+                || q.equals("اسمم چیست") || q.equals("نامم چیه");
+    }
+
+    private static boolean isOwnNameFact(String fact) {
+        return fact.contains("اسم من") || fact.contains("نام من")
+                || (fact.startsWith("من ") && (fact.contains(" هستم") || fact.contains(" ام ")));
+    }
+
+    private static boolean asksChildrenNames(String q) {
+        boolean child = q.contains("دختر") || q.contains("فرزند") || q.contains("بچه");
+        boolean name = q.contains("اسم") || q.contains("نام");
+        return child && name;
+    }
+
+    private static boolean asksDaughterCount(String q) {
+        return q.contains("چند") && (q.contains("دختر") || q.contains("فرزند") || q.contains("بچه"));
+    }
+
+    private static boolean hasDaughterFact(String fact) {
+        return fact.contains("دختر") || fact.contains("فرزند") || fact.contains("بچه");
     }
 
     private static Set<String> tokens(String value) {
