@@ -4957,3 +4957,12 @@ The user explicitly authorized coordinated implementation and source-level remed
 - ابزار GitHub متصل در این نشست امکان خواندن workflow/run و artifact را دارد، اما اکشن dispatch دستی workflow در ابزارهای موجود ارائه نشده است؛ بنابراین از این نشست اجرای build شروع نشده و نباید ادعای شروع یا موفقیت ساخت شود.
 - اقدام لازم برای شروع: در GitHub Actions، workflow با نام `RANI AI Manual APK Build` را باز کنید، branch را روی `work/rani-fixes-2026-12-30` قرار دهید، گزینهٔ `confirm_build` را فعال و `Run workflow` را بزنید. سپس run و artifact را می‌توان از GitHub بررسی کرد.
 - این APK فقط نسخهٔ آزمایشی شاخهٔ کاری است؛ هنوز اصلاحات تماس و بانک دانش کامل نشده‌اند و APK نباید نسخهٔ نهایی تلقی شود.
+
+
+## Verification update — 2026-12-30T03:10:10.392Z
+
+- User asked to check the RANI build status. Live GitHub Actions query for branch `work/rani-fixes-2026-12-30` returned 9 runs; the latest run is #470 / run ID `52668494551`, event `pull_request`, head `fede851726226bcdf123d21ad9bebedcc3c1db58`.
+- Run #470 is the internal checks workflow `.github/workflows/build.yml`, not the manual APK workflow. Its `checks` job completed successfully; the `search_probe` job was skipped. The internal checks workflow is explicitly configured to run checks only and does not assemble or upload an APK.
+- The manual APK workflow `.github/workflows/build-apk.yml` was re-read on the working branch. It requires a `workflow_dispatch` event and `confirm_build=true`, then runs unit tests, lint, pinned model staging/integrity verification, `:app:assembleDebug`, and uploads the debug APK plus SHA256SUMS.
+- No run of the manual APK workflow was present in the returned branch run list. Therefore no new APK artifact is verified or available from this check. Do not treat the successful internal checks run as an APK build.
+- Branch safety: live `main` HEAD remains `88fa52adebf80b6cd642a1c16fa483fe0e65204e`; working branch HEAD remains `fede851726226bcdf123d21ad9bebedcc3c1db58`. PR #19 remains open and unmerged. No source, workflow, APK, or main-branch changes were made during this status check.
