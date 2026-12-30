@@ -84,10 +84,6 @@ public final class OfflineBrain {
         if (has(command, "ساعت چنده", "الان ساعت", "ساعت رو بگو")) {
             return "الان ساعت " + new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()) + " است.";
         }
-        if (has(command, "پایتخت ایران", "پایتخت کشور ایران")) return "پایتخت ایران، تهران است.";
-        if (has(command, "شیراز کجاست", "درباره شیراز", "شیراز چه شهری")) {
-            return "شیراز مرکز استان فارس در جنوب ایران است؛ شهری تاریخی با جاهایی مثل حافظیه، سعدیه، ارگ کریم‌خان و باغ ارم.";
-        }
         if (has(command, "لطیفه", "جوک", "یه چیزی بگو بخندم")) {
             return "یه گوشی به شارژر گفت: بدون تو خاموش می‌شم! شارژر گفت: پس این‌قدر به من وابسته نباش، برو پاوربانک پیدا کن! 😄";
         }
@@ -122,6 +118,10 @@ public final class OfflineBrain {
         // Built-in local facts are a last offline layer after installed dataset retrieval.
         String knowledge = OfflineKnowledge.answer(command);
         if (knowledge != null) return knowledge;
+        if (has(command, "پایتخت ایران", "پایتخت کشور ایران")) return "پایتخت ایران، تهران است.";
+        if (has(command, "شیراز کجاست", "درباره شیراز", "شیراز چه شهری")) {
+            return "شیراز مرکز استان فارس در جنوب ایران است؛ شهری تاریخی با جاهایی مثل حافظیه، سعدیه، ارگ کریم‌خان و باغ ارم.";
+        }
 
         return onlineFallback(context, userText);
     }
