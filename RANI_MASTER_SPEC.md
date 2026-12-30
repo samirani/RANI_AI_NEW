@@ -4889,3 +4889,17 @@ The user explicitly authorized coordinated implementation and source-level remed
 - Current unit tests include query normalization and simple FTS expectations, but no evidence in this inspection proves the five-source offline knowledge requirement, real retrieval-to-Qwen end-to-end behavior, or POCO F3 performance acceptance.
 - No workflow run was returned for the audit HEAD in the queried push or workflow_dispatch event filters. This is not proof that no historical runs exist.
 - This was read-only inspection and documentation only. No application source, build configuration, dependency, permission, manifest, APK, or model asset was changed. Full audit and runtime/device validation remain incomplete; code changes remain blocked until the complete audit and a concrete approved change plan.
+
+
+## ممیزی تکمیلی read-only — 2026-12-30T02:06:37.588Z
+- درخواست کاربر: تکمیل بررسی‌ها، اجرای آزمون‌ها، رفع خطاها و رساندن پروژه به مرحله‌ای که فقط ساخت APK باقی بماند.
+- وضعیت زندهٔ main در شروع این بررسی: آخرین commit مشاهده‌شده `ffb10cb25d2164f31204847dcebb3a3cd41f54bd`. سند مادر و گزارش ممیزی پیش از ثبت این یادداشت دوباره از شاخهٔ main دریافت شدند.
+- بازبینی مجدد سورس تأیید کرد `VoiceTurnRules.endsWithOk` و `stripTrailingOk` فقط «اوکی» را می‌شناسند؛ «اکی» هنوز در پیاده‌سازی و آزمون‌ها پوشش ندارد.
+- مسیر timeout در `VoiceService` پس از حدود ۱۱۰۰ میلی‌ثانیه فقط ASR را نهایی می‌کند و قطعهٔ تشخیص‌داده‌شده را به منطق نوبت می‌دهد؛ در مسیر بررسی‌شده اجرای فرمان همچنان به terminator انتهایی وابسته است. آزمون runtime برای سکوت، مکث، callback تکراری و پردازش دقیقاً یک‌باره موجود/اجرا نشده است.
+- مسیر تماس در `DeviceActions` هنوز شماره را در برچسب و پاسخ قرار می‌دهد و قبل از تماس تأیید گفتاری جداگانه می‌خواهد؛ بنابراین هم ممنوعیت افشای شماره و هم رفتار کوتاه و مستقیم درخواستی کاربر رعایت نشده است. منطق ابهام مخاطب نیز فقط در سطح سورس بررسی شده و با مخاطبین واقعی آزموده نشده است.
+- مجموعهٔ تست‌های موجود در درخت فعلی فقط دو کلاس unit test دارد: `VoiceTurnRulesTest` و `RaniTTSLocaleTest`. مسیر `androidTest` در درخت بررسی‌شده وجود ندارد. تست‌های موجود query سادهٔ FTS و قواعد متنی را پوشش می‌دهند، نه import واقعی دیتاست، retrieval-to-Qwen، تماس، lifecycle صوتی یا benchmark روی POCO F3.
+- `OfflineKnowledgeStore` هنوز query واژه‌ای FTS4 با اتصال اجباری AND و سقف پنج نتیجه بدون رتبه‌بندی صریح دارد؛ importer مشاهده‌شده فقط GeoNames cities500 است. این برای پذیرش نیاز پنج بانک مستقل و پرسش‌های طبیعی فارسی کافی نیست.
+- `OfflineBrain.onlineFallback` در صورت شکست parse پاسخ مدل، متن خام نتایج جست‌وجو را برمی‌گرداند؛ ممکن است URL/لینک ناخواسته نمایش داده شود.
+- workflow ساخت APK موجود دستی است و فقط `:app:assembleDebug` را اجرا می‌کند؛ artifact آن debug است، نه release امضاشدهٔ تأییدشده. workflow عادی فقط unit test و lint را اجرا می‌کند.
+- در اتصال GitHub در دسترس این نوبت، ابزارهای خواندن/نوشتن محتوا موجودند اما ابزار شروع `workflow_dispatch` یا اجرای Gradle/device test در دسترس نیست؛ بنابراین در این نوبت هیچ تست CI، build، نصب یا آزمون دستگاهی اجرا نشد و هیچ نتیجهٔ موفقیتی قابل ادعا نیست.
+- این بررسی read-only بود. هیچ سورس برنامه، تنظیم، dependency، permission، manifest، مدل یا APK تغییر نکرد. ممیزی کامل و آزمون runtime هنوز کامل نیست؛ طبق قاعدهٔ حفاظت از نسخهٔ سالم، اصلاح کد تا پایان ممیزی و ارائهٔ طرح اصلاح مشخص مجاز نیست.
