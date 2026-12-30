@@ -27,12 +27,25 @@ public final class DateQuestionResolver {
 
     public static boolean isGreetingQuestion(String raw) {
         if (raw == null) return false;
-        String q = PersianLanguage.normalize(raw)
+        String q = normalizePhrase(raw);
+        return q.equals("سلام") || q.equals("درود") || q.equals("سلام رانی")
+                || q.equals("صبح بخیر") || q.equals("عصر بخیر") || q.equals("شب بخیر");
+    }
+
+    /** Exact small-talk phrases only; never classify a longer news question by substring. */
+    public static boolean isSmallTalkQuestion(String raw) {
+        if (raw == null) return false;
+        String q = normalizePhrase(raw);
+        return q.equals("خوبی") || q.equals("چطوری") || q.equals("حالت چطوره")
+                || q.equals("چه خبر") || q.equals("چه خبر رانی") || q.equals("رانی چه خبر")
+                || q.equals("حالت خوبه") || q.equals("خوبی رانی");
+    }
+
+    private static String normalizePhrase(String raw) {
+        return PersianLanguage.normalize(raw)
                 .replace('ي', 'ی').replace('ك', 'ک')
                 .replace('‌', ' ').replaceAll("[،؛؟?!,.]", " ")
                 .replaceAll("\\s+", " ").trim();
-        return q.equals("سلام") || q.equals("درود") || q.equals("سلام رانی")
-                || q.equals("صبح بخیر") || q.equals("عصر بخیر") || q.equals("شب بخیر");
     }
 
     public static boolean isGenericGreeting(String answer) {
