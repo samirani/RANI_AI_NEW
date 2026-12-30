@@ -17,11 +17,14 @@ public final class RaniSearchEngine {
         if (context == null || userQuery == null || userQuery.trim().isEmpty()) return null;
         if (!SearxngSearchClient.isSafeQuery(userQuery)) return null;
 
-        // Static/general knowledge can be resolved directly from public knowledge services.
+        // Retrieve with a small set of Persian paraphrase variants while preserving
+        // the untouched original question for on-device reasoning and final wording.
         // Fresh news/prices bypass encyclopedic sources and go straight to live web search.
         if (!OfflineBrain.requiresFreshWeb(userQuery)) {
-            String knowledge = FederatedKnowledgeSources.search(userQuery);
-            if (hasEvidence(knowledge)) return knowledge;
+            for (String retrievalQuery : KnowledgeQueryPlanner.variants(userQuery)) {
+                String knowledge = FederatedKnowledgeSources.search(retrievalQuery);
+                if (hasEvidence(knowledge)) return knowledge;
+            }
         }
 
         String evidence = SearxngSearchClient.search(context, userQuery);

@@ -113,17 +113,31 @@ public final class OfflineBrain {
         // Retrieved records are private evidence only; assess relevance internally and never expose source names, links, or page details.
         boolean offlineKnowledgeEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("offline_knowledge_enabled", true);
-        String structuredOfflineAnswer = offlineKnowledgeEnabled
-                ? OfflineKnowledgeStore.answer(context, userText) : null;
-        if (structuredOfflineAnswer != null) return structuredOfflineAnswer;
+        String structuredOfflineAnswer = null;
+        if (offlineKnowledgeEnabled) {
+            for (String retrievalQuery : KnowledgeQueryPlanner.variants(userText)) {
+                structuredOfflineAnswer = OfflineKnowledgeStore.answer(context, retrievalQuery);
+                if (structuredOfflineAnswer != null) return structuredOfflineAnswer;
+            }
+        }
 
         // Personal memory is a first-class offline knowledge source. Search it
         // before the language model so a generic answer cannot hide saved facts.
         String rememberedFact = LocalMemoryStore.findRelevant(context, userText);
         if (rememberedFact != null) return "این رو به خاطر سپرده بودم: " + rememberedFact;
 
-        String offlineEvidence = offlineKnowledgeEnabled
-                ? OfflineSourceManager.search(context, userText) : null;
+        StringBuilder offlineEvidenceBuilder = new StringBuilder();
+        if (offlineKnowledgeEnabled) {
+            for (String retrievalQuery : KnowledgeQueryPlanner.variants(userText)) {
+                String evidence = OfflineSourceManager.search(context, retrievalQuery);
+                if (evidence == null || evidence.trim().isEmpty()) continue;
+                if (offlineEvidenceBuilder.length() > 0) offlineEvidenceBuilder.append("\\n");
+                offlineEvidenceBuilder.append(evidence);
+                if (offlineEvidenceBuilder.length() >= 9000) break;
+            }
+        }
+        String offlineEvidence = offlineEvidenceBuilder.length() == 0
+                ? null : offlineEvidenceBuilder.toString().substring(0, Math.min(9000, offlineEvidenceBuilder.length()));
 
         // Local-first: the on-device model gets the first attempt after installed offline
         // knowledge has been checked. However, a fresh/current-information request must
