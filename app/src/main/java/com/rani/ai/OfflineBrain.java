@@ -178,7 +178,7 @@ public final class OfflineBrain {
             String concise = OnlineAnswerFormatter.concise(onlineAnswer);
             if (!concise.isEmpty()) {
                 String sources = sourceReferences(searchContext);
-                return sources.isEmpty() ? concise : concise + "\\n\\nمنابع: " + sources;
+                return sources.isEmpty() ? concise : concise + "\n\nمنابع: " + sources;
             }
         }
         // Never expose raw search snippets, page titles, sources, or URLs as a fallback.
@@ -187,7 +187,7 @@ public final class OfflineBrain {
 
     private static String sourceReferences(String evidence) {
         if (evidence == null || evidence.isEmpty()) return "";
-        Matcher matcher = Pattern.compile("(?im)^\\\\s*(?:منبع|نشانی):\\\\s*(https://[^\\\\s]+)").matcher(evidence);
+        Matcher matcher = Pattern.compile("(?im)^\\s*(?:منبع|نشانی):\\s*(https://[^\\s]+)").matcher(evidence);
         java.util.LinkedHashSet<String> urls = new java.util.LinkedHashSet<>();
         while (matcher.find() && urls.size() < 3) urls.add(matcher.group(1).replaceAll("[),.؛]+$", ""));
         return android.text.TextUtils.join(" | ", urls);
