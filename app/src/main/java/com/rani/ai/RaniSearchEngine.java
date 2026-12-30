@@ -17,6 +17,13 @@ public final class RaniSearchEngine {
         if (context == null || userQuery == null || userQuery.trim().isEmpty()) return null;
         if (!SearxngSearchClient.isSafeQuery(userQuery)) return null;
 
+        // Static/general knowledge can be resolved directly from public knowledge services.
+        // Fresh news/prices bypass encyclopedic sources and go straight to live web search.
+        if (!OfflineBrain.requiresFreshWeb(userQuery)) {
+            String knowledge = FederatedKnowledgeSources.search(userQuery);
+            if (hasEvidence(knowledge)) return knowledge;
+        }
+
         String evidence = SearxngSearchClient.search(context, userQuery);
         if (hasEvidence(evidence)) return evidence;
 
