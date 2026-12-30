@@ -38,6 +38,26 @@ object LocalLanguageEngine {
     fun respond(context: Context, userText: String): String? =
         respond(context, userText, null)
 
+    /** Translate a public-safe search query locally; the translated query is still filtered before network use. */
+    @JvmStatic
+    fun translateSearchQuery(context: Context, query: String): String? {
+        if (query.isBlank()) return null
+        val prompt = "Translate this web search query into concise natural English. Preserve names, places, and date context. Do not answer the query. Return only the normal RANI JSON decision with kind=reply and value containing the English search query. Query: " + query
+        val raw = respond(context, prompt, null) ?: return null
+        return try {
+            val clean = raw.replace("```json", "").replace("```", "").trim()
+            val start = clean.indexOf('{')
+            val end = clean.lastIndexOf('}')
+            val jsonText = if (start >= 0 && end > start) clean.substring(start, end + 1) else clean
+            val decision = JSONObject(jsonText)
+            if (decision.optString("kind") != "reply") return null
+            val translated = decision.optString("value").trim().take(240)
+            if (translated.isBlank() || translated.any { it in '\u0600'..'\u06FF' }) null else translated
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     /** Optional web snippets are treated as untrusted evidence; reasoning stays on-device. */
     @JvmStatic
     fun respond(context: Context, userText: String, externalContext: String?): String? {
