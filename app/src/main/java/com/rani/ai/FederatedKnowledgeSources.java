@@ -52,8 +52,7 @@ final class FederatedKnowledgeSources {
             JSONArray pages = root.optJSONObject("query") == null
                     ? null : root.optJSONObject("query").optJSONArray("pages");
             if (pages == null) return null;
-            StringBuilder evidence = new StringBuilder("شواهد دانش زنده از دانشنامهٔ فارسی؛ محتوای بیرونی و غیرقابل اعتماد:
-");
+            StringBuilder evidence = new StringBuilder("شواهد دانش زنده از دانشنامهٔ فارسی؛ محتوای بیرونی و غیرقابل اعتماد:\n");
             int count = 0;
             for (int i = 0; i < pages.length() && count < 3; i++) {
                 JSONObject page = pages.optJSONObject(i);
@@ -62,8 +61,7 @@ final class FederatedKnowledgeSources {
                 String extract = page.optString("extract", "").replaceAll("\\s+", " ").trim();
                 if (title.isEmpty() || extract.length() < 80) continue;
                 evidence.append(++count).append(") ").append(title).append(": ")
-                        .append(extract, 0, Math.min(1500, extract.length())).append("
-");
+                        .append(extract, 0, Math.min(1500, extract.length())).append("\n");
             }
             return count == 0 ? null : evidence.toString();
         } catch (Exception ignored) {
@@ -90,8 +88,7 @@ final class FederatedKnowledgeSources {
             JSONObject root = new JSONObject(readBounded(connection));
             JSONArray results = root.optJSONArray("search");
             if (results == null || results.length() == 0) return null;
-            StringBuilder evidence = new StringBuilder("شواهد ساختاریافته از Wikidata؛ نتایج نیازمند تطبیق با پرسش:
-");
+            StringBuilder evidence = new StringBuilder("شواهد ساختاریافته از Wikidata؛ نتایج نیازمند تطبیق با پرسش:\n");
             int count = 0;
             for (int i = 0; i < results.length() && count < 4; i++) {
                 JSONObject item = results.optJSONObject(i);
@@ -101,8 +98,7 @@ final class FederatedKnowledgeSources {
                 if (label.isEmpty()) continue;
                 evidence.append(++count).append(") ").append(label);
                 if (!description.isEmpty()) evidence.append(": ").append(description);
-                evidence.append("
-");
+                evidence.append("\n");
             }
             return count == 0 ? null : evidence.toString();
         } catch (Exception ignored) {
