@@ -29,6 +29,15 @@ public final class SmartCommandEngine {
                 .replace("میشه", "").replace("امکانش هست", "")
                 .replace("زحمت بکش", "").replaceAll("\\s+", " ").trim();
 
+        // Screen power commands are explicit device actions, not generic navigation.
+        if ((containsAny(s, "صفحه", "نمایشگر", "صفحه نمایش", "screen", "display"))
+                && containsAny(s, "خاموش", "خاموش کن", "خاموشش کن", "off", "turn off")) {
+            return "صفحه گوشی رو خاموش کن";
+        }
+        if (containsAny(s, "قفل", "lock")
+                && containsAny(s, "گوشی", "موبایل", "دستگاه", "صفحه", "phone", "device", "screen")) {
+            return "گوشی رو قفل کن";
+        }
         // English commands -> canonical Persian intents.
         s = replaceAny(s, new String[]{
                 "turn on wi fi", "turn on wifi", "enable wi fi", "enable wifi",
@@ -52,6 +61,10 @@ public final class SmartCommandEngine {
         s = replaceAny(s, new String[]{"open calculator", "launch calculator"}, "ماشین حساب رو باز کن");
         s = replaceAny(s, new String[]{"go home", "home screen"}, "برو صفحه اصلی");
         s = replaceAny(s, new String[]{"go back", "back"}, "برگرد عقب");
+        s = replaceAny(s, new String[]{"turn off screen", "screen off", "turn off display", "display off"},
+                "صفحه گوشی رو خاموش کن");
+        s = replaceAny(s, new String[]{"lock phone", "lock the phone", "lock device", "lock screen"},
+                "گوشی رو قفل کن");
         s = replaceAny(s, new String[]{"open notifications", "notification panel"}, "پنل اعلان رو باز کن");
         s = replaceAny(s, new String[]{"open quick settings", "quick settings panel"}, "تنظیمات سریع رو باز کن");
         s = replaceAny(s, new String[]{"increase volume", "turn volume up", "volume up"}, "صدا رو زیاد کن");
