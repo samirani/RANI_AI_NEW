@@ -347,7 +347,44 @@ public class MainActivity extends Activity {
                     : "جست‌وجوی آنلاین غیرفعال شد؛ درخواست تازه‌ای به موتور جست‌وجو ارسال نمی‌شود.", false);
         });
         offlineSection.addView(onlineSearchToggle, params(-1, dp(42), 0, 3, 0, 5));
-        Button searchTestButton = actionButton("آزمایش اتصال موتور جست‌وجو", Color.rgb(38, 51, 75), Color.WHITE);
+
+        TextView gatewayTitle = text("درگاه امن جست‌وجوی هوشمند (Brave + Exa)", 14, Color.WHITE, true);
+        offlineSection.addView(gatewayTitle, params(-1, -2, 0, 8, 0, 4));
+        EditText gatewayUrlInput = new EditText(this);
+        gatewayUrlInput.setSingleLine(true);
+        gatewayUrlInput.setTextColor(Color.WHITE);
+        gatewayUrlInput.setHintTextColor(Color.rgb(135, 150, 175));
+        gatewayUrlInput.setHint("نشانی Worker پس از استقرار؛ نمونه: https://rani-search.example.workers.dev");
+        gatewayUrlInput.setText(prefs.getString("rani_search_gateway_url", ""));
+        gatewayUrlInput.setPadding(dp(10), dp(8), dp(10), dp(8));
+        gatewayUrlInput.setBackground(round(Color.rgb(37, 49, 72), 12));
+        offlineSection.addView(gatewayUrlInput, params(-1, dp(46), 0, 2, 0, 4));
+        EditText gatewayTokenInput = new EditText(this);
+        gatewayTokenInput.setSingleLine(true);
+        gatewayTokenInput.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        gatewayTokenInput.setTextColor(Color.WHITE);
+        gatewayTokenInput.setHintTextColor(Color.rgb(135, 150, 175));
+        gatewayTokenInput.setHint("توکن اختصاصی RANI_CLIENT_TOKEN");
+        gatewayTokenInput.setPadding(dp(10), dp(8), dp(10), dp(8));
+        gatewayTokenInput.setBackground(round(Color.rgb(37, 49, 72), 12));
+        offlineSection.addView(gatewayTokenInput, params(-1, dp(46), 0, 2, 0, 4));
+        Button saveGatewayButton = actionButton("ذخیره تنظیمات درگاه امن", Color.rgb(38, 125, 95), Color.WHITE);
+        saveGatewayButton.setOnClickListener(v -> {
+            String endpoint = gatewayUrlInput.getText().toString().trim();
+            String token = gatewayTokenInput.getText().toString().trim();
+            if (!OnlineSearchGatewayClient.saveConfig(this, endpoint, token)) {
+                addMessage("نشانی باید HTTPS معتبر باشد و ذخیره امن توکن نیز باید موفق شود.", false);
+                return;
+            }
+            gatewayTokenInput.setText("");
+            addMessage(endpoint.isEmpty() || token.isEmpty()
+                    ? "تنظیمات درگاه پاک/ناقص ذخیره شد؛ تا واردکردن هر دو مقدار، این مسیر فعال نمی‌شود."
+                    : "نشانی ذخیره و توکن با Android Keystore رمزنگاری شد. کلیدهای Brave و Exa فقط روی سرور نگهداری می‌شوند.", false);
+        });
+        offlineSection.addView(saveGatewayButton, params(-1, dp(42), 0, 2, 0, 6));
+        offlineSection.addView(text("برای فعال‌شدن این مسیر، Worker باید روی حساب Cloudflare مستقر شود و سه Secret سروری BRAVE_API_KEY، EXA_API_KEY و RANI_CLIENT_TOKEN تنظیم شوند. کلیدهای ارائه‌دهنده را هرگز در این برنامه یا مخزن وارد نکن.", 11, Color.rgb(190, 170, 150), false), params(-1, -2, 0, 0, 0, 7));
+
+        Button searchTestButton = actionButton("آزمایش اتصال درگاه آنلاین", Color.rgb(38, 51, 75), Color.WHITE);
         searchTestButton.setOnClickListener(v -> {
             if (!prefs.getBoolean("online_search_enabled", true)) {
                 addMessage("ابتدا جست‌وجوی آنلاین را روشن کن.", false);
@@ -356,13 +393,15 @@ public class MainActivity extends Activity {
             searchTestButton.setEnabled(false);
             searchTestButton.setText("در حال آزمایش...");
             new Thread(() -> {
-                String result = SearxngSearchClient.search(MainActivity.this, "RANI SearXNG connectivity test");
+                String result = OnlineSearchGatewayClient.search(MainActivity.this, "RANI online search connectivity test");
+                if (result == null) result = SearxngSearchClient.search(MainActivity.this, "RANI online search connectivity test");
+                final boolean connected = result != null && !result.trim().isEmpty();
                 runOnUiThread(() -> {
                     searchTestButton.setEnabled(true);
-                    searchTestButton.setText("آزمایش اتصال موتور جست‌وجو");
-                    addMessage(result == null
-                            ? "فعلاً هیچ نمونهٔ SearXNG پاسخ قابل‌استفاده نداد؛ حالت آفلاین همچنان فعال است."
-                            : "اتصال به موتور جست‌وجو و دریافت نتیجهٔ JSON موفق بود.", false);
+                    searchTestButton.setText("آزمایش اتصال درگاه آنلاین");
+                    addMessage(connected
+                            ? "یک مسیر جست‌وجو پاسخ قابل‌استفاده داد. برای اطمینان از Brave/Exa، درگاه امن را جداگانه بررسی کن."
+                            : "درگاه Brave/Exa یا مسیرهای عمومی فعلاً پاسخ قابل‌استفاده ندادند؛ پاسخ‌گویی آفلاین همچنان فعال است.", false);
                 });
             }, "RaniSearchProbe").start();
         });
