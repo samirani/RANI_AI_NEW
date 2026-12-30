@@ -213,4 +213,24 @@ public class VoiceTurnRulesTest {
         assertEquals("تهران* OR ایران*", OfflineKnowledgeStore.buildFallbackMatchQuery("تهران و ایران کجاست"));
         assertNull(OfflineKnowledgeStore.buildFallbackMatchQuery("این چیست و کجا"));
     }
+
+    @Test public void offlineKnowledgeRunsForCommonPersianParaphrases() {
+        assertNotNull(OfflineKnowledge.answer("دمای جوش آب چنده؟"));
+        assertNotNull(OfflineKnowledge.answer("نقطه جوش آب در سطح دریا چند درجه است؟"));
+        assertNotNull(OfflineKnowledge.answer("آب خالص در فشار معمول سطح دریا چند درجه میجوشه؟"));
+        assertTrue(OfflineKnowledge.answer("آب خالص در فشار معمول سطح دریا چند درجه میجوشه؟").contains("۱۰۰"));
+    }
+
+    @Test public void rememberSuffixStoresOnlyContentBeforeExactTerminalPhrase() {
+        MemoryCommandParser.Parsed parsed = MemoryCommandParser.parse("من سامانم و دو دختر دارم به یاد داشته باش ممنون");
+        assertEquals(MemoryCommandParser.Action.REMEMBER, parsed.action);
+        assertEquals("من سامانم و دو دختر دارم", parsed.value);
+        assertEquals(MemoryCommandParser.Action.NONE, MemoryCommandParser.parse("به یاد داشته باش ممنون").action);
+        assertEquals(MemoryCommandParser.Action.REMEMBER,
+                MemoryCommandParser.parse("به یاد داشته باش من قهوه دوست دارم ممنون").action);
+        assertEquals("من قهوه دوست دارم",
+                MemoryCommandParser.parse("به یاد داشته باش من قهوه دوست دارم ممنون").value);
+        assertEquals(MemoryCommandParser.Action.NONE,
+                MemoryCommandParser.parse("من سامانم به یاد داشته باش بعداً ادامه میدم").action);
+    }
 }
