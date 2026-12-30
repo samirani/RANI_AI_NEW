@@ -101,11 +101,11 @@ def raniModelFiles = [
         minBytes: 29118L
     ],
     [
-        path: 'rani_models/qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
-        url: 'https://huggingface.co/litert-community/Qwen3-0.6B/resolve/2670e142a0d16a1b685be6604e5b4f2b31a826d7/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm',
-        sha256: 'bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0',
-        minBytes: 343490560L,
-        expectedBytes: 343490560L
+        path: 'rani_models/qwen35/Qwen3.5-0.8B_mixed48_h1024.litertlm',
+        url: 'https://huggingface.co/litert-community/Qwen3.5-0.8B/resolve/544ffe2ccf654a5e28f60d21f33db5c81899e961/Qwen3.5-0.8B_mixed48_h1024.litertlm',
+        sha256: '61c65dbcaa86461184df1b60a82941c5d3e65fb535411d1b2192ccf222e98b35',
+        minBytes: 486539264L,
+        expectedBytes: 486539264L
     ]
 ]
 
@@ -299,9 +299,9 @@ tasks.register('stageRaniModelAssets') {
                     }
                 ],
                 [
-                    name: 'Qwen3-0.6B LiteRT-LM',
-                    sourceRepository: 'https://huggingface.co/litert-community/Qwen3-0.6B',
-                    revision: '2670e142a0d16a1b685be6604e5b4f2b31a826d7',
+                    name: 'Qwen3.5-0.8B LiteRT-LM',
+                    sourceRepository: 'https://huggingface.co/litert-community/Qwen3.5-0.8B',
+                    revision: '544ffe2ccf654a5e28f60d21f33db5c81899e961',
                     license: 'Apache-2.0',
                     files: raniModelFiles.findAll { it.path.startsWith('rani_models/qwen3/') }.collect {
                         [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
@@ -325,10 +325,10 @@ The model files are redistributed unchanged. Retain upstream attribution and
 modification notices; no changes to model weights are made by this project.
 
 
-Qwen3-0.6B LiteRT-LM — Apache License 2.0
-Source: https://huggingface.co/litert-community/Qwen3-0.6B
-Pinned revision: 2670e142a0d16a1b685be6604e5b4f2b31a826d7
-Bundled file: Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm
+Qwen3.5-0.8B LiteRT-LM — Apache License 2.0
+Source: https://huggingface.co/litert-community/Qwen3.5-0.8B
+Pinned revision: 544ffe2ccf654a5e28f60d21f33db5c81899e961
+Bundled file: Qwen3.5-0.8B_mixed48_h1024.litertlm
 The model file is redistributed unchanged.
 
 Runtime dependencies included in the APK:
