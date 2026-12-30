@@ -1039,3 +1039,11 @@
 - run شماره 561 با commit `f2d5556fa139a8bc48a486aaba8f13a69ad777d9` و run شماره 563 با commit `3b1bf342a586c583101d7395e3ac354991540711` هر دو تست unit و lint را با موفقیت گذراندند. runهای جدیدتر برای HTML fallback و endpointهای تازه باید جداگانه بررسی شوند.
 - probe قبلی همچنان نشان داد 6 endpoint قدیمی از GitHub runner همگی HTTP 429 بودند؛ این نتیجه روی endpointهای جدید اعمال نمی‌شود. آزمون probe بعدی باید نتایج فارسی/انگلیسی JSON و در صورت شکست JSON، HTML را جداگانه ثبت کند.
 - هیچ APK جدیدی ساخته نشده و تست سخت‌افزار/شبکه POCO F3 همچنان باز است. فقط main مجاز است.
+
+
+## نتیجه CI فرمان جست‌وجو و تست HTML fallback — 2026-12-30 14:49:44 (Asia/Tehran, UTC+03:30)
+- GitHub Actions run شماره 569، ID `52738846418`، commit `b663f02a5885355d3065e5ef2508f5260237a658` با `completed/success` پایان یافت؛ job `checks` شامل unit tests و lint موفق بود. این اجرا شامل HTML fallback و parser امن HTML، تست parser و فهرست endpointهای تازه است.
+- probe همین اجرا روی نسخه قدیمی `tools/probe_searxng.py` انجام شد و 6 endpoint قبلی را با HTTP 429 گزارش کرد؛ این نتیجه درباره 10 endpoint تازه نیست.
+- `tools/probe_searxng.py` در commit `464b7766f26db57e5a68913abf430f800a923844` بازنویسی شد تا برای هر endpoint ابتدا JSON و سپس HTML fallback را آزمایش کند و DuckDuckGo HTML را نیز برای فارسی و انگلیسی جداگانه probe کند. این commit باید در run بعدی بررسی شود.
+- run شماره 570 با commit `77b72dba15628d78c024d0581d533fb01d7cc5e5` و run شماره 571 با commit `464b7766f26db57e5a68913abf430f800a923844` هنگام ثبت هنوز در صف/در حال اجرا هستند؛ نتیجه آنها فعلاً ادعا نمی‌شود.
+- هیچ APK جدیدی ساخته نشده است؛ فقط main.
