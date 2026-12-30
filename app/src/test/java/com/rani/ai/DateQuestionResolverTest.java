@@ -31,14 +31,11 @@ public class DateQuestionResolverTest {
         assertFalse(DateQuestionResolver.isGenericGreeting("امروز چهارشنبه، ۱۰ دی ۱۴۰۵ است."));
         assertFalse(DateQuestionResolver.isGenericGreeting(null));
     }
-}
-
-
     @Test public void greetingMustBeStandaloneNotACommandPrefix() {
         assertTrue(DateQuestionResolver.isGreetingQuestion("سلام"));
         assertTrue(DateQuestionResolver.isGreetingQuestion("سلام رانی"));
         assertFalse(DateQuestionResolver.isGreetingQuestion("سلام، چراغ قوه را روشن کن"));
         assertFalse(DateQuestionResolver.isGreetingQuestion("درود، با نفس تماس بگیر"));
         assertFalse(DateQuestionResolver.isGreetingQuestion("سلام، راهنمای قابلیت‌ها را بگو"));
-    
+    }
 }
