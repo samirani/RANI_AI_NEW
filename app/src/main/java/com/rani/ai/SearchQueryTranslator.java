@@ -27,7 +27,9 @@ public final class SearchQueryTranslator {
         if (has(q, "قیمت دلار", "نرخ دلار") && q.contains("امروز")) {
             return "Iran dollar exchange rate today";
         }
-        if (has(q, "قیمت طلا", "نرخ طلا")
+        // Word order in natural Persian is variable: "قیمت جدید طلا" must
+        // match even though "قیمت طلا" is not a contiguous phrase.
+        if (has(q, "طلا", "طلای") && has(q, "قیمت", "نرخ")
                 && has(q, "امروز", "الان", "جدید", "جدیدترین", "آخرین", "لحظه ای", "لحظه‌ای", "فعلی")) {
             return "Iran 18 karat gold price today";
         }
