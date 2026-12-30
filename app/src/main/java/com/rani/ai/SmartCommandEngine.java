@@ -117,8 +117,8 @@ public final class SmartCommandEngine {
             if (containsAny(s, "باز", "تنظیم", "settings")) return "تنظیمات بلوتوث رو باز کن";
         }
         if (containsAny(s, "چراغ قوه", "چراغ", "فلش", "فلاش")) {
-            if (containsAny(s, "خاموش", "قطع")) return "چراغ قوه رو خاموش کن";
-            if (containsAny(s, "روشن", "فعال", "بزن")) return "چراغ قوه رو روشن کن";
+            if (containsAny(s, "خاموش", "قطع")) return "چراغ قوه خاموش کن";
+            if (containsAny(s, "روشن", "فعال", "بزن")) return "چراغ قوه روشن کن";
         }
 
         // Map colloquial navigation phrases to the accessibility action vocabulary.
