@@ -36,26 +36,29 @@ export default {
     if (looksSensitive(query)) return json({ error: "privacy_filter" }, 422);
     const maxResults = Math.max(1, Math.min(5, Number(body.max_results) || 5));
     const language = body.language === "fa" ? "fa" : "en";
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    try {
-      let results = [];
-      let provider = "";
-      if (env.BRAVE_API_KEY) {
-        results = await braveSearch(query, language, maxResults, env.BRAVE_API_KEY, controller.signal);
-        if (results.length) provider = "brave";
-      }
-      if (!results.length && env.EXA_API_KEY) {
-        results = await exaSearch(query, maxResults, env.EXA_API_KEY, controller.signal);
-        if (results.length) provider = "exa";
-      }
-      if (!results.length) return json({ error: "no_results", provider: provider || "none", results: [] }, 502);
-      return json({ provider, results }, 200);
-    } catch (error) {
-      return json({ error: controller.signal.aborted ? "upstream_timeout" : "upstream_unavailable", results: [] }, 502);
-    } finally { clearTimeout(timeout); }
+    let results = [];
+    let provider = "";
+    if (env.BRAVE_API_KEY) {
+      results = await attempt(signal => braveSearch(query, language, maxResults, env.BRAVE_API_KEY, signal));
+      if (results.length) provider = "brave";
+    }
+    // A provider timeout, 4xx/5xx, malformed payload, or empty result set must not block Exa.
+    if (!results.length && env.EXA_API_KEY) {
+      results = await attempt(signal => exaSearch(query, maxResults, env.EXA_API_KEY, signal));
+      if (results.length) provider = "exa";
+    }
+    if (!results.length) return json({ error: "no_results", provider: "none", results: [] }, 502);
+    return json({ provider, results }, 200);
   }
 };
+
+async function attempt(operation) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try { return await operation(controller.signal); }
+  catch { return []; }
+  finally { clearTimeout(timeout); }
+}
 
 async function braveSearch(query, language, count, key, signal) {
   const endpoint = new URL("https://api.search.brave.com/res/v1/web/search");
