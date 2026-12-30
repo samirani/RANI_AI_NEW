@@ -130,9 +130,20 @@ object BundledModelInstaller {
             if (group == "qwen35" && assets.all { isAssetValid(context, it) }) {
                 val legacy = File(File(context.filesDir, STORAGE_ROOT),
                     "qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm")
-                if (legacy.exists()) legacy.delete()
                 val legacyMarker = File(File(context.filesDir, STORAGE_ROOT), ".qwen3.verified")
-                if (legacyMarker.exists()) legacyMarker.delete()
+                val hadLegacyModel = legacy.exists()
+                val hadLegacyMarker = legacyMarker.exists()
+                if (hadLegacyModel && !legacy.delete()) {
+                    throw IllegalStateException("Unable to remove the previous LLM after verifying its replacement")
+                }
+                if (hadLegacyMarker && !legacyMarker.delete()) {
+                    throw IllegalStateException("Unable to remove the previous LLM verification marker")
+                }
+                if (hadLegacyModel || hadLegacyMarker) {
+                    // This cache belongs to the old LiteRT model; clear it once
+                    // during migration, never on ordinary subsequent starts.
+                    File(context.cacheDir, "rani_litert_cache").deleteRecursively()
+                }
                 val legacyDirectory = legacy.parentFile
                 if (legacyDirectory?.isDirectory == true && legacyDirectory.list().isNullOrEmpty()) {
                     legacyDirectory.delete()
