@@ -12,6 +12,12 @@ public class MemoryCommandParserTest {
         assertTrue(parsed.value.contains("- مورد دوم"));
     }
 
+    @Test public void triggerPhraseWithTerminalConfirmationStoresFollowingFact() {
+        MemoryCommandParser.Parsed parsed = MemoryCommandParser.parse("به یاد داشته باش اسم دوست من رضا است ممنون");
+        assertEquals(MemoryCommandParser.Action.REMEMBER, parsed.action);
+        assertEquals("اسم دوست من رضا است", parsed.value);
+    }
+
     @Test public void normalMemoryCommandsKeepTheirExistingMeaning() {
         assertEquals(MemoryCommandParser.Action.LIST,
                 MemoryCommandParser.parse("چی یادت هست").action);
