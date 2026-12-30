@@ -131,6 +131,7 @@ public final class DeviceActions {
     private static String prepareCall(Context context, String command) {
         if (containsMultiplePhoneNumbers(command)) return "چند شماره در فرمان شنیدم؛ لطفاً هر بار فقط یک شماره را بگو.";
         String number = extractPhoneNumber(command);
+        boolean isContactCall = number == null;
         String label;
         if (number != null) {
             label = "شماره واردشده";
@@ -167,7 +168,7 @@ public final class DeviceActions {
         // The voice service speaks the short announcement first, then dispatches the call.
         // Never put the phone number into the announcement or ordinary chat text.
         callAfterSpeech = new PendingCall(number, label);
-        return CALL_AFTER_SPEECH_PREFIX + (number != null && !label.equals("شماره واردشده") ? "contact" : "number");
+        return CALL_AFTER_SPEECH_PREFIX + (isContactCall ? "contact" : "number");
     }
 
     private static String handlePendingCall(Context context, String command) {
