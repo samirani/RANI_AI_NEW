@@ -1025,3 +1025,17 @@
 - این اجرا شامل اصلاحات اولویت بانک دانش، prompt اولیه مدل آفلاین، نرمال‌سازی/پوشش اولیه سؤال آب، parser حافظه پایانی، پیام تفکیک خطای آنلاین، مسیر fresh-web و اصلاح کنترل صدا/پیام‌های Wi-Fi و Bluetooth و تفکیک camera launch/capture بود؛ اما شامل آخرین اصلاح prompt تفکیک evidence در commit `3b1bf342a586c583101d7395e3ac354991540711` و تست fresh-web اضافه‌شده در commit `a8f2524e849237e7c0ba884f1a7edb54b04988ca` نیست.
 - run شماره 563 با commit `3b1bf342a586c583101d7395e3ac354991540711` در زمان این ثبت هنوز pending بود و باید جداگانه بررسی شود.
 - نتیجه موفق CI فقط تست‌های واحد و lint آن commit را تأیید می‌کند؛ آزمون زنده شبکه گوشی، GeoNames واقعی، حافظه روی Android Keystore و عملکرد سخت‌افزار هنوز تأیید نشده‌اند. APK جدید ساخته نشده است.
+
+
+## نتیجه CI اصلاح prompt و گسترش مسیر جست‌وجو — 2026-12-30 14:48:03 (Asia/Tehran, UTC+03:30)
+- GitHub Actions run شماره 563، ID `52738316759`، commit `3b1bf342a586c583101d7395e3ac354991540711` با status `completed` و conclusion `success` تمام شد؛ job تست‌های Gradle و lint موفق بود. این اجرا اصلاح نهایی prompt برای جداکردن evidence آفلاین از وب را تأیید می‌کند، اما تغییرات بعدی HTML fallback و فهرست endpointها را شامل نمی‌شود.
+- اصلاحات بعد از run 563 روی main:
+  - `SearxngSearchClient.java` — commit `424f17966502f0d2e76f677169e684f1db4e8bd5`: وقتی endpoint عمومی JSON را با HTTP 403 غیرفعال کرده باشد، همان endpoint با HTML معمولی امتحان می‌شود؛ parser نتایج HTML با اعتبارسنجی HTTPS و حذف مقصدهای ناامن اضافه شد.
+  - `SearxngSearchClient.java` — commits `49607bf1903218f8733fffff75398d972c4a05aa` و `8c6669df1e423d3ab470bae4554ee1b10809c26d`: اصلاح escapeها و decode متن HTML.
+  - `VoiceTurnRulesTest.java` — commit `22207bad9912673dee0dc3d4782024a6153c3763`: تست parser HTML و رد لینک ناامن.
+  - `SearxngSearchClient.java` — commit `b663f02a5885355d3065e5ef2508f5260237a658`: جایگزینی/گسترش فهرست endpointها با نامزدهای فعلاً فهرست‌شده در searx.space؛ این endpointها هنوز از شبکه runner و گوشی به‌صورت JSON/HTML end-to-end تأیید نشده‌اند.
+  - `tools/probe_searxng.py` — commit `9252ce7a5f380e3ac1ac206415b373b320eed192`: probe برای فهرست جدید endpointها.
+  - `.github/workflows/build.yml` — commit `77b72dba15628d78c024d0581d533fb01d7cc5e5`: تغییر فهرست probe هم workflow را فعال می‌کند.
+- run شماره 561 با commit `f2d5556fa139a8bc48a486aaba8f13a69ad777d9` و run شماره 563 با commit `3b1bf342a586c583101d7395e3ac354991540711` هر دو تست unit و lint را با موفقیت گذراندند. runهای جدیدتر برای HTML fallback و endpointهای تازه باید جداگانه بررسی شوند.
+- probe قبلی همچنان نشان داد 6 endpoint قدیمی از GitHub runner همگی HTTP 429 بودند؛ این نتیجه روی endpointهای جدید اعمال نمی‌شود. آزمون probe بعدی باید نتایج فارسی/انگلیسی JSON و در صورت شکست JSON، HTML را جداگانه ثبت کند.
+- هیچ APK جدیدی ساخته نشده و تست سخت‌افزار/شبکه POCO F3 همچنان باز است. فقط main مجاز است.
