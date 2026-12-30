@@ -10,13 +10,43 @@ import java.io.File
 object OfflineSourceManager {
     private const val PREFS = "rani_offline_sources"
     private const val DOWNLOAD_ID_KEY = "geonames_cities500_download_id"
+    private const val DOWNLOAD_DIR_TYPE_KEY = "geonames_cities500_download_dir_type"
+    private const val STORAGE_CHOICE_KEY = "offline_knowledge_storage_choice"
     private const val FILE_NAME = "rani-geonames-cities500.zip"
     private const val SOURCE_URL = "https://download.geonames.org/export/dump/cities500.zip"
+
+    /** Selects an app-private external storage area for offline packages. */
+    @JvmStatic
+    fun setStorageChoice(context: Context, choice: String) {
+        require(choice == Environment.DIRECTORY_DOWNLOADS || choice == Environment.DIRECTORY_DOCUMENTS) {
+            "محل ذخیره‌سازی انتخاب‌شده پشتیبانی نمی‌شود."
+        }
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(STORAGE_CHOICE_KEY, choice).apply()
+    }
+
+    @JvmStatic
+    fun getStorageChoice(context: Context): String =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(STORAGE_CHOICE_KEY, Environment.DIRECTORY_DOWNLOADS)
+            ?: Environment.DIRECTORY_DOWNLOADS
+
+    @JvmStatic
+    fun getStorageStatus(context: Context): String {
+        val app = context.applicationContext
+        val choice = getStorageChoice(app)
+        val directory = app.getExternalFilesDir(choice)
+            ?: return "فضای ذخیره‌سازی برنامه در دسترس نیست."
+        val stats = android.os.StatFs(directory.absolutePath)
+        val label = if (choice == Environment.DIRECTORY_DOCUMENTS) "اسناد برنامه" else "دانلودهای برنامه"
+        return "محل ذخیره فعلی: " + label + "؛ فضای آزاد: " + formatBytes(stats.availableBytes) + "."
+    }
 
     @JvmStatic
     fun enqueueGeoNames(context: Context): Long {
         val app = context.applicationContext
-        val destinationDirectory = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        val selectedDirectoryType = getStorageChoice(app)
+        val destinationDirectory = app.getExternalFilesDir(selectedDirectoryType)
             ?: throw IllegalStateException("فضای ذخیره‌سازی برنامه در دسترس نیست.")
         val availableBytes = android.os.StatFs(destinationDirectory.absolutePath).availableBytes
         if (availableBytes < 128L * 1024L * 1024L) {
@@ -39,9 +69,12 @@ object OfflineSourceManager {
             .setAllowedOverMetered(true)
             .setAllowedOverRoaming(false)
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setDestinationInExternalFilesDir(app, Environment.DIRECTORY_DOWNLOADS, FILE_NAME)
+            .setDestinationInExternalFilesDir(app, selectedDirectoryType, FILE_NAME)
         val id = manager.enqueue(request)
-        prefs.edit().putLong(DOWNLOAD_ID_KEY, id).apply()
+        prefs.edit()
+            .putLong(DOWNLOAD_ID_KEY, id)
+            .putString(DOWNLOAD_DIR_TYPE_KEY, selectedDirectoryType)
+            .apply()
         return id
     }
 
@@ -91,7 +124,11 @@ object OfflineSourceManager {
         if (queryStatus(manager, id) != DownloadManager.STATUS_SUCCESSFUL) {
             return "دانلود هنوز کامل نشده است؛ ابتدا وضعیت دانلود را بررسی کن."
         }
-        val downloadDirectory = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val savedDirectoryType = prefs.getString(
+            DOWNLOAD_DIR_TYPE_KEY, Environment.DIRECTORY_DOWNLOADS
+        ) ?: Environment.DIRECTORY_DOWNLOADS
+        val downloadDirectory = app.getExternalFilesDir(savedDirectoryType)
             ?: return "فضای ذخیره‌سازی برنامه در دسترس نیست."
         val archive = File(downloadDirectory, FILE_NAME)
         return try {
