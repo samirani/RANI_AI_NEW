@@ -6,7 +6,7 @@ import static org.junit.Assert.*;
 public class OnlineAnswerFormatterTest {
     @Test public void removesUrlsAndVisibleSourceLines() {
         String result = OnlineAnswerFormatter.concise(
-                "پاسخ کوتاه.\\nمنبع: Example Site https://example.com/page\\nلینک: https://example.org");
+                "پاسخ کوتاه.\nمنبع: Example Site https://example.com/page\\nلینک: https://example.org");
         assertEquals("پاسخ کوتاه.", result);
         assertFalse(result.contains("http"));
         assertFalse(result.contains("منبع"));
