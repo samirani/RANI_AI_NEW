@@ -159,6 +159,17 @@ public class VoiceTurnRulesTest {
         assertEquals(180000L, IdleSleepPolicy.IDLE_TIMEOUT_MS);
     }
 
+    @Test public void ordinaryOnlineAnswersAreSanitizedToDirectAnswers() {
+        assertEquals("پایتخت ژاپن توکیو است.",
+                OnlineFallbackPolicy.sanitizeOnlineAnswer(
+                        "پایتخت ژاپن توکیو است.\\n\\nمنابع:\\n1) صفحه ویکی‌پدیا\\n2) صفحه اطلاعاتی"));
+        assertEquals("پاسخ کوتاه.",
+                OnlineFallbackPolicy.sanitizeOnlineAnswer(
+                        "پاسخ کوتاه. [دانلود فایل](https://example.com/file.apk) https://example.com/page"));
+        assertEquals("", OnlineFallbackPolicy.sanitizeOnlineAnswer(
+                "[صفحه پیشنهادی](https://example.com)"));
+    }
+
     @Test public void onlineSourcesAreShownOnlyWhenExplicitlyRequested() {
         assertTrue(OnlineFallbackPolicy.requestsSources("لینک منبع رو بده"));
         assertTrue(OnlineFallbackPolicy.requestsSources("منبع این خبر چیه؟"));
