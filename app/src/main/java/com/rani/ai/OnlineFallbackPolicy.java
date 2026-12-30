@@ -9,7 +9,7 @@ public final class OnlineFallbackPolicy {
     }
 
     public static String unavailableMessage() {
-        return "نمی‌دونم";
+        return "الان نتونستم از جست‌وجوی آنلاین پاسخ بگیرم؛ اتصال یا دسترسی موتور جست‌وجو در دسترس نیست.";
     }
 
     /** Known local action failure responses must not be reported as successful execution. */
