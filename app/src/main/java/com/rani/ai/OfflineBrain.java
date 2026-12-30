@@ -153,6 +153,15 @@ public final class OfflineBrain {
             searchContext = DuckDuckGoHtmlSearchClient.search(userText);
         }
         if (searchContext == null || searchContext.trim().isEmpty()) {
+            String translatedQuery = SearchQueryTranslator.translateKnown(userText);
+            if (translatedQuery == null) {
+                translatedQuery = LocalLanguageEngine.translateSearchQuery(context, userText);
+            }
+            if (translatedQuery != null && !translatedQuery.trim().isEmpty()) {
+                searchContext = BingHtmlSearchClient.search(translatedQuery);
+            }
+        }
+        if (searchContext == null || searchContext.trim().isEmpty()) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
         // Read only a small number of public HTTPS pages after validating every URL and redirect.
