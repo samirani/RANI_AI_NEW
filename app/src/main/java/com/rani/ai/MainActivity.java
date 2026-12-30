@@ -725,6 +725,21 @@ public class MainActivity extends Activity {
             String answer = OfflineBrain.respond(this, question);
             runOnUiThread(() -> {
                 if (thinking.getParent() == messages) messages.removeView(thinking);
+                if (DeviceActions.isCallAfterSpeechResult(answer)) {
+                    String announcement = DeviceActions.callAnnouncement(answer);
+                    ChatMessageStore.append(this, "assistant", announcement, false);
+                    addMessage(announcement, false);
+                    Runnable dispatch = () -> {
+                        String error = DeviceActions.dispatchCallAfterSpeech(this);
+                        if (error != null) {
+                            ChatMessageStore.append(this, "assistant", error, false);
+                            addMessage(error, false);
+                        }
+                    };
+                    if (speaker != null) speaker.speak(announcement, dispatch);
+                    else dispatch.run();
+                    return;
+                }
                 ChatMessageStore.append(this, "assistant", answer, false);
                 addMessage(answer, false);
                 if (speaker != null && prefs.getBoolean("speech_enabled", true)) speaker.speak(answer);
