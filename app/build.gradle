@@ -303,7 +303,7 @@ tasks.register('stageRaniModelAssets') {
                     sourceRepository: 'https://huggingface.co/litert-community/Qwen3.5-0.8B',
                     revision: '544ffe2ccf654a5e28f60d21f33db5c81899e961',
                     license: 'Apache-2.0',
-                    files: raniModelFiles.findAll { it.path.startsWith('rani_models/qwen3/') }.collect {
+                    files: raniModelFiles.findAll { it.path.startsWith('rani_models/qwen35/') }.collect {
                         [assetPath: it.path, sourceUrl: it.url, minimumBytes: it.minBytes, sha256: it.sha256]
                     }
                 ]
