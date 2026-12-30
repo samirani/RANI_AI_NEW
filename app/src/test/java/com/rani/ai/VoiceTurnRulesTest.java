@@ -309,6 +309,12 @@ public class VoiceTurnRulesTest {
     @Test public void knownPersianSearchQueriesTranslateToEnglish() {
         assertEquals("latest news today Iran",
                 SearchQueryTranslator.translateKnown("آخرین اخبار امروز ایران چیست"));
+        assertEquals("major world news today",
+                SearchQueryTranslator.translateKnown("مهم‌ترین خبرهای امروز"));
+        assertEquals("latest technology news today",
+                SearchQueryTranslator.translateKnown("آخرین خبرهای فناوری امروز"));
+        assertEquals("latest world news today",
+                SearchQueryTranslator.translateKnown("خبرهای امروز"));
         assertEquals("Iran dollar exchange rate today",
                 SearchQueryTranslator.translateKnown("قیمت دلار امروز"));
         assertNull(SearchQueryTranslator.translateKnown("یک سؤال نامرتبط"));
