@@ -1047,3 +1047,9 @@
 - `tools/probe_searxng.py` در commit `464b7766f26db57e5a68913abf430f800a923844` بازنویسی شد تا برای هر endpoint ابتدا JSON و سپس HTML fallback را آزمایش کند و DuckDuckGo HTML را نیز برای فارسی و انگلیسی جداگانه probe کند. این commit باید در run بعدی بررسی شود.
 - run شماره 570 با commit `77b72dba15628d78c024d0581d533fb01d7cc5e5` و run شماره 571 با commit `464b7766f26db57e5a68913abf430f800a923844` هنگام ثبت هنوز در صف/در حال اجرا هستند؛ نتیجه آنها فعلاً ادعا نمی‌شود.
 - هیچ APK جدیدی ساخته نشده است؛ فقط main.
+
+
+## نتیجه CI به‌روزرسانی workflow جست‌وجو — 2026-12-30 14:50:09 (Asia/Tehran, UTC+03:30)
+- GitHub Actions run شماره 570، ID `52738867507`، commit `77b72dba15628d78c024d0581d533fb01d7cc5e5` با `completed/success` تمام شد؛ jobهای unit tests/lint و probe قدیمی موفقیت workflow را گرفتند. probe قدیمی به‌صورت صریح 0/6 endpoint و HTTP 429 را گزارش کرد؛ به‌دلیل `continue-on-error` موفقیت job به معنی موفقیت probe نیست.
+- probe جدید در commit `464b7766f26db57e5a68913abf430f800a923844` اکنون JSON، HTML fallback و DuckDuckGo را برای دو زبان آزمایش می‌کند. run شماره 571 با ID `52739121223` در زمان این ثبت `in_progress` است و باید نتیجه لاگ آن جداگانه بررسی شود.
+- هیچ APK جدیدی ساخته نشده است؛ فقط main.
