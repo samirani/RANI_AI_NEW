@@ -240,4 +240,18 @@ public class VoiceTurnRulesTest {
         assertTrue(OfflineBrain.requiresFreshWeb("latest news today"));
         assertFalse(OfflineBrain.requiresFreshWeb("دمای جوش آب چنده"));
     }
+
+    @Test public void searxngHtmlFallbackExtractsOnlySafeResultLinks() {
+        String html = "<article class='result'><h3 class='result_header'>"
+                + "<a href='https://example.com/a'>Example &amp; Test</a></h3>"
+                + "<p class='content'>Useful &amp; public snippet</p></article>";
+        String parsed = SearxngSearchClient.parseHtmlResults(html);
+        assertNotNull(parsed);
+        assertTrue(parsed.contains("Example & Test"));
+        assertTrue(parsed.contains("Useful & public snippet"));
+        assertTrue(parsed.contains("https://example.com/a"));
+
+        String unsafe = "<article class='result'><h3><a href='http://127.0.0.1/admin'>Local</a></h3></article>";
+        assertNull(SearxngSearchClient.parseHtmlResults(unsafe));
+    }
 }
