@@ -16,6 +16,15 @@ public class RaniTTSLocaleTest {
     }
 
     @Test
+    public void deviceActionCallbackIsNotBlockedByUnavailableSpeech() {
+        assertTrue(RaniTTS.shouldCompleteCallbackImmediately(false, true, true, "مخاطب رو پیدا کردم"));
+        assertTrue(RaniTTS.shouldCompleteCallbackImmediately(true, false, true, "مخاطب رو پیدا کردم"));
+        assertTrue(RaniTTS.shouldCompleteCallbackImmediately(true, true, false, "مخاطب رو پیدا کردم"));
+        assertTrue(RaniTTS.shouldCompleteCallbackImmediately(true, true, true, "  "));
+        assertFalse(RaniTTS.shouldCompleteCallbackImmediately(true, true, true, "مخاطب رو پیدا کردم"));
+    }
+
+    @Test
     public void rejectsNonPersianAndNullLocales() {
         assertFalse(RaniTTS.isPersianLocale(Locale.US));
         assertFalse(RaniTTS.isPersianLocale(Locale.GERMANY));
