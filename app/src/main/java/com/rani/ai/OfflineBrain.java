@@ -144,22 +144,28 @@ public final class OfflineBrain {
         String offlineEvidence = offlineEvidenceBuilder.length() == 0
                 ? null : offlineEvidenceBuilder.toString().substring(0, Math.min(9000, offlineEvidenceBuilder.length()));
 
-        // Local-first: the on-device model gets the first attempt after installed offline
-        // knowledge has been checked. However, a fresh/current-information request must
-        // reach live search even if the small local model emits a generic greeting or guess.
-        String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
-        String localAnswer = handleAiDecision(context, localDecision);
-        // A generic greeting is never a valid answer to a non-greeting question.
-        if (DateQuestionResolver.isGenericGreeting(localAnswer)
-                && !DateQuestionResolver.isGreetingQuestion(command)) {
-            localAnswer = null;
+        // Strict knowledge-first routing: the local model may answer only when
+        // installed offline sources actually supplied evidence. Without evidence,
+        // continue to online search instead of allowing a generic model guess/greeting.
+        if (hasOfflineEvidence(offlineEvidence)) {
+            String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
+            String localAnswer = handleAiDecision(context, localDecision);
+            if (DateQuestionResolver.isGenericGreeting(localAnswer)
+                    && !DateQuestionResolver.isGreetingQuestion(command)) {
+                localAnswer = null;
+            }
+            if (localAnswer != null) return localAnswer;
         }
-        if (shouldReturnLocalAnswer(requiresFreshWeb(command), localAnswer)) return localAnswer;
 
+        // Offline sources had no usable answer (or could not be summarized): try the web.
         return onlineFallback(context, userText);
     }
 
-    /** Fresh-information requests must not be answered from stale model output. */
+    static boolean hasOfflineEvidence(String evidence) {
+        return evidence != null && !evidence.trim().isEmpty();
+    }
+
+    /** Kept as a pure routing guard for regression coverage. */
     static boolean shouldReturnLocalAnswer(boolean freshWebRequest, String localAnswer) {
         return localAnswer != null && !freshWebRequest;
     }
