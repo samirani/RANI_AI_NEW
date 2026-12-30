@@ -243,6 +243,24 @@ public class MainActivity extends Activity {
                 12, Color.rgb(190, 205, 224), false);
         knowledgeNote.setPadding(0, dp(4), 0, dp(8));
         offlineSection.addView(knowledgeNote);
+        TextView sourceCatalogTitle = text("وضعیت پنج پایگاه دانش", 14, Color.WHITE, true);
+        offlineSection.addView(sourceCatalogTitle, params(-1, -2, 0, 4, 0, 4));
+        for (OfflineSourceCatalogEntry source : OfflineKnowledgeCatalog.all(this)) {
+            String stateLabel;
+            switch (source.getState()) {
+                case INSTALLED: stateLabel = "نصب‌شده"; break;
+                case READY_TO_DOWNLOAD: stateLabel = "آماده دانلود"; break;
+                case DOWNLOADING: stateLabel = "در حال دانلود"; break;
+                case DOWNLOADED: stateLabel = "دانلود کامل؛ آماده نصب"; break;
+                case INSTALLING: stateLabel = "در حال نصب"; break;
+                case ERROR: stateLabel = "خطا"; break;
+                default: stateLabel = "هنوز آماده دانلود نیست"; break;
+            }
+            TextView sourceRow = text(source.getDisplayName() + " — " + stateLabel,
+                    12, Color.rgb(190, 205, 224), false);
+            sourceRow.setPadding(0, dp(3), 0, dp(3));
+            offlineSection.addView(sourceRow);
+        }
         Button downloadGeoNamesButton = actionButton("دانلود اطلس شهرهای جهان (GeoNames)", Color.rgb(38, 125, 95), Color.WHITE);
         downloadGeoNamesButton.setOnClickListener(v -> {
             try {
