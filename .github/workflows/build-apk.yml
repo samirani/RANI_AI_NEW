@@ -46,6 +46,35 @@ jobs:
           gradle-version: '8.14.9'
           cache-provider: basic
 
+      - name: Prepare persistent APK signing key
+        if: ${{ secrets.RANI_KEYSTORE_BASE64 != '' }}
+        env:
+          RANI_KEYSTORE_BASE64: ${{ secrets.RANI_KEYSTORE_BASE64 }}
+          RANI_KEYSTORE_PASSWORD: ${{ secrets.RANI_KEYSTORE_PASSWORD }}
+          RANI_KEY_ALIAS: ${{ secrets.RANI_KEY_ALIAS }}
+          RANI_KEY_PASSWORD: ${{ secrets.RANI_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$RANI_KEYSTORE_PASSWORD"
+          test -n "$RANI_KEY_ALIAS"
+          test -n "$RANI_KEY_PASSWORD"
+          KEYSTORE="$RUNNER_TEMP/rani-release.jks"
+          printf '%s' "$RANI_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          chmod 600 "$KEYSTORE"
+          keytool -list -keystore "$KEYSTORE" -storepass "$RANI_KEYSTORE_PASSWORD" -alias "$RANI_KEY_ALIAS" >/dev/null
+          {
+            echo "RANI_KEYSTORE_PATH=$KEYSTORE"
+            echo "RANI_KEYSTORE_PASSWORD=$RANI_KEYSTORE_PASSWORD"
+            echo "RANI_KEY_ALIAS=$RANI_KEY_ALIAS"
+            echo "RANI_KEY_PASSWORD=$RANI_KEY_PASSWORD"
+            echo "RANI_SIGNING_MODE=persistent"
+          } >> "$GITHUB_ENV"
+
+      - name: Mark ephemeral debug signing
+        if: ${{ secrets.RANI_KEYSTORE_BASE64 == '' }}
+        run: echo "RANI_SIGNING_MODE=ephemeral-debug" >> "$GITHUB_ENV"
+
       # app/preBuild depends on stageRaniModelAssets. Do not exclude it:
       # all pinned ASR/LLM files are downloaded and verified by size + SHA-256.
       - name: Run unit tests, lint, stage verified models, and assemble debug APK
@@ -79,5 +108,7 @@ jobs:
             echo "- Run: `$GITHUB_RUN_NUMBER`"
             echo "- Variant: debug (not a Play Store/release build)"
             echo "- Model staging is part of app preBuild and must pass pinned size/SHA-256 checks."
+            echo "- Signing mode: `$RANI_SIGNING_MODE`."
+            echo "- If signing mode is `ephemeral-debug`, this APK is fresh-install only and cannot update a differently signed installation."
             echo "- Artifact retention: 14 days."
           } >> "$GITHUB_STEP_SUMMARY"
