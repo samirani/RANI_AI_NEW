@@ -176,10 +176,21 @@ public final class OfflineBrain {
         String onlineAnswer = handleAiDecision(context, onlineDecision);
         if (onlineAnswer != null) {
             String concise = OnlineAnswerFormatter.concise(onlineAnswer);
-            if (!concise.isEmpty()) return concise;
+            if (!concise.isEmpty()) {
+                String sources = sourceReferences(searchContext);
+                return sources.isEmpty() ? concise : concise + "\\n\\nمنابع: " + sources;
+            }
         }
         // Never expose raw search snippets, page titles, sources, or URLs as a fallback.
         return OnlineFallbackPolicy.unavailableMessage();
+    }
+
+    private static String sourceReferences(String evidence) {
+        if (evidence == null || evidence.isEmpty()) return "";
+        Matcher matcher = Pattern.compile("(?im)^\\\\s*(?:منبع|نشانی):\\\\s*(https://[^\\\\s]+)").matcher(evidence);
+        java.util.LinkedHashSet<String> urls = new java.util.LinkedHashSet<>();
+        while (matcher.find() && urls.size() < 3) urls.add(matcher.group(1).replaceAll("[),.؛]+$", ""));
+        return android.text.TextUtils.join(" | ", urls);
     }
 
     private static String handleAiDecision(Context context, String output) {
