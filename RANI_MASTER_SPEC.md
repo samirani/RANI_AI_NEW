@@ -438,3 +438,15 @@
 - بنابراین هیچ workflow جدیدی شروع نشده، هیچ run تازه‌ای ایجاد نشده و APK ساخته نشده است. اعلام شروع یا موفقیت بیلد در این وضعیت نادرست خواهد بود.
 - اقدام بعدی لازم: کاربر یا اپراتور دارای دسترسی GitHub Actions باید از صفحه Actions مخزن، workflow «RANI AI Manual APK Build» را روی ref برابر `main` با ورودی `confirm_build=true` اجرا کند. پس از ایجاد run، وضعیت job، نتیجه تست‌ها، مرحله assemble، artifact و checksum باید بررسی شوند.
 - هیچ کدی تغییر نکرده است؛ هیچ شاخه‌ای جز `main` برای کار انتخاب نشده و شاخه جدیدی ساخته نشده است.
+
+
+## بررسی اجرای دستی APK شماره ۴ — 2026-12-30 12:19:03 (Asia/Tehran, UTC+03:30)
+
+- کاربر اعلام کرد workflow ساخت APK را اجرا کرده و درخواست بررسی مرحله فعلی و ثبت نتیجه در اسناد با تاریخ و ساعت دقیق را داد.
+- GitHub Actions run شماره ۴ با شناسه `52715005240` و workflow `RANI AI Manual APK Build` پیدا شد. رویداد `workflow_dispatch`، شاخه `main` و commit هدف `f4da888ea7e2496d94dd1d88e41cff984cde11e0` است.
+- نتیجه run: `status=completed`, `conclusion=skipped`. تنها job با نام `build_apk` نیز `completed/skipped` است. در این run هیچ step اجرایی build انجام نشده است.
+- علت: شرط workflow در فایل `.github/workflows/build-apk.yml` برابر `if: ${{ inputs.confirm_build == true }}` است و چون ورودی تأیید به true نرسیده، job از ابتدا Skip شده است.
+- فهرست artifactهای همین run خالی است؛ بنابراین نه unit tests، نه lint، نه stage/verify مدل‌ها، نه `:app:assembleDebug` اجرا شده و APK تازه‌ای تولید نشده است.
+- اجرای قبلی شماره ۳ با شناسه `52690002742` موفق بوده، اما روی commit قدیمی `7d92993c8e0ebca41a271c57e286a4f63887a300` است و جایگزین APK جدید از HEAD فعلی main محسوب نمی‌شود.
+- لینک run بررسی‌شده: https://github.com/samirani/RANI_AI_NEW/actions/runs/52715005240 . اقدام لازم برای تلاش تازه: اجرای مجدد workflow از صفحه Actions با ref برابر `main` و فعال‌کردن دقیق ورودی `confirm_build=true`؛ سپس بررسی run جدید، jobها و artifact.
+- این نتیجه در هر دو سند مرجع ثبت می‌شود. هیچ کدی تغییر نکرده، هیچ شاخه‌ای جز `main` برای کار انتخاب نشده و شاخه جدیدی ساخته نشده است.
