@@ -65,7 +65,7 @@ public final class OfflineBrain {
                     "سلام کاکو! رانی آماده‌ست؛ چی کار کنیم؟",
                     "به‌به! سلام. بگو ببینم چه خبر؟");
         }
-        if (has(command, "خوبی", "چطوری", "حالت چطوره", "چه خبر")) {
+        if (DateQuestionResolver.isSmallTalkQuestion(command)) {
             return "من خوبم، ممنون که پرسیدی ❤️ تو چطوری؟ کاری هست با هم انجام بدیم؟";
         }
         if (has(command, "ممنون", "مرسی", "دمت گرم", "دستت درد نکنه")) {
