@@ -1068,3 +1068,11 @@
 - اصلاح quoting در `tools/probe_searxng.py` با commit `5d74d6297eb26931b7808c49d0d6870433c95dd6` روی main انجام شد؛ run بعدی باید syntax و نتیجه واقعی providerها را بررسی کند.
 - این شکست probe یک ایراد ابزار آزمون بود، نه اثبات خرابی اپلیکیشن. نتیجه قبلی 0/11 برای SearXNG و DuckDuckGo همچنان برقرار است.
 - هیچ APK جدیدی ساخته نشده است؛ فقط main.
+
+
+## نتیجه CI پاسخ ساختاریافته GeoNames — 2026-12-30 14:54:01 (Asia/Tehran, UTC+03:30)
+- GitHub Actions run شماره 576، ID `52739578881`، commit `07bfa673c627e3c2bffab77a56429f698ff3dee5` با `completed/success` پایان یافت؛ unit tests و lint موفق شدند.
+- اصلاح این مرحله: `OfflineKnowledgeStore.kt` در commit `4d2aa7aa815007e64c5f976a8f50e1dcf9c11467` پاسخ ساختاریافته برای جمعیت و کشور را از رکوردهای GeoNames استخراج می‌کند؛ `OfflineBrain.java` در commit `d71a0ac1b449f427ef1cad2eb760fe70dd68e6e8` این پاسخ را پیش از مدل و پیش از retrieval عمومی به کار می‌گیرد؛ `OfflineKnowledgeStoreValidationTest.kt` در commit `07bfa673c627e3c2bffab77a56429f698ff3dee5` تست استخراج جمعیت و کشور را اضافه کرد.
+- این CI صحت helperها و build را تأیید می‌کند، نه جست‌وجوی واقعی در دیتابیس نصب‌شده کاربر. آزمون دستگاه با GeoNames نصب‌شده همچنان لازم است.
+- run شماره 577 به‌دلیل commit بعدی لغو شد؛ run شماره 578 با commit `dcaf65ff058b9011dfca122810b220c1a861e506` برای اصلاح probe جایگزین‌ها queued است.
+- هیچ APK جدیدی ساخته نشده است؛ فقط main.
