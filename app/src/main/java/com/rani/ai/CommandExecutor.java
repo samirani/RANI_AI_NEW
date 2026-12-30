@@ -166,9 +166,12 @@ public final class CommandExecutor {
                 return "شماره گیرنده رو واضح نگرفتم.";
             }
 
+            if (has(command, "عکس بگیر", "یه عکس بگیر", "یک عکس بگیر", "تصویر بگیر", "take a photo", "capture photo")) {
+                return "ثبت خودکار عکس هنوز در این نسخه پیاده‌سازی نشده؛ بازکردن دوربین به‌تنهایی عکس ثبت نمی‌کند.";
+            }
             if (has(command, "دوربین رو باز کن", "دوربین را باز کن", "دوربین")) {
                 Intent camera = new Intent("android.media.action.IMAGE_CAPTURE");
-                open(context, camera); return "دوربین رو باز کردم.";
+                open(context, camera); return "دوربین رو باز کردم؛ برای ثبت عکس، شاتر را لمس کن.";
             }
 
             String packageName = packageFor(command);
