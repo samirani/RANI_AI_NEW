@@ -118,6 +118,19 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.isSleepTurn("ممنون شب خوش رانی"));
     }
 
+    @Test public void smartCommandEngineUnderstandsNaturalPersianDeviceReferences() {
+        assertEquals("چراغ قوه روشن کن",
+                SmartCommandEngine.normalize("اون چراغ پشت گوشی رو روشن کن"));
+        assertEquals("چراغ قوه خاموش کن",
+                SmartCommandEngine.normalize("فلاش موبایل رو خاموش کن"));
+        assertEquals("وای فای رو روشن کن",
+                SmartCommandEngine.normalize("اینترنت بی سیم رو فعال کن"));
+        assertEquals("بلوتوث رو خاموش کن",
+                SmartCommandEngine.normalize("بلو توث رو قطع کن"));
+        assertEquals("دوربین رو باز کن",
+                SmartCommandEngine.normalize("دوربین رو بیار بالا"));
+    }
+
     @Test public void normalizationPreservesRaniAndNormalizesStandaloneRa() {
         assertEquals("رانی", PersianLanguage.normalize("رانی"));
         assertEquals("سلام رانی", PersianLanguage.normalize("سلام رانی"));
