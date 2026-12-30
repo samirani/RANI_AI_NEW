@@ -277,25 +277,26 @@ object OfflineKnowledgeStore {
         }
         val db = helper(context).writableDatabase
         var imported = 0
-        var statement: SQLiteStatement? = null
+        var statementToClose: SQLiteStatement? = null
         db.beginTransaction()
         try {
             db.delete(FTS_TABLE, "source_id = ?", arrayOf(sourceId))
-            statement = db.compileStatement(
+            val insertStatement = db.compileStatement(
                 "INSERT INTO $FTS_TABLE(title, content, source_id, source_version, attribution) " +
                     "VALUES(?, ?, ?, ?, ?)"
             )
+            statementToClose = insertStatement
             for (record in records) {
                 val title = record.title.trim()
                 val content = record.content.trim()
                 if (title.isEmpty() || content.isEmpty()) continue
-                statement.clearBindings()
-                statement.bindString(1, title.take(500))
-                statement.bindString(2, content.take(4000))
-                statement.bindString(3, sourceId)
-                statement.bindString(4, version.take(120))
-                statement.bindString(5, attribution.take(500))
-                statement.executeInsert()
+                insertStatement.clearBindings()
+                insertStatement.bindString(1, title.take(500))
+                insertStatement.bindString(2, content.take(4000))
+                insertStatement.bindString(3, sourceId)
+                insertStatement.bindString(4, version.take(120))
+                insertStatement.bindString(5, attribution.take(500))
+                insertStatement.executeInsert()
                 imported++
                 if (imported > MAX_RECORDS) {
                     throw IllegalStateException("تعداد رکوردهای بسته از سقف ایمن بیشتر است.")
@@ -314,7 +315,7 @@ object OfflineKnowledgeStore {
             db.insertWithOnConflict(SOURCE_TABLE, null, metadata, SQLiteDatabase.CONFLICT_REPLACE)
             db.setTransactionSuccessful()
         } finally {
-            try { statement?.close() } catch (_: Exception) { }
+            try { statementToClose?.close() } catch (_: Exception) { }
             db.endTransaction()
         }
         return imported
