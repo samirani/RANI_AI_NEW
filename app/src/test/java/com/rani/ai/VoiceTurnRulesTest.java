@@ -263,4 +263,25 @@ public class VoiceTurnRulesTest {
         assertFalse(RaniAccessibilityService.isCameraPackageName("com.android.settings"));
         assertFalse(RaniAccessibilityService.isCameraPackageName(null));
     }
+
+    @Test public void knownPersianSearchQueriesTranslateToEnglish() {
+        assertEquals("latest news today Iran",
+                SearchQueryTranslator.translateKnown("آخرین اخبار امروز ایران چیست"));
+        assertEquals("Iran dollar exchange rate today",
+                SearchQueryTranslator.translateKnown("قیمت دلار امروز"));
+        assertNull(SearchQueryTranslator.translateKnown("یک سؤال نامرتبط"));
+    }
+
+    @Test public void bingHtmlParserExtractsSafeSearchEvidence() {
+        String html = "<li class='b_algo'><h2><a href='https://news.example/story'>"
+                + "Iran News &amp; Update</a></h2><p>Latest public news snippet.</p></li>";
+        String parsed = BingHtmlSearchClient.parseHtmlResults(html);
+        assertNotNull(parsed);
+        assertTrue(parsed.contains("Iran News & Update"));
+        assertTrue(parsed.contains("Latest public news snippet."));
+        assertTrue(parsed.contains("https://news.example/story"));
+
+        String unsafe = "<li class='b_algo'><h2><a href='http://127.0.0.1/admin'>Local</a></h2></li>";
+        assertNull(BingHtmlSearchClient.parseHtmlResults(unsafe));
+    }
 }
