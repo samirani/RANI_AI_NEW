@@ -8,6 +8,9 @@ public class DateQuestionResolverTest {
         assertTrue(DateQuestionResolver.isDateQuestion("امروز چندمه؟"));
         assertTrue(DateQuestionResolver.isDateQuestion("امروز چه تاریخی؟"));
         assertTrue(DateQuestionResolver.isDateQuestion("تاریخ امروز چیه"));
+        assertTrue(DateQuestionResolver.isDateQuestion("امروز تاریخ چنده؟"));
+        assertTrue(DateQuestionResolver.isDateQuestion("تاریخ الان چنده؟"));
+        assertTrue(DateQuestionResolver.isDateQuestion("امروز چه تاریخیه؟"));
         assertTrue(DateQuestionResolver.isDateQuestion("چندمه؟"));
     }
 
