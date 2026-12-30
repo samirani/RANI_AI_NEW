@@ -7,8 +7,19 @@ public final class SearchQueryTranslator {
     public static String translateKnown(String raw) {
         String q = IntentNormalizer.normalize(raw == null ? "" : raw);
         if (q.isEmpty()) return null;
+        if (has(q, "خبرهای فناوری امروز", "اخبار فناوری امروز", "آخرین خبرهای فناوری",
+                "خبر فناوری امروز", "خبرهای تکنولوژی امروز", "اخبار تکنولوژی امروز")) {
+            return "latest technology news today";
+        }
+        if (has(q, "مهم‌ترین خبرهای امروز", "مهمترین خبرهای امروز", "مهم‌ترین خبر امروز",
+                "خبر مهم امروز", "اخبار مهم امروز", "خبرهای تازه امروز", "آخرین خبرهای امروز")) {
+            return q.contains("ایران") ? "major news today Iran" : "major world news today";
+        }
         if (has(q, "آخرین اخبار", "اخبار امروز", "خبرهای امروز") && q.contains("ایران")) {
             return "latest news today Iran";
+        }
+        if (has(q, "آخرین اخبار", "اخبار امروز", "خبرهای امروز")) {
+            return "latest world news today";
         }
         if (has(q, "قیمت دلار", "نرخ دلار") && q.contains("امروز")) {
             return "Iran dollar exchange rate today";
