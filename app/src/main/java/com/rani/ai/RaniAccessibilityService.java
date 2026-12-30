@@ -263,6 +263,14 @@ public class RaniAccessibilityService extends AccessibilityService {
         }
 
         RaniAccessibilityService s = instance;
+        if (isCaptureRequest(c)) {
+            lastActionError = null;
+            if (s == null) {
+                lastActionError = "برای گرفتن عکس با فرمان، سرویس دسترس‌پذیری رانی را فعال کن و دوربین را باز نگه دار.";
+                return false;
+            }
+            return s.capturePhoto();
+        }
         if (s == null) return null;
         lastActionError = null;
         if (has(c, "برگرد", "برگرد عقب", "صفحه قبل")) return s.performGlobalAction(GLOBAL_ACTION_BACK);
@@ -328,6 +336,40 @@ public class RaniAccessibilityService extends AccessibilityService {
             }
             return false;
         } finally { recycle(q); releaseNode(root); }
+    }
+
+    static boolean isCaptureRequest(String command) {
+        return has(command, "عکس بگیر", "یه عکس بگیر", "یک عکس بگیر",
+                "تصویر بگیر", "take a photo", "take photo", "capture photo");
+    }
+
+    static boolean isCameraPackageName(String packageName) {
+        if (packageName == null) return false;
+        String value = packageName.toLowerCase(java.util.Locale.ROOT);
+        return value.contains("camera") || value.equals("com.sec.android.app.camera");
+    }
+
+    private boolean capturePhoto() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) {
+            lastActionError = "صفحه دوربین برای بررسی در دسترس نیست.";
+            return false;
+        }
+        String packageName = root.getPackageName() == null ? "" : root.getPackageName().toString();
+        releaseNode(root);
+        if (!isCameraPackageName(packageName)) {
+            lastActionError = "دوربین در صفحه فعال نیست؛ ابتدا دوربین را باز کن و دوباره فرمان عکس بگیر را بگو.";
+            return false;
+        }
+        String[] shutterLabels = {
+                "شاتر", "گرفتن عکس", "عکس گرفتن", "دکمه شاتر",
+                "Shutter", "Take photo", "Take picture", "Capture"
+        };
+        for (String label : shutterLabels) {
+            if (clickText(label)) return true;
+        }
+        lastActionError = "دکمه شاتر در دوربین پیدا نشد؛ ممکن است دوربین گوشی برچسب دسترس‌پذیر متفاوتی داشته باشد.";
+        return false;
     }
 
     private boolean clickText(String target) {
