@@ -2,7 +2,7 @@ package com.rani.ai;
 
 /** Parses only explicit user requests to save, list, or delete local memories. */
 public final class MemoryCommandParser {
-    public enum Action { NONE, REMEMBER, FORGET_ONE, FORGET_ALL, LIST }
+    public enum Action { NONE, REMEMBER, FORGET_ONE, FORGET_ALL, LIST, IMPORT }
     public static final class Parsed {
         public final Action action;
         public final String value;
@@ -11,6 +11,14 @@ public final class MemoryCommandParser {
     private MemoryCommandParser() {}
 
     public static Parsed parse(String raw) {
+        if (raw != null) {
+            String original = raw.trim();
+            String importPrefix = "وارد کردن حافظه";
+            if (original.startsWith(importPrefix)) {
+                String payload = original.substring(importPrefix.length()).replaceFirst("^[\\s:：]+", "");
+                return new Parsed(Action.IMPORT, payload);
+            }
+        }
         String s = VoiceTurnRules.stripTrailingOk(PersianLanguage.normalize(raw)).trim();
         if (s.isEmpty()) return new Parsed(Action.NONE, "");
         String rememberSuffix = " به یاد داشته باش";
