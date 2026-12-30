@@ -88,6 +88,26 @@ public class VoiceTurnRulesTest {
         assertEquals("", VoiceTurnRules.stripTrailingOk("اوکی!"));
     }
 
+
+    @Test public void acceptsMamnoonAsTerminalConfirmationOnlyAtEnd() {
+        assertTrue(VoiceTurnRules.endsWithOk("دستور رو اجرا کن ممنون"));
+        assertTrue(VoiceTurnRules.endsWithOk("ممنون"));
+        assertFalse(VoiceTurnRules.endsWithOk("ممنون دستور رو اجرا کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("دستور رو اجرا کن ممنون بعد چراغ رو روشن کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("دستور رو اجرا کن ممنونم"));
+    }
+
+    @Test public void stripsOnlyTrailingMamnoonConfirmation() {
+        assertEquals("دستور رو اجرا کن", VoiceTurnRules.stripTrailingOk("دستور رو اجرا کن ممنون"));
+        assertEquals("", VoiceTurnRules.stripTrailingOk("ممنون"));
+        assertEquals("ممنون دستور رو اجرا کن", VoiceTurnRules.stripTrailingOk("ممنون دستور رو اجرا کن"));
+    }
+
+    @Test public void sleepTurnAcceptsMamnoonAsTerminalConfirmation() {
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
+        assertFalse(VoiceTurnRules.isSleepTurn("ممنون شب خوش رانی"));
+    }
+
     @Test public void normalizationPreservesRaniAndNormalizesStandaloneRa() {
         assertEquals("رانی", PersianLanguage.normalize("رانی"));
         assertEquals("سلام رانی", PersianLanguage.normalize("سلام رانی"));
