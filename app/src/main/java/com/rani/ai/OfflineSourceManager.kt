@@ -47,6 +47,60 @@ object OfflineSourceManager {
         return "محل ذخیره فعلی: " + label + "؛ فضای آزاد: " + formatBytes(stats.availableBytes) + "."
     }
 
+    private const val PACKAGE_TREE_URI_KEY = "offline_package_tree_uri"
+
+    /** Stores the user-selected SAF folder where independent source packages are kept. */
+    @JvmStatic
+    fun setPackageDirectoryUri(context: Context, uri: Uri?) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(PACKAGE_TREE_URI_KEY, uri?.toString()).apply()
+    }
+
+    @JvmStatic
+    fun getPackageDirectoryLabel(context: Context): String {
+        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(PACKAGE_TREE_URI_KEY, null)
+        return if (raw.isNullOrBlank()) "پوشهٔ مستقل بانک‌ها انتخاب نشده؛ بسته‌ها در فضای اختصاصی رانی می‌مانند."
+        else "پوشهٔ مستقل بانک‌ها انتخاب شده است؛ رانی مجوز پایدار خواندن و نوشتن آن را دارد."
+    }
+
+    /**
+     * Mirrors a validated source package into the user-selected SAF folder.
+     * The app-private copy remains the recovery copy if external storage is unavailable.
+     */
+    private fun mirrorPackageToSelectedFolder(context: Context, sourceId: String, packageFile: File): Boolean {
+        val raw = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString(PACKAGE_TREE_URI_KEY, null) ?: return false
+        return try {
+            val tree = Uri.parse(raw)
+            val resolver = context.contentResolver
+            val rootId = android.provider.DocumentsContract.getTreeDocumentId(tree)
+            val root = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, rootId)
+            val children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, rootId)
+            resolver.query(children, arrayOf(
+                android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME
+            ), null, null, null)?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(1) == "rani_" + sourceId + ".jsonl") {
+                        val old = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0))
+                        android.provider.DocumentsContract.deleteDocument(resolver, old)
+                        break
+                    }
+                }
+            }
+            val created = android.provider.DocumentsContract.createDocument(
+                resolver, root, "application/x-ndjson", "rani_" + sourceId + ".jsonl"
+            ) ?: return false
+            resolver.openOutputStream(created, "w")?.use { output ->
+                packageFile.inputStream().use { input -> input.copyTo(output) }
+            } ?: return false
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     @JvmStatic
     fun enqueueGeoNames(context: Context): Long {
         val app = context.applicationContext
@@ -218,7 +272,8 @@ object OfflineSourceManager {
             if (packageFile.exists() && !packageFile.delete()) throw IllegalStateException("نسخهٔ قبلی بسته قابل جایگزینی نیست.")
             if (!partialFile.renameTo(packageFile)) throw IllegalStateException("فایل بانک دانلودشده نهایی نشد.")
             val count = OfflineKnowledgeStore.importRecords(app, sourceId, topic.title, "fa-wikipedia-" + System.currentTimeMillis(), "CC BY-SA 4.0", "ویکی‌پدیای فارسی؛ عنوان و پیوند صفحهٔ اصلی در هر رکورد درج شده است", readJsonLines(packageFile))
-            return topic.title + " با موفقیت نصب و ایندکس شد؛ " + count + " مقالهٔ فارسی اکنون آفلاین قابل جست‌وجو است. بسته در پوشهٔ اختصاصی رانی نگهداری می‌شود. مجوز محتوا: CC BY-SA 4.0."
+            val mirrored = mirrorPackageToSelectedFolder(app, sourceId, packageFile)
+            return topic.title + " با موفقیت نصب و ایندکس شد؛ " + count + " مقالهٔ فارسی اکنون آفلاین قابل جست‌وجو است. " + (if (mirrored) "نسخهٔ مستقل بسته نیز در پوشهٔ انتخابی ذخیره شد." else "نسخهٔ بازیابی بسته در فضای اختصاصی رانی نگهداری می‌شود؛ برای نگهداری فایل مستقل، پوشهٔ بانک‌ها را در تنظیمات انتخاب کن.") + " مجوز محتوا: CC BY-SA 4.0."
         } catch (error: Exception) {
             partialFile.delete()
             return "دریافت یا نصب " + topic.title + " ناموفق بود: " + (error.message ?: error.javaClass.simpleName) + "؛ بانک قبلی در صورت وجود حفظ شده است."

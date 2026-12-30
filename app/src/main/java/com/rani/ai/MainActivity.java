@@ -36,6 +36,7 @@ import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int REQUEST_PERMISSIONS = 100;
+    private static final int REQUEST_KNOWLEDGE_FOLDER = 701;
     private static final int BG = Color.rgb(10, 16, 31);
     private static final int PANEL = Color.rgb(23, 33, 55);
     private static final int TEAL = Color.rgb(31, 205, 190);
@@ -263,6 +264,18 @@ public class MainActivity extends Activity {
             addMessage("محل ذخیره بسته‌های دانش روی اسناد اختصاصی رانی تنظیم شد. این انتخاب برای دانلودهای بعدی اعمال می‌شود.", false);
         });
         offlineSection.addView(documentsStorageButton, params(-1, dp(40), 0, 1, 0, 5));
+        TextView packageFolderStatus = text(OfflineSourceManager.getPackageDirectoryLabel(this),
+                11, Color.rgb(190, 205, 224), false);
+        packageFolderStatus.setPadding(0, dp(4), 0, dp(4));
+        offlineSection.addView(packageFolderStatus);
+        Button choosePackageFolder = actionButton("انتخاب پوشه مستقل فایل‌های بانک دانش", Color.rgb(38, 51, 75), Color.WHITE);
+        choosePackageFolder.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(intent, REQUEST_KNOWLEDGE_FOLDER);
+        });
+        offlineSection.addView(choosePackageFolder, params(-1, dp(42), 0, 1, 0, 5));
         TextView sourceCatalogTitle = text("وضعیت پنج بانک دانش", 14, Color.WHITE, true);
         offlineSection.addView(sourceCatalogTitle, params(-1, -2, 0, 4, 0, 4));
         for (OfflineSourceCatalogEntry source : OfflineKnowledgeCatalog.all(this)) {
@@ -1062,6 +1075,21 @@ public class MainActivity extends Activity {
         }
         super.onPause();
     }
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_KNOWLEDGE_FOLDER && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            Uri treeUri = data.getData();
+            int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            try {
+                getContentResolver().takePersistableUriPermission(treeUri, flags);
+                OfflineSourceManager.setPackageDirectoryUri(this, treeUri);
+                addMessage("پوشهٔ مستقل فایل‌های بانک دانش انتخاب شد. بسته‌های بعدی در این پوشه نیز نگهداری می‌شوند و رانی از طریق مجوز پایدار به آن‌ها دسترسی دارد.", false);
+            } catch (Exception error) {
+                addMessage("ذخیرهٔ دسترسی پوشه ناموفق بود: " + error.getMessage(), false);
+            }
+        }
+    }
+
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
         if (requestCode == REQUEST_PERMISSIONS) {
