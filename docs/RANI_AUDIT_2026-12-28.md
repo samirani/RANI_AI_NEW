@@ -3801,3 +3801,15 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - workflow موجود build-apk.yml فقط با workflow_dispatch و ورودی confirm_build=true اجرا می‌شود؛ workflow build.yml در push به main یا pull_request به main فقط unit tests و lint اجرا می‌کند و APK نمی‌سازد. در دسترس بودن اجرای مستقیم workflow_dispatch از اتصال فعلی GitHub هنوز تأیید نشده است.
 - این تأیید مجوز ادغام خودکار در main یا انتشار release نیست. APK debug نیز جایگزین تست نصب و کارکرد آفلاین روی گوشی واقعی نیست.
 - هیچ کد یا APK در این مرحله با این ثبت مستندات تغییر نکرده است.
+
+
+## ممیزی فنی پیش از نخستین تغییر کد پنج منبع دانش — 2026-12-30
+- بررسی فایل‌های شاخه انجام شد: OfflineKnowledgeStore.kt، OfflineSourceManager.kt، OfflineKnowledge.java، MainActivity.java، AndroidManifest.xml، app/build.gradle و تست‌های موجود.
+- وضعیت اجرایی تأییدشده: GeoNames cities500 تنها منبع دارای زنجیرهٔ دانلود DownloadManager، نصب، import تراکنشی ZIP/TSV و جست‌وجوی FTS4 است. OfflineKnowledgeStore دارای metadata عمومی منبع و جست‌وجوی مشترک است، اما API عمومی import برای منابع دیگر در کد فعلی وجود ندارد.
+- در MainActivity فقط کنترل‌های دانلود/وضعیت/نصب GeoNames وجود دارد. متن رابط کاربری هنوز Wikipedia/ZIM، Wikidata و OSM را planned معرفی می‌کند؛ برای Android/AOSP حتی کنترل یا importer وجود ندارد.
+- فایل‌های تست فعلی unit testهای JVM هستند و تست import دیتاست واقعی یا instrumentation روی SQLite/گوشی در این شاخه مشاهده نشد.
+- AndroidManifest مجوز INTERNET دارد؛ بااین‌حال فعال‌بودن مجوز شبکه به معنی پیاده‌سازی دانلودر منبع نیست.
+- build-apk.yml فقط workflow_dispatch با confirm_build=true دارد و وظیفهٔ build آن debug APK است؛ build.yml روی pull_request به main فقط testDebugUnitTest و lintDebug را اجرا می‌کند و عمداً APK نمی‌سازد. اتصال GitHub در دسترس فعلی ابزار dispatch workflow را عرضه نمی‌کند؛ اجرای APK workflow باید از GitHub Actions UI یا پس از فراهم‌شدن روش dispatch مجاز انجام شود.
+- به‌دلیل نبود Gradle/Android SDK محلی در محیط اجرا و نبود workflow dispatch در ابزار متصل، در این مرحله هیچ تست Gradle یا ساخت APK اجرا نشده است. هیچ نتیجهٔ تستی نباید موفق اعلام شود.
+- تصمیم ایمنی: پیش از کدنویسی باید قرارداد بستهٔ دادهٔ هر منبع، نسخه/هش، سقف حجم/رکورد، مجوز و attribution، parser قابل‌آزمون و رفتار rollback مشخص شود. ایجاد پنج دکمه یا ثبت پنج نام منبع بدون داده و importer واقعی به‌عنوان تکمیل بانک‌ها پذیرفته نیست.
+- وضعیت تغییرات: این مرحله فقط ممیزی read-only و مستندسازی بود؛ کد برنامه، تنظیمات، dependency، manifest و APK دست‌نخورده‌اند.
