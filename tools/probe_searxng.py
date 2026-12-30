@@ -153,11 +153,11 @@ def probe_duckduckgo() -> tuple[bool, list[str]]:
 
 
 ALT_PROVIDERS = (
-    ("Bing", "https://www.bing.com/search?q=", r"(?is)<li\b[^>]*class=['"][^'"]*b_algo[^'"]*['"][^>]*>(.*?)</li>"),
-    ("Yahoo", "https://search.yahoo.com/search?p=", r"(?is)<div\b[^>]*class=['"][^'"]*algo[^'"]*['"][^>]*>(.*?)</div>"),
-    ("Google", "https://www.google.com/search?q=", r"(?is)<div\b[^>]*class=['"][^'"]*MjjYud[^'"]*['"][^>]*>(.*?)</div>"),
-    ("Brave", "https://search.brave.com/search?q=", r"(?is)<div\b[^>]*class=['"][^'"]*snippet[^'"]*['"][^>]*>(.*?)</div>"),
-    ("Mojeek", "https://www.mojeek.com/search?q=", r"(?is)<li\b[^>]*class=['"][^'"]*result[^'"]*['"][^>]*>(.*?)</li>"),
+    ("Bing", "https://www.bing.com/search?", r"(?is)<li\b[^>]*class=['"][^'"]*b_algo[^'"]*['"][^>]*>(.*?)</li>"),
+    ("Yahoo", "https://search.yahoo.com/search?", r"(?is)<div\b[^>]*class=['"][^'"]*algo[^'"]*['"][^>]*>(.*?)</div>"),
+    ("Google", "https://www.google.com/search?", r"(?is)<div\b[^>]*class=['"][^'"]*MjjYud[^'"]*['"][^>]*>(.*?)</div>"),
+    ("Brave", "https://search.brave.com/search?", r"(?is)<div\b[^>]*class=['"][^'"]*snippet[^'"]*['"][^>]*>(.*?)</div>"),
+    ("Mojeek", "https://www.mojeek.com/search?", r"(?is)<li\b[^>]*class=['"][^'"]*result[^'"]*['"][^>]*>(.*?)</li>"),
 )
 
 
@@ -229,7 +229,7 @@ def main() -> int:
     for message in alternative_messages:
         print(f"  - {message}")
     passed += alternative_passed
-    print(f"\nSummary: {passed}/{len(CANDIDATES) + 1} providers passed both Persian and English probes.")
+    print(f"\nSummary: {passed}/{len(CANDIDATES) + 1 + len(ALT_PROVIDERS)} providers passed both Persian and English probes.")
     print("This is GitHub-runner evidence only; repeat from the target phone/network.")
     return 0 if passed else 1
 
