@@ -32,7 +32,15 @@ public final class CommandExecutor {
             String deviceAction = DeviceActions.execute(context, command);
             if (deviceAction != null) return deviceAction;
             Boolean screenAction = RaniAccessibilityService.execute(command);
-            if (screenAction != null) return screenAction ? "کنترل صفحه انجام شد." : (RaniAccessibilityService.getLastActionError() != null ? RaniAccessibilityService.getLastActionError() : "این عملیات روی صفحه انجام نشد؛ هدف پیدا نشد یا قابل کلیک نبود.");
+            if (screenAction != null) {
+                if (!screenAction) return RaniAccessibilityService.getLastActionError() != null
+                        ? RaniAccessibilityService.getLastActionError()
+                        : "این عملیات روی صفحه انجام نشد؛ هدف پیدا نشد یا قابل کلیک نبود.";
+                if (RaniAccessibilityService.isCaptureRequest(command)) {
+                    return "دکمه شاتر دوربین را لمس کردم؛ برای اطمینان از ذخیره‌شدن عکس، گالری را بررسی کن.";
+                }
+                return "کنترل صفحه انجام شد.";
+            }
             if (has(command, "تنظیمات گوشی", "تنظیمات رو باز کن", "تنظیمات را باز کن")) {
                 open(context, new Intent(Settings.ACTION_SETTINGS)); return "تنظیمات گوشی رو باز کردم.";
             }
