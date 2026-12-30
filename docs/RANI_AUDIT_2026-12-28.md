@@ -3584,3 +3584,12 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Updated `VoiceTurnRulesTest.java`: coverage now checks trailing-only acceptance, punctuation, mid-sentence rejection, rejection of «اوکی»/«اکی», stripping behavior, and sleep-turn behavior.
 - Commits: rule `0cdf49a39d3050c5c11f2e4aa9b244f31d3936a3`; tests `6814446c9cc78290cff9ab0c9bb1d429c72da8e1`.
 - This is a source/test change only on the working branch. It has not been built into an APK or verified on the user's device. CI/unit tests have not yet been run for this new change. `main` remains untouched; do not merge until the user approves after device testing.
+
+
+## اصلاح تست قدیمی واژهٔ پایان و آماده‌سازی ساخت — 2026-12-30T03:41:38.242Z
+- بررسی لاگ GitHub Actions روی commit قبلی شاخهٔ کاری نشان داد شکست CI از یک تست قدیمیِ باقی‌مانده در همان کلاس بود: متد `sleepTurnRequiresTrailingOk` هنوز انتظار داشت «اوکی» فرمان خواب را تأیید کند؛ این با قانون قطعی جدید «ممنون» تناقض داشت. خطا در منطق اصلی terminator نبود، بلکه تست قدیمی به‌روزرسانی نشده بود.
+- در `app/src/test/java/com/rani/ai/VoiceTurnRulesTest.java` همان تست قدیمی اصلاح شد: اکنون «ممنون» انتهایی را می‌پذیرد، «اوکی» و «اکی» را رد می‌کند و حالت نشانه‌گذاری انتهایی را نیز پوشش می‌دهد.
+- commit اصلاح تست: `d91ba26eca10b7114643b5c8fffa80aff0568cbc` روی شاخهٔ ایزولهٔ `work/rani-fixes-2026-12-30`. منطق اصلی `VoiceTurnRules.java` تغییری نکرده است.
+- اجرای CI قبلی `52672444513` با یک تست ناموفق خاتمه یافت؛ اصلاح فوق هنوز منتظر اجرای مجدد CI است. تا دریافت نتیجهٔ موفق، این تغییر «آمادهٔ نصب» یا «تأییدشده» محسوب نمی‌شود.
+- هنوز APK شامل قانون «ممنون» ساخته نشده است. ابزار dispatch دستی workflow ساخت APK در اتصال فعلی موجود نیست؛ بنابراین نمی‌توان ساخت را از این نشست آغاز کرد. پس از قبولی CI باید workflow دستی `RANI AI Manual APK Build` روی همین شاخه اجرا شود.
+- شاخهٔ `main` عمداً دست‌نخورده باقی مانده است. ادغام به main تا آزمون نصب/رفتاری روی دستگاه و تأیید نهایی کاربر انجام نمی‌شود.
