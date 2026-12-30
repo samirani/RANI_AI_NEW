@@ -377,9 +377,11 @@ public class MainActivity extends Activity {
                 return;
             }
             gatewayTokenInput.setText("");
-            addMessage(endpoint.isEmpty() || token.isEmpty()
-                    ? "تنظیمات درگاه پاک/ناقص ذخیره شد؛ تا واردکردن هر دو مقدار، این مسیر فعال نمی‌شود."
-                    : "نشانی ذخیره و توکن با Android Keystore رمزنگاری شد. کلیدهای Brave و Exa فقط روی سرور نگهداری می‌شوند.", false);
+            addMessage(endpoint.isEmpty()
+                    ? "نشانی درگاه و توکن ذخیره‌شده پاک شدند."
+                    : token.isEmpty()
+                        ? "نشانی ذخیره شد؛ توکن قبلی در صورت وجود حفظ شد. اگر هنوز توکنی وارد نکرده‌ای، درگاه تا واردکردن آن فعال نمی‌شود."
+                        : "نشانی ذخیره و توکن با Android Keystore رمزنگاری شد. کلیدهای Brave و Exa فقط روی سرور نگهداری می‌شوند.", false);
         });
         offlineSection.addView(saveGatewayButton, params(-1, dp(42), 0, 2, 0, 6));
         offlineSection.addView(text("برای فعال‌شدن این مسیر، Worker باید روی حساب Cloudflare مستقر شود و سه Secret سروری BRAVE_API_KEY، EXA_API_KEY و RANI_CLIENT_TOKEN تنظیم شوند. کلیدهای ارائه‌دهنده را هرگز در این برنامه یا مخزن وارد نکن.", 11, Color.rgb(190, 170, 150), false), params(-1, -2, 0, 0, 0, 7));
