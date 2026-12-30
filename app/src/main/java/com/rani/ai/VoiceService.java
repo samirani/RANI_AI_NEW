@@ -688,6 +688,7 @@ public class VoiceService extends Service {
 
     private void finishCallHandoff() {
         if (!serviceRunning || !callRecoveryPending || callWasActive) return;
+        unregisterCallStateListener();
         mainHandler.removeCallbacks(callStartTimeout);
         mainHandler.removeCallbacks(callRecoveryRunnable);
         mainHandler.postDelayed(callRecoveryRunnable, 1800L);
@@ -708,6 +709,7 @@ public class VoiceService extends Service {
         if (!callRecoveryPending || !serviceRunning) return;
         callRecoveryPending = false;
         callRecoveryAttempts = 0;
+        unregisterCallStateListener();
         mainHandler.removeCallbacks(callRecoveryRunnable);
         mainHandler.removeCallbacks(callRecoveryTimeout);
         mainHandler.removeCallbacks(callStartTimeout);
