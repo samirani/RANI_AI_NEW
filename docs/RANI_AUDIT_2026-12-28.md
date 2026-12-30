@@ -3724,3 +3724,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - workflow فعلی .github/workflows/build-apk.yml دستی است و فقط با confirm_build=true اجرا می‌شود؛ اجرای آن unit tests، lint، staging و SHA-256 verification مدل‌های pin شده و :app:assembleDebug را انجام می‌دهد. workflow بررسی داخلی .github/workflows/build.yml به‌تنهایی APK نمی‌سازد.
 - مانع signing برای نصب امن: workflow ساخت APK متغیرهای RANI_KEYSTORE_PATH, RANI_KEYSTORE_PASSWORD, RANI_KEY_ALIAS, RANI_KEY_PASSWORD را تنظیم نمی‌کند؛ در app/build.gradle در نبود RANI_KEYSTORE_PATH، Debug با کلید پیش‌فرض Gradle امضا می‌شود. کلید Debug روی runner تازه ممکن است با APK نصب‌شدهٔ قبلی یکسان نباشد؛ بنابراین پیش از درخواست نصب/جایگزینی، تداوم امضا باید بررسی شود و نباید از کاربر خواست نسخهٔ سالم را حذف کند.
 - نتیجهٔ این مرحله فقط ممیزی read-only و ثبت گزارش است. هیچ PR ادغام یا بسته نشده، هیچ کد/تنظیم/dependency/manifest/workflow تغییر نکرده، هیچ build جدیدی dispatch نشده و APK تازه‌ای تولید نشده است. درخواست کاربر برای ادغام و ساخت ثبت شد، اما ادغام/ساخت تا تعیین مسیر امن و اصلاح تعارض‌ها شروع نشده است.
+
+## اجرای مرحله‌ای مسیر امن ادغام — 2026-12-30
+- کاربر مسیر پیشنهادی ادغام امن و ساخت APK را صریحاً تأیید کرد.
+- به‌جای merge کردن شاخه‌های قدیمی و diverged، شاخهٔ تازهٔ integration/rani-safe-2026-12-30 از main ساخته شد.
+- تغییر محدود روی شاخه: VoiceTurnRules اکنون هر دو املای «اوکی» و «اکی» را فقط در انتهای utterance می‌پذیرد؛ حضور در میانهٔ جمله پایان نوبت نیست؛ stripTrailingOk فقط واژهٔ پایانی را حذف می‌کند؛ قانون خواب نیز هر دو املا را می‌پذیرد. سه تست واحد متمرکز برای این رفتار اضافه شد.
+- PR شمارهٔ 21 با عنوان Support both approved Persian terminal confirmations به main باز شد: https://github.com/samirani/RANI_AI_NEW/pull/21 . PR فقط دو فایل کد/تست را تغییر می‌دهد؛ هیچ شاخهٔ قدیمی merge نشده و هیچ permission، manifest، dependency، architecture، model asset، signing config یا APK تغییر نکرده است.
+- CI برای HEAD فعلی PR هنوز در پاسخ API run مرتبطی برنگردانده؛ بنابراین تست‌ها هنوز اجراشده/قبول‌شده تلقی نمی‌شوند. ادغام PR تا مشاهدهٔ CI موفق و تأیید mergeability متوقف است.
+- ابزار متصل این نشست امکان خواندن وضعیت Actions و artifact را دارد، اما workflow_dispatch دستی برای workflow ساخت APK در ابزارهای موجود ارائه نشده است. در نتیجه ساخت APK از این نشست قابل اجرا نیست؛ هیچ APK جدیدی ساخته نشده است.
+- گام بعد: بررسی CI و mergeability PR #21؛ پس از موفقیت، ادغام فقط همین تغییر محدود؛ سپس بررسی امن signing و اجرای workflow ساخت APK از طریق رابط GitHub Actions. نصب و آزمون واقعی POCO F3 همچنان لازم است.
+- هیچ‌یک از PRهای قدیمی #19، #13، #12، #10، #11، #9، #8، #7، #6 و #3 ادغام نشده‌اند؛ به‌دلیل تعارض، کهنگی، اختلاف زیاد با main، وضعیت CI یا ریسک وابستگی/مجوز، هرکدام فقط پس از بازبنیان‌گذاری و ممیزی جداگانه قابل انتقال‌اند.
