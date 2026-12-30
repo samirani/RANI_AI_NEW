@@ -170,4 +170,23 @@ public class VoiceTurnRulesTest {
         assertFalse(OnlineFallbackPolicy.isExecutionFailure("چراغ‌قوه روشن شد."));
         assertFalse(OnlineFallbackPolicy.isExecutionFailure("شماره‌گیر باز شد تا خودت تماس را آغاز کنی."));
     }
+
+    @Test public void outgoingCallUsesShortNumberFreeAnnouncementAfterSpeechMarker() {
+        String contact = "__RANI_CALL_AFTER_SPEECH__:contact";
+        String directNumber = "__RANI_CALL_AFTER_SPEECH__:number";
+        assertTrue(DeviceActions.isCallAfterSpeechResult(contact));
+        assertTrue(DeviceActions.isCallAfterSpeechResult(directNumber));
+        assertFalse(DeviceActions.isCallAfterSpeechResult("مخاطب رو پیدا کردم"));
+        assertEquals("مخاطب رو پیدا کردم", DeviceActions.callAnnouncement(contact));
+        assertEquals("شماره رو دریافت کردم", DeviceActions.callAnnouncement(directNumber));
+        assertFalse(DeviceActions.callAnnouncement(contact).matches(".*[0-9۰-۹٠-٩].*"));
+        assertFalse(DeviceActions.callAnnouncement(directNumber).matches(".*[0-9۰-۹٠-٩].*"));
+    }
+
+    @Test public void offlineKnowledgeQueryDropsPersianQuestionFillersAndHasRelaxedFallback() {
+        assertEquals("شیراز*", OfflineKnowledgeStore.buildMatchQuery("شیراز در کدام کشور قرار دارد؟"));
+        assertEquals("تهران* AND ایران*", OfflineKnowledgeStore.buildMatchQuery("تهران، ایران کجاست"));
+        assertEquals("تهران* OR ایران*", OfflineKnowledgeStore.buildFallbackMatchQuery("تهران و ایران کجاست"));
+        assertNull(OfflineKnowledgeStore.buildFallbackMatchQuery("این چیست و کجا"));
+    }
 }
