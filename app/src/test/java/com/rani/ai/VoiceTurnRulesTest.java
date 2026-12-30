@@ -69,10 +69,14 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.endsWithOk("ممنونم"));
         assertFalse(VoiceTurnRules.endsWithOk("ممنون دوربین رو باز کن"));
         assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن ممنون بعد چراغ رو روشن کن"));
-        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن اوکی"));
-        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن اکی"));
-        assertFalse(VoiceTurnRules.endsWithOk("اوکی"));
-        assertFalse(VoiceTurnRules.endsWithOk("اکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن اوکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن اکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("اوکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("اکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("چراغ را روشن کن، اوکی!"));
+        assertTrue(VoiceTurnRules.endsWithOk("در را باز کن؛ اکی؟"));
+        assertFalse(VoiceTurnRules.endsWithOk("اوکی چراغ را روشن کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("چراغ را روشن کن اوکی بعد در را ببند"));
     }
 
     @Test public void stripsOnlyExactTrailingMamnunConfirmation() {
@@ -80,16 +84,18 @@ public class VoiceTurnRulesTest {
         assertEquals("", VoiceTurnRules.stripTrailingOk("ممنون"));
         assertEquals("ممنونم", VoiceTurnRules.stripTrailingOk("ممنونم"));
         assertEquals("ممنون دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("ممنون دوربین رو باز کن"));
-        assertEquals("دوربین رو باز کن اوکی", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن اوکی"));
-        assertEquals("اکی", VoiceTurnRules.stripTrailingOk("اکی"));
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن اوکی"));
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن اکی!"));
+        assertEquals("", VoiceTurnRules.stripTrailingOk("اوکی"));
+        assertEquals("", VoiceTurnRules.stripTrailingOk("اکی"));
     }
 
     @Test public void sleepTurnAcceptsOnlyTrailingMamnun() {
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنونم"));
         assertFalse(VoiceTurnRules.isSleepTurn("ممنون شب خوش رانی"));
-        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
-        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی اکی"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اکی"));
     }
 
     @Test public void acceptsOnlyExactMamnunAtEndAsAdditionalConfirmation() {
@@ -165,7 +171,7 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی بعداً"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
-        assertFalse(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
     }
 
     @Test public void idleSleepUsesThreeMinutesOfMonotonicIdleTime() {
