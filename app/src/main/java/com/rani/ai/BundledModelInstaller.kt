@@ -13,15 +13,15 @@ import java.security.MessageDigest
  */
 object BundledModelInstaller {
     private const val ASR_ASSET_ROOT = "rani_models/nava_nano_q8"
-    private const val QWEN_ASSET_ROOT = "rani_models/qwen3"
+    private const val QWEN_ASSET_ROOT = "rani_models/qwen35"
     private const val STORAGE_ROOT = "rani_models"
     private const val STORAGE_SAFETY_MARGIN = 128L * 1024L * 1024L
     @Volatile private var lastErrorMessage: String = ""
 
-    private const val QWEN_FILE = "Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm"
+    private const val QWEN_FILE = "Qwen3.5-0.8B_mixed48_h1024.litertlm"
     private const val QWEN_SHA256 =
-        "bf1aba9ce8d963124407353c6aa4cbf72eba78db21ae133de983eac672ce83e0"
-    private const val QWEN_MIN_BYTES = 343_490_560L
+        "61c65dbcaa86461184df1b60a82941c5d3e65fb535411d1b2192ccf222e98b35"
+    private const val QWEN_MIN_BYTES = 486_539_264L
 
     private data class ModelAsset(
         val assetName: String,
@@ -67,7 +67,7 @@ object BundledModelInstaller {
     fun ensureQwenInstalled(context: Context): Boolean {
         val asset = ModelAsset(
             "$QWEN_ASSET_ROOT/$QWEN_FILE",
-            "qwen3/$QWEN_FILE",
+            "qwen35/$QWEN_FILE",
             QWEN_SHA256,
             QWEN_MIN_BYTES
         )
@@ -125,6 +125,19 @@ object BundledModelInstaller {
             val marker = File(File(context.filesDir, STORAGE_ROOT), ".$group.verified")
             marker.parentFile?.mkdirs()
             marker.writeText(assets.joinToString("\n") { it.sha256 })
+            // Remove the previous bundled LLM only after the replacement has
+            // passed its exact SHA-256 check and the new marker is durable.
+            if (group == "qwen35" && assets.all { isAssetValid(context, it) }) {
+                val legacy = File(File(context.filesDir, STORAGE_ROOT),
+                    "qwen3/Qwen3-0.6B_dynamic_wi4b32_afp32.litertlm")
+                if (legacy.exists()) legacy.delete()
+                val legacyMarker = File(File(context.filesDir, STORAGE_ROOT), ".qwen3.verified")
+                if (legacyMarker.exists()) legacyMarker.delete()
+                val legacyDirectory = legacy.parentFile
+                if (legacyDirectory?.isDirectory == true && legacyDirectory.list().isNullOrEmpty()) {
+                    legacyDirectory.delete()
+                }
+            }
             true
         } catch (error: Throwable) {
             lastErrorMessage = error.message?.takeIf { it.isNotBlank() }
