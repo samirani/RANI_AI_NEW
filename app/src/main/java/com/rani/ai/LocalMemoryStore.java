@@ -105,9 +105,52 @@ public final class LocalMemoryStore {
                 if (!isReadable(context)) return "خواندن حافظهٔ رمزنگاری‌شده ناموفق است؛ احتمالاً کلید امن گوشی در دسترس نیست. داده‌ها را خودکار پاک نمی‌کنم.";
                 String memory = getMemoryText(context);
                 return memory.isEmpty() ? "هنوز چیزی در حافظهٔ محلی ذخیره نشده." : "این موارد را به درخواست خودت به خاطر سپرده‌ام:\n" + memory;
+            case IMPORT:
+                return importMemoryText(context, parsed.value);
             default:
                 return null;
         }
+    }
+
+    /** Imports a user-pasted bullet list, e.g. copied from the old app before reinstalling. */
+    private static synchronized String importMemoryText(Context context, String payload) {
+        if (context == null) return "حافظهٔ محلی در دسترس نیست.";
+        if (!isEnabled(context)) return "حافظهٔ محلی خاموش است؛ ابتدا آن را در تنظیمات روشن کن.";
+        JSONArray items = read(context);
+        if (items == null) return "خواندن حافظهٔ رمزنگاری‌شده ناموفق است؛ هیچ داده‌ای تغییر نکرد.";
+        if (payload == null || payload.trim().isEmpty()) return "متن حافظه برای وارد کردن خالی است.";
+        int imported = 0;
+        int skipped = 0;
+        String[] lines = payload.split("\\R");
+        for (String line : lines) {
+            String item = line == null ? "" : line.trim();
+            if (item.isEmpty() || item.startsWith("این موارد را به درخواست خودت")) continue;
+            if (item.startsWith("-") || item.startsWith("•") || item.startsWith("*")) {
+                item = item.substring(1).trim();
+            } else {
+                item = item.replaceFirst("^\\\\d+[.)]\\\\s*", "");
+            }
+            if (item.isEmpty()) continue;
+            if (item.length() > MAX_CHARS) { skipped++; continue; }
+            String normalized = PersianLanguage.normalize(item);
+            boolean duplicate = false;
+            for (int i = 0; i < items.length(); i++) {
+                if (normalized.equals(PersianLanguage.normalize(items.optString(i)))) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (duplicate) continue;
+            if (items.length() >= MAX_ITEMS) { skipped++; continue; }
+            items.put(item);
+            imported++;
+        }
+        if (imported == 0) return skipped == 0
+                ? "مورد تازه‌ای برای وارد کردن پیدا نکردم؛ حافظهٔ قبلی تغییری نکرد."
+                : "هیچ مورد تازه‌ای وارد نشد؛ بعضی موارد از حد طول یا ظرفیت حافظه بیشتر بودند.";
+        return write(context, items)
+                ? imported + " مورد به حافظهٔ رمزنگاری‌شده اضافه شد." + (skipped > 0 ? " " + skipped + " مورد به‌دلیل محدودیت طول یا ظرفیت رد شد." : "")
+                : "ذخیرهٔ موارد واردشده ناموفق بود؛ حافظهٔ قبلی دست‌نخورده ماند.";
     }
 
     private static JSONArray read(Context context) {
