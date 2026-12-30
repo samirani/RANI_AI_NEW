@@ -110,6 +110,8 @@ public final class DeviceActions {
 
     private static final long PENDING_CALL_TIMEOUT_MS = 60_000L;
     private static volatile PendingCall pendingCall;
+    private static volatile PendingCall callAfterSpeech;
+    private static final String CALL_AFTER_SPEECH_PREFIX = "__RANI_CALL_AFTER_SPEECH__:";
 
     private static final class PendingCall {
         final String number;
@@ -129,9 +131,10 @@ public final class DeviceActions {
     private static String prepareCall(Context context, String command) {
         if (containsMultiplePhoneNumbers(command)) return "چند شماره در فرمان شنیدم؛ لطفاً هر بار فقط یک شماره را بگو.";
         String number = extractPhoneNumber(command);
+        boolean isContactCall = number == null;
         String label;
         if (number != null) {
-            label = number;
+            label = "شماره واردشده";
         } else {
             String name = extractCallName(command);
             if (name.isEmpty()) return "نام مخاطب یا شماره تلفن را واضح بگو.";
@@ -145,14 +148,28 @@ public final class DeviceActions {
             if (contact == null) return "مخاطبی با نام «" + name + "» و شماره قابل استفاده پیدا نکردم.";
             if (contact.ambiguous) return "چند شماره یا مخاطب با نام «" + name + "» پیدا شد؛ نام کامل‌تر یا شماره دقیق را بگو تا اشتباهی تماس نگیرم.";
             number = normalizePhoneNumber(contact.number);
-            label = name + " (" + number + ")";
+            label = name;
         }
         if (number == null || number.replaceAll("[^0-9]", "").length() < 7
                 || number.replaceAll("[^0-9]", "").length() > 15) {
             return "شماره تلفن کامل و معتبری پیدا نکردم؛ شماره را دوباره بگو.";
         }
-        pendingCall = new PendingCall(number, label);
-        return "شماره " + label + " را پیدا کردم. می‌خواهی تماس بگیرم؟ برای تأیید بگو «بله تماس بگیر»؛ برای لغو بگو «نه».";
+        if (android.os.Build.VERSION.SDK_INT >= 23
+                && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            pendingCall = new PendingCall(number, label);
+            requestPermission(context, Manifest.permission.CALL_PHONE,
+                    "برای برقراری تماس، رانی به اجازه شماره‌گیری نیاز دارد. مجوز را تأیید کن و فرمان تماس را دوباره بگو.");
+            return "برای شروع تماس اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن و فرمان تماس را دوباره بگو.";
+        }
+        TelecomManager telecomManager =
+                (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
+        if (telecomManager == null) {
+            return "سرویس تماس تلفنی روی این گوشی در دسترس نیست؛ هیچ تماسی برقرار نشد.";
+        }
+        // The voice service speaks the short announcement first, then dispatches the call.
+        // Never put the phone number into the announcement or ordinary chat text.
+        callAfterSpeech = new PendingCall(number, label);
+        return CALL_AFTER_SPEECH_PREFIX + (isContactCall ? "contact" : "number");
     }
 
     private static String handlePendingCall(Context context, String command) {
@@ -161,55 +178,70 @@ public final class DeviceActions {
         if (System.currentTimeMillis() - pending.createdAt > PENDING_CALL_TIMEOUT_MS) {
             pendingCall = null;
             if (isCallRequest(command)) return null;
-            return "مهلت تأیید تماس گذشت؛ اگر هنوز می‌خواهی تماس بگیری، دوباره فرمان بده.";
+            return "مهلت درخواست تماس گذشت؛ اگر هنوز می‌خواهی تماس بگیری، دوباره فرمان بده.";
         }
         if (has(command, "نه", "لغو", "بیخیال", "بی خیال", "منصرف شدم")) {
             pendingCall = null;
             return "باشه، تماس لغو شد.";
         }
-        // A bare acknowledgement such as "باشه" can refer to unrelated conversation.
-        // Require an explicit call-specific confirmation before any direct dial attempt.
+        // If the user explicitly confirms after the Android permission prompt, continue
+        // through the same speak-then-dispatch path; never dispatch from this method directly.
         if (has(command, "بله تماس بگیر", "آره تماس بگیر", "اره تماس بگیر",
                 "تأیید تماس", "تایید تماس", "تماس رو برقرار کن", "تماس را برقرار کن",
                 "شروع تماس", "الان تماس بگیر")) {
             if (android.os.Build.VERSION.SDK_INT >= 23
                     && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
                 requestPermission(context, Manifest.permission.CALL_PHONE,
-                        "برای شروع تماس تلفنی، رانی به اجازه شماره‌گیری نیاز دارد. پس از تأیید مجوز، دوباره بگو «بله تماس بگیر» تا تماس شروع شود.");
-                return "برای تماس مستقیم اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن؛ بعد دوباره بگو «بله تماس بگیر». اگر پنجره نمایش داده نشد، برنامه رانی را باز کن و مجوز تماس را فعال کن.";
+                        "برای شروع تماس تلفنی، رانی به اجازه شماره‌گیری نیاز دارد. پس از تأیید مجوز، فرمان تماس را دوباره بگو تا تماس شروع شود.");
+                return "برای تماس مستقیم اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن؛ بعد فرمان تماس را دوباره بگو. اگر پنجره نمایش داده نشد، برنامه رانی را باز کن و مجوز تماس را فعال کن.";
             }
-            try {
-                TelecomManager telecomManager =
-                        (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
-                if (telecomManager == null) {
-                    open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
-                    pendingCall = null;
-                    return "سرویس تماس مستقیم در دسترس نبود؛ شماره‌گیر با شماره " + pending.label + " باز شد تا خودت تماس را آغاز کنی.";
-                }
-                telecomManager.placeCall(Uri.fromParts("tel", pending.number, null), new Bundle());
-                pendingCall = null;
-                return "درخواست تماس با " + pending.label + " به سیستم تلفن ارسال شد؛ وضعیت برقراری تماس را از صفحه تماس بررسی کن.";
-            } catch (SecurityException e) {
-                requestPermission(context, Manifest.permission.CALL_PHONE,
-                        "برای تماس مستقیم، اجازه شماره‌گیری تلفنی لازم است.");
-                return "اجازه تماس مستقیم فعال نیست. مجوز تماس را تأیید کن و دوباره بگو «بله تماس بگیر».";
-            } catch (Exception e) {
-                try {
-                    open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
-                    pendingCall = null;
-                    return "تماس مستقیم در دسترس نبود؛ شماره‌گیر با شماره " + pending.label + " باز شد تا خودت تماس را آغاز کنی.";
-                } catch (Exception ignored) {
-                    pendingCall = null;
-                    return "باز کردن صفحه تماس ممکن نشد؛ شماره را دوباره بررسی کن.";
-                }
-            }
+            callAfterSpeech = pending;
+            pendingCall = null;
+            return CALL_AFTER_SPEECH_PREFIX
+                    + (pending.label.equals("شماره واردشده") ? "number" : "contact");
         }
         pendingCall = null;
         return null;
     }
 
+    public static boolean isCallAfterSpeechResult(String value) {
+        return value != null && value.startsWith(CALL_AFTER_SPEECH_PREFIX);
+    }
+
+    public static String callAnnouncement(String value) {
+        return value != null && value.endsWith("number")
+                ? "شماره رو دریافت کردم"
+                : "مخاطب رو پیدا کردم";
+    }
+
+    /**
+     * Dispatches only after VoiceService has finished speaking the short announcement.
+     * Returns null on success; a user-facing, number-free error on failure.
+     */
+    public static String dispatchCallAfterSpeech(Context context) {
+        PendingCall prepared = callAfterSpeech;
+        callAfterSpeech = null;
+        if (prepared == null) return "درخواست تماس آماده نبود؛ فرمان را دوباره بگو.";
+        if (android.os.Build.VERSION.SDK_INT >= 23
+                && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            return "تماس شروع نشد؛ اجازه شماره‌گیری فعال نیست.";
+        }
+        try {
+            TelecomManager telecomManager =
+                    (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
+            if (telecomManager == null) return "تماس شروع نشد؛ سرویس تماس تلفنی در دسترس نیست.";
+            telecomManager.placeCall(Uri.fromParts("tel", prepared.number, null), new Bundle());
+            return null;
+        } catch (SecurityException error) {
+            return "تماس شروع نشد؛ مجوز شماره‌گیری توسط اندروید پذیرفته نشد.";
+        } catch (Exception error) {
+            return "تماس شروع نشد؛ سیستم تلفن نتوانست درخواست را اجرا کند.";
+        }
+    }
+
     public static String cancelPendingCall() {
         pendingCall = null;
+        callAfterSpeech = null;
         return "درخواست تماس لغو شد؛ هیچ تماسی برقرار نمی‌شود.";
     }
 
@@ -219,7 +251,7 @@ public final class DeviceActions {
         try {
             open(context, new Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", pending.number, null)));
             pendingCall = null;
-            return "شماره‌گیر با شماره " + pending.label + " باز شد؛ تماس را خودت آغاز کن.";
+            return "شماره‌گیر برای " + pending.label + " باز شد؛ تماس را خودت آغاز کن.";
         } catch (Exception e) {
             pendingCall = null;
             return "باز کردن شماره‌گیر ممکن نشد؛ شماره را دوباره بررسی کن.";
