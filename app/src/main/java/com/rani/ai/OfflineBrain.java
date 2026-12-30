@@ -117,6 +117,10 @@ public final class OfflineBrain {
         // Retrieved records are private evidence only; assess relevance internally and never expose source names, links, or page details.
         boolean offlineKnowledgeEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("offline_knowledge_enabled", true);
+        String structuredOfflineAnswer = offlineKnowledgeEnabled
+                ? OfflineKnowledgeStore.answer(context, userText) : null;
+        if (structuredOfflineAnswer != null) return structuredOfflineAnswer;
+
         String offlineEvidence = offlineKnowledgeEnabled
                 ? OfflineSourceManager.search(context, userText) : null;
 
