@@ -84,9 +84,9 @@ public final class BingHtmlSearchClient {
             if (title.isEmpty()) continue;
             Matcher snippetMatcher = RESULT_SNIPPET.matcher(block);
             String snippet = snippetMatcher.find() ? cleanText(snippetMatcher.group(1)) : "";
-            output.append(++count).append(") ").append(title).append("\\n");
-            if (!snippet.isEmpty()) output.append(snippet, 0, Math.min(650, snippet.length())).append("\\n");
-            output.append("نشانی: ").append(url).append("\\n");
+            output.append(++count).append(") ").append(title).append("\n");
+            if (!snippet.isEmpty()) output.append(snippet, 0, Math.min(650, snippet.length())).append("\n");
+            output.append("نشانی: ").append(url).append("\n");
         }
         return count == 0 ? null : output.toString();
     }
