@@ -19,9 +19,8 @@ public final class OfflineBrain {
     private OfflineBrain() {}
 
     public static String respond(Context context, String raw) {
-        String command = normalize(raw);
+        String command = VoiceTurnRules.stripTrailingOk(normalize(raw));
         if (command.isEmpty()) return "نمی‌توانم.";
-        if (command.endsWith(" اوکی")) command = command.substring(0, command.length() - 5).trim();
         if (has(command, "آنلاین شو", "آنلاین بشو", "جستجوی آنلاین را روشن کن")) {
             context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).edit().putBoolean("online_search_enabled", true).apply();
             return "حالت جست‌وجوی آنلاین روشن شد؛ اگر نمونه‌های جست‌وجو در دسترس نباشند، پاسخ‌گویی آفلاین ادامه پیدا می‌کند.";
@@ -108,7 +107,7 @@ public final class OfflineBrain {
             return "زبان اصلی من فارسیه و تلاش می‌کنم محاوره‌ای و روشن جواب بدم.";
         }
 
-        String userText = VoiceTurnRules.stripTrailingOk(raw == null ? "" : raw.trim()).trim();
+        String userText = command;
 
         // Search installed open-data packages before asking the local model when enabled.
         // Retrieved records are private evidence only; assess relevance internally and never expose source names, links, or page details.
@@ -177,8 +176,7 @@ public final class OfflineBrain {
         if (onlineAnswer != null) {
             String concise = OnlineAnswerFormatter.concise(onlineAnswer);
             if (!concise.isEmpty()) {
-                String sources = sourceReferences(searchContext);
-                return sources.isEmpty() ? concise : concise + "\n\nمنابع: " + sources;
+                return concise;
             }
         }
         // Never expose raw search snippets, page titles, sources, or URLs as a fallback.
