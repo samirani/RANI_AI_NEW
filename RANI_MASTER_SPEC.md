@@ -5260,3 +5260,12 @@ The user explicitly authorized coordinated implementation and source-level remed
 - فایل `.github/workflows/build-apk.yml` دارای workflow_dispatch دستی است و در صورت تأیید ورودی `confirm_build=true` تست واحد، lint، stage مدل‌های آفلاین با بررسی SHA-256 و سپس assembleDebug را اجرا و APK را به‌عنوان artifact بارگذاری می‌کند.
 - ابزارهای متصل GitHub در این نشست فقط امکان خواندن وضعیت و فایل‌ها را فراهم کردند و هیچ ابزار dispatch/اجرای workflow در دسترس نبود؛ بنابراین ساخت APK آغاز نشد و هیچ APK جدیدی تولید یا منتشر نشده است.
 - هیچ ادغامی انجام نشد و `main` و APK سالم دست‌نخورده باقی ماندند. اقدام بعدی: اجرای دستی workflow «RANI AI Manual APK Build» از GitHub Actions روی شاخهٔ `integration/rani-safe-2026-12-30` با ورودی تأییدشده، سپس بررسی artifact و SHA-256.
+
+
+## بررسی پس از اعلام کاربر مبنی بر اجرای ساخت APK — 2026-12-30 09:22:32 (Asia/Tehran, UTC+03:30)
+- کاربر اعلام کرد دکمهٔ اجرای ساخت APK را زده و درخواست بررسی و ثبت کرد.
+- فهرست GitHub Actions برای شاخهٔ `integration/rani-safe-2026-12-30` دوباره بررسی شد؛ فقط دو اجرای قبلی workflow با نام `RANI AI Internal Checks (No APK)` دیده شدند (run شمارهٔ 502 و 501) که هر دو برای رویداد `pull_request` بوده و نتیجهٔ آن‌ها `success` است.
+- اجرای جدیدی از workflow دستی `RANI AI Manual APK Build` با رویداد `workflow_dispatch` برای commit `c06bf72dcbcfa80c5534cfe4bde8fb9a090e4469` در نتایج GitHub پیدا نشد؛ جست‌وجوی مستقیم اجراهای همین commit با event برابر `workflow_dispatch` نیز فهرست خالی برگرداند.
+- بنابراین در زمان این بررسی، هیچ شواهدی از شروع یا پایان ساخت APK وجود ندارد و artifact یا فایل APK قابل بررسی/دانلودی ثبت نشده است. وضعیت ساخت: تأییدنشده/اجرا پیدا نشد؛ نباید موفق اعلام شود.
+- هیچ کدی تغییر نکرد، PR ادغام نشد و `main` و APK قبلی دست‌نخورده باقی ماندند.
+- گام بعدی: از صفحهٔ Actions، اجرای تازهٔ workflow «RANI AI Manual APK Build» را انتخاب و روی اجرای مشخص‌شده کلیک کن؛ اگر اجرا در فهرست دیده می‌شود، لینک همان اجرای جزئیات را بفرست تا مراحل، artifact و SHA-256 را بررسی کنم.
