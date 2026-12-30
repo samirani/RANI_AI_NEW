@@ -94,8 +94,8 @@ public class VoiceService extends Service {
             }
             long now = SystemClock.elapsedRealtime();
             if (IdleSleepPolicy.hasExpired(lastValidInteractionElapsedRealtime, now)) {
-                Log.i(TAG, "Entering deep sleep after idle timeout");
-                stopForDeepSleep("سه دقیقه بدون تعامل معتبر؛ میکروفون، سرویس صوتی و موتورهای سنگین متوقف شدند. برای بیدارکردن، برنامه را باز کن.");
+                Log.i(TAG, "Entering wake-word standby after idle timeout");
+                enterWakeWordStandby();
             } else {
                 long remaining = IdleSleepPolicy.IDLE_TIMEOUT_MS - Math.max(0L, now - lastValidInteractionElapsedRealtime);
                 mainHandler.postDelayed(this, Math.max(1000L, remaining));
@@ -253,6 +253,36 @@ public class VoiceService extends Service {
         if (!serviceRunning || sleepShutdown) return;
         cancelIdleSleep();
         lastValidInteractionElapsedRealtime = SystemClock.elapsedRealtime();
+        mainHandler.postDelayed(idleSleepRunnable, IdleSleepPolicy.IDLE_TIMEOUT_MS);
+    }
+
+    /**
+     * Idle timeout is a transition to wake-word standby, not service shutdown.
+     * Keep the foreground microphone and existing ASR path alive so that
+     * "سلام رانی" can still be heard without reopening the app.
+     *
+     * This preserves wake-word availability but is not independent low-power
+     * keyword spotting; ASR continues to process audio.
+     */
+    private void enterWakeWordStandby() {
+        if (!serviceRunning || sleepShutdown) return;
+        mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+        listeningForCommand = false;
+        commandHandled = false;
+        speechDetectedDuringCommand = false;
+        processingCommand = false;
+        wakeWordDetected = false;
+        pendingTurn.setLength(0);
+        pendingTurnSnapshot = "";
+        clearChatDraft();
+        if (wakeWordManager != null) wakeWordManager.reset();
+        if (speechManager != null) speechManager.resetRecognizer();
+
+        lastValidInteractionElapsedRealtime = SystemClock.elapsedRealtime();
+        setServiceStatus("ready",
+                "آماده‌باش پس از بی‌تعامل‌ماندن؛ میکروفون و تشخیص «سلام رانی» فعال‌اند.");
+        updateNotification("رانی در حالت آماده‌باش است؛ با گفتن «سلام رانی» بیدار می‌شود");
+        mainHandler.removeCallbacks(idleSleepRunnable);
         mainHandler.postDelayed(idleSleepRunnable, IdleSleepPolicy.IDLE_TIMEOUT_MS);
     }
 
