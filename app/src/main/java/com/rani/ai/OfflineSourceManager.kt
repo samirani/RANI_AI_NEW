@@ -13,6 +13,9 @@ object OfflineSourceManager {
     private const val STORAGE_CHOICE_KEY = "offline_knowledge_storage_choice"
     private const val STORAGE_DOWNLOADS = "Download"
     private const val STORAGE_DOCUMENTS = "Documents"
+    private const val LAST_WIKI_REQUEST_AT = "last_fa_wikipedia_request_at"
+    private const val MIN_WIKI_REQUEST_GAP_MS = 2500L
+    private const val MAX_WIKI_RETRIES = 3
     private const val FILE_NAME = "rani-geonames-cities500.zip"
     private const val SOURCE_URL = "https://download.geonames.org/export/dump/cities500.zip"
 
@@ -223,17 +226,7 @@ object OfflineSourceManager {
                     val params = linkedMapOf("action" to "query", "generator" to "search", "gsrsearch" to topic.search, "gsrnamespace" to "0", "gsrlimit" to "50", "prop" to "extracts", "explaintext" to "1", "exchars" to "4000", "format" to "json", "formatversion" to "2")
                     params.putAll(continuation)
                     val query = params.entries.joinToString("&") { java.net.URLEncoder.encode(it.key, "UTF-8") + "=" + java.net.URLEncoder.encode(it.value, "UTF-8") }
-                    val connection = (java.net.URL("https://fa.wikipedia.org/w/api.php?" + query).openConnection() as java.net.HttpURLConnection)
-                    connection.connectTimeout = 20000
-                    connection.readTimeout = 45000
-                    connection.instanceFollowRedirects = true
-                    connection.setRequestProperty("User-Agent", "RANI-AI/2.10 offline knowledge downloader")
-                    connection.setRequestProperty("Accept", "application/json")
-                    val response = try {
-                        if (connection.responseCode != java.net.HttpURLConnection.HTTP_OK) throw java.io.IOException("HTTP " + connection.responseCode)
-                        connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    } finally { connection.disconnect() }
-                    val root = org.json.JSONObject(response)
+                    val root = org.json.JSONObject(fetchWikipediaJson(app, "https://fa.wikipedia.org/w/api.php?" + query))
                     val pages = root.optJSONObject("query")?.optJSONArray("pages") ?: break
                     if (pages.length() == 0) break
                     for (i in 0 until pages.length()) {
@@ -267,6 +260,50 @@ object OfflineSourceManager {
             partialFile.delete()
             return "دریافت یا نصب " + topic.title + " ناموفق بود: " + (error.message ?: error.javaClass.simpleName) + "؛ بانک قبلی در صورت وجود حفظ شده است."
         }
+    }
+
+    /**
+     * Serializes requests across all four topic banks and backs off on HTTP 429/503.
+     * The timestamp is persisted so a quick app restart cannot immediately repeat the burst.
+     */
+    @Synchronized
+    private fun fetchWikipediaJson(context: Context, address: String): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        var lastError = "درخواست ناموفق بود."
+        for (attempt in 0 until MAX_WIKI_RETRIES) {
+            val now = System.currentTimeMillis()
+            val last = prefs.getLong(LAST_WIKI_REQUEST_AT, 0L)
+            val gap = MIN_WIKI_REQUEST_GAP_MS - (now - last)
+            if (gap > 0L) Thread.sleep(gap)
+            val connection = (java.net.URL(address).openConnection() as java.net.HttpURLConnection)
+            connection.connectTimeout = 20000
+            connection.readTimeout = 45000
+            connection.instanceFollowRedirects = true
+            connection.setRequestProperty("User-Agent", "RANI-AI/2.11 (Android; offline knowledge importer)")
+            connection.setRequestProperty("Accept", "application/json")
+            try {
+                prefs.edit().putLong(LAST_WIKI_REQUEST_AT, System.currentTimeMillis()).commit()
+                val status = connection.responseCode
+                if (status == java.net.HttpURLConnection.HTTP_OK) {
+                    return connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                }
+                lastError = "HTTP $status"
+                if (status != 429 && status != 503) throw java.io.IOException(lastError)
+                val retryHeader = connection.getHeaderField("Retry-After")
+                val retrySeconds = retryHeader?.trim()?.toLongOrNull()
+                val fallbackDelay = when (attempt) { 0 -> 10000L; 1 -> 25000L; else -> 45000L }
+                val retryDelay = if (retrySeconds != null) maxOf(fallbackDelay, retrySeconds * 1000L)
+                    else fallbackDelay
+                if (attempt == MAX_WIKI_RETRIES - 1) {
+                    throw java.io.IOException("$lastError پس از $MAX_WIKI_RETRIES تلاش؛ سرور هنوز محدودیت درخواست دارد.")
+                }
+                connection.disconnect()
+                Thread.sleep(retryDelay.coerceAtMost(120000L))
+            } finally {
+                connection.disconnect()
+            }
+        }
+        throw java.io.IOException(lastError)
     }
 
     private fun readJsonLines(file: File): Sequence<OfflineKnowledgeRecord> = sequence {
