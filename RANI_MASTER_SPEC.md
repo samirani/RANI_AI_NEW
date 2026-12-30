@@ -1086,3 +1086,17 @@
 - run شماره 578، ID `52739788209`، commit `dcaf65ff058b9011dfca122810b220c1a861e506`: unit tests/lint موفق بود؛ probe به‌دلیل `RemoteDisconnected` در یکی از endpointها متوقف شد، پس نتیجه موتورهای جایگزین به‌دست نیامد. این نقص در probe با commit ff17 اصلاح شد.
 - run شماره 580 با commit `9513dfda681a3474e4daf9217a8615702f41163f` هنگام ثبت هنوز در حال اجرا و run شماره 583 با commit `12c2f2d8520a48c869537bdc56c37af6e735514d` در صف بود؛ نتیجه نهایی آنها هنوز معلوم نیست.
 - هیچ APK جدیدی ساخته نشده است؛ فقط main.
+
+
+## نتیجه CI فرمان عکس و مسیر جایگزین Bing — 2026-12-30 14:59:30 (Asia/Tehran, UTC+03:30)
+- GitHub Actions run شماره 580، ID `52740038455`، commit `9513dfda681a3474e4daf9217a8615702f41163f` با `completed/success`؛ unit tests و lint موفق شدند.
+- GitHub Actions run شماره 583، ID `52740152871`، commit `12c2f2d8520a48c869537bdc56c37af6e735514d` با `completed/success`؛ unit tests و lint موفق شدند. این اجرا شامل تشخیص فرمان عکس، شناسایی package دوربین و پاسخ دقیق لمس شاتر است. اجرای واقعی دوربین POCO F3 و تأیید ذخیره فایل هنوز لازم است.
+- probe run 580 از GitHub runner نتیجه `0/16` داد: 10 SearXNG، DuckDuckGo و Bing/Yahoo/Google/Brave/Mojeek هیچ‌کدام برای هر دو زبان فارسی و انگلیسی قابل‌استفاده نبودند. Bing فقط برای query انگلیسی result block قابل‌parse داشت؛ query فارسی parseable نبود. Yahoo HTTP 500، Brave HTTP 429 و Mojeek HTTP 403 داشتند؛ Google و Bing فارسی result block قابل‌parse ندادند. این نتیجه شبکه runner است و به‌تنهایی شبکه گوشی را توصیف نمی‌کند.
+- برای دور زدن محدودیت زبان فارسی در Bing، مسیر جایگزین اضافه شد:
+  - `SearchQueryTranslator.java` — commit `89a1e086eed1acadc05a54bf4fa680412c87a7e3`: ترجمه قطعی چند پرسش رایج فارسی درباره اخبار/قیمت/آب‌وهوا به عبارت انگلیسی.
+  - `BingHtmlSearchClient.java` — commits `f0b807ed65f42f580271b48ac384ca0a55c3d4be`, `bb89c15131223c8e904a98bc883158bf6ba5c64d`, `7a05bad5d0828b14c91abb2c460c483ac4a0bea1`: درخواست HTML و استخراج فقط لینک‌های HTTPS امن.
+  - `LocalLanguageEngine.kt` — commit `5881bbf70602a30a19f53e0ae966aa7f7f4ba041`: ترجمه query عمومی به انگلیسی با مدل محلی، پس از شکست ترجمه قطعی.
+  - `OfflineBrain.java` — commit `afefecc90b6470063483423d7ca7d840d92abf16`: زنجیره fallback به Bing بعد از شکست SearXNG و DuckDuckGo.
+  - `VoiceTurnRulesTest.java` — commit `565a233189da6a3acd157e17f061452731d5fb83`: تست ترجمه queryهای فارسی شناخته‌شده و parser Bing HTML.
+- run شماره 590 با commit `565a233189da6a3acd157e17f061452731d5fb83` در زمان ثبت pending است؛ نتیجه نهایی کد Bing/translation هنوز تأیید نشده.
+- هیچ APK جدیدی ساخته نشده است؛ فقط main.
