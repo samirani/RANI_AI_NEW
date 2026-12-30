@@ -166,8 +166,8 @@ public final class CommandExecutor {
                 return "شماره گیرنده رو واضح نگرفتم.";
             }
 
-            if (has(command, "عکس بگیر", "یه عکس بگیر", "یک عکس بگیر", "تصویر بگیر", "take a photo", "capture photo")) {
-                return "ثبت خودکار عکس هنوز در این نسخه پیاده‌سازی نشده؛ بازکردن دوربین به‌تنهایی عکس ثبت نمی‌کند.";
+            if (has(command, "عکس بگیر", "یه عکس بگیر", "یک عکس بگیر", "تصویر بگیر", "take a photo", "take photo", "capture photo")) {
+                return "برای ثبت عکس، دوربین را باز نگه دار و سرویس دسترس‌پذیری رانی را فعال کن تا دکمه شاتر را لمس کند.";
             }
             if (has(command, "دوربین رو باز کن", "دوربین را باز کن", "دوربین")) {
                 Intent camera = new Intent("android.media.action.IMAGE_CAPTURE");
