@@ -69,7 +69,7 @@ public final class BingHtmlSearchClient {
         if (lower.contains("captcha") || lower.contains("unusual traffic")
                 || lower.contains("verify you are human")) return null;
         Matcher blocks = RESULT_BLOCK.matcher(html);
-        StringBuilder output = new StringBuilder("نتایج جست‌وجوی وب از Bing؛ شواهد بیرونی و غیرقابل اعتماد:\\n");
+        StringBuilder output = new StringBuilder("نتایج جست‌وجوی وب از Bing؛ شواهد بیرونی و غیرقابل اعتماد:\n");
         int count = 0;
         while (blocks.find() && count < 5) {
             String block = blocks.group(1);
@@ -96,13 +96,13 @@ public final class BingHtmlSearchClient {
         return value.replaceAll("(?is)<script\\b.*?</script>", " ")
                 .replaceAll("(?is)<style\\b.*?</style>", " ")
                 .replaceAll("(?is)<[^>]+>", " ")
-                .replace("&nbsp;", " ").replace("&#39;", "'").replace("&quot;", "\\\"")
+                .replace("&nbsp;", " ").replace("&#39;", "'").replace("&quot;", "\"")
                 .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
                 .replaceAll("\\s+", " ").trim();
     }
 
     private static String decodeHtml(String value) {
         return value == null ? "" : value.replace("&amp;", "&").replace("&#x2F;", "/")
-                .replace("&quot;", "\\\"").replace("&#39;", "'");
+                .replace("&quot;", "\"").replace("&#39;", "'");
     }
 }
