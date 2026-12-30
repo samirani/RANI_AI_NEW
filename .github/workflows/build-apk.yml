@@ -3,15 +3,6 @@ name: RANI AI Verified APK Build
 # Build the debug APK on main only when the bundled model/runtime integration changes.
 # Manual dispatch remains available for explicitly requested rebuilds.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "app/build.gradle"
-      - "app/src/main/java/com/rani/ai/BundledModelInstaller.kt"
-      - "app/src/main/java/com/rani/ai/LocalLanguageEngine.kt"
-      - "app/src/main/java/com/rani/ai/LocalMemoryStore.java"
-      - "app/src/main/java/com/rani/ai/MemoryCommandParser.java"
-      - ".github/workflows/build-apk.yml"
   workflow_dispatch:
     inputs:
       confirm_build:
@@ -25,11 +16,11 @@ permissions:
 
 concurrency:
   group: rani-manual-apk-build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build_apk:
-    if: ${{ github.event_name == 'push' || inputs.confirm_build == true }}
+    if: ${{ inputs.confirm_build == true }}
     runs-on: ubuntu-latest
     env:
       RANI_KEYSTORE_BASE64: ${{ secrets.RANI_KEYSTORE_BASE64 }}
