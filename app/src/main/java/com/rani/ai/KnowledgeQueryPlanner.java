@@ -25,6 +25,8 @@ public final class KnowledgeQueryPlanner {
                 .replace("آسمون", "آسمان")
                 .replace("کدوم", "کدام")
                 .replace("چیه", "چیست")
+                .replace("چی است", "چیست")
+                .replace("کجاس", "کجاست")
                 .replace("چه جوری", "چگونه")
                 .replace("چطوری", "چگونه")
                 .replaceAll("\\s+", " ").trim();
@@ -54,9 +56,14 @@ public final class KnowledgeQueryPlanner {
     }
 
     private static String normalize(String raw) {
-        return PersianLanguage.normalize(raw == null ? "" : raw)
+        // Preserve the user's original wording in the first variant. Do not call
+        // PersianLanguage.normalize here: it intentionally rewrites some colloquial
+        // forms (for example "چیه" -> "چی است") and can distort search-tail matching.
+        return (raw == null ? "" : raw)
                 .toLowerCase(Locale.ROOT)
-                .replace('ي', 'ی').replace('ك', 'ک').replace('‌', ' ')
+                .replace('ي', 'ی').replace('ى', 'ی').replace('ك', 'ک')
+                .replace('‌', ' ')
+                .replaceAll("[ًٌٍَُِّْـ]", "")
                 .replaceAll("[،؛؟?!,.]", " ")
                 .replaceAll("\\s+", " ").trim();
     }

@@ -22,6 +22,11 @@ public class KnowledgeQueryPlannerTest {
         assertTrue(variants.contains("پایتخت فرانسه"));
     }
 
+    @Test public void normalizesArabicYehAndKafInSearchVariants() {
+        List<String> variants = KnowledgeQueryPlanner.variants("پايتخت فرانسه كجاس");
+        assertTrue(variants.contains("پایتخت فرانسه"));
+    }
+
     @Test public void rejectsEmptyOrOversizedQueries() {
         assertTrue(KnowledgeQueryPlanner.variants("   ").isEmpty());
         assertTrue(KnowledgeQueryPlanner.variants("الف".repeat(241)).isEmpty());
