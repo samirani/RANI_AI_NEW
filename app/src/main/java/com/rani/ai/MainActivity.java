@@ -872,6 +872,8 @@ public class MainActivity extends Activity {
                 ? "اجازه دسترسی به مخاطبین"
                 : Manifest.permission.CAMERA.equals(permission)
                 ? "اجازه دسترسی به دوربین"
+                : Manifest.permission.READ_PHONE_STATE.equals(permission)
+                ? "اجازه بررسی وضعیت تماس"
                 : "اجازه تماس تلفنی";
         boolean previouslyRequested = prefs.getBoolean("requested_permission_" + permission, false);
         if (previouslyRequested && !shouldShowRequestPermissionRationale(permission)) {
