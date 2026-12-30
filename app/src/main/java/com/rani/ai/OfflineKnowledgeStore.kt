@@ -389,18 +389,23 @@ object OfflineKnowledgeStore {
         }
         val candidates = hits.filter { hit ->
             val title = PersianLanguage.normalize(hit.title).lowercase(Locale.ROOT)
-            cityTokens.any { title.contains(it.lowercase(Locale.ROOT)) }
+            val content = PersianLanguage.normalize(hit.content).lowercase(Locale.ROOT)
+            cityTokens.any {
+                val token = it.lowercase(Locale.ROOT)
+                title.contains(token) || content.contains(token)
+            }
         }.sortedByDescending { it.score }
         val best = candidates.firstOrNull() ?: return null
+        val cityName = cityTokens.joinToString(" ")
 
         if (asksPopulation) {
             val population = extractPopulation(best.content) ?: return null
-            return "جمعیت ثبت‌شده برای ${best.title} در پایگاه GeoNames حدود " +
+            return "جمعیت ثبت‌شده برای $cityName در پایگاه GeoNames حدود " +
                     String.format(Locale.US, "%,d", population) +
                     " نفر است؛ آمار ممکن است با جمعیت فعلی تفاوت داشته باشد."
         }
         val country = extractCountryName(best.content) ?: return null
-        return "شهر ${best.title} در کشور $country قرار دارد."
+        return "شهر $cityName در کشور $country قرار دارد."
     }
 
     internal fun extractPopulation(content: String?): Long? {
