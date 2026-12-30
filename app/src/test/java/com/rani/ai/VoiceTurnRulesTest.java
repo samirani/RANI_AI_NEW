@@ -181,6 +181,14 @@ public class VoiceTurnRulesTest {
         assertEquals(180000L, IdleSleepPolicy.IDLE_TIMEOUT_MS);
     }
 
+    @Test public void onlineSourcesAreShownOnlyWhenExplicitlyRequested() {
+        assertTrue(OnlineFallbackPolicy.requestsSources("لینک منبع رو بده"));
+        assertTrue(OnlineFallbackPolicy.requestsSources("منبع این خبر چیه؟"));
+        assertTrue(OnlineFallbackPolicy.requestsSources("صفحه اینترنتی رو معرفی کن"));
+        assertFalse(OnlineFallbackPolicy.requestsSources("شیراز در کدام کشور قرار دارد؟"));
+        assertFalse(OnlineFallbackPolicy.requestsSources("اطلاعات جدید درباره هواشناسی بده"));
+    }
+
     @Test public void onlineFallbackRequiresEnabledSafeQueryAndLocalFailure() {
         assertFalse(OnlineFallbackPolicy.shouldSearch(false, true, false));
         assertFalse(OnlineFallbackPolicy.shouldSearch(true, false, false));
