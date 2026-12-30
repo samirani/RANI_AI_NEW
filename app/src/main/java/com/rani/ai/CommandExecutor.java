@@ -87,7 +87,7 @@ public final class CommandExecutor {
             }
             if (has(command, "بلوتوث رو روشن", "بلوتوث رو خاموش", "بلوتوث را روشن", "بلوتوث را خاموش")) {
                 Intent panel = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                        ? new Intent(Settings.Panel.ACTION_BLUETOOTH)
+                        ? new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
                         : new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
                 openFirstAvailable(context, panel, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
                         new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
