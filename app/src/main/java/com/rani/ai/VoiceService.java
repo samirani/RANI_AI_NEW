@@ -657,11 +657,11 @@ public class VoiceService extends Service {
             callStateListener = new PhoneStateListener() {
                 @Override public void onCallStateChanged(int state, String phoneNumber) {
                     if (!callRecoveryPending || !serviceRunning) return;
-                    if (state != TelephonyManager.CALL_STATE_IDLE) {
+                    if (CallRecoveryPolicy.isCallActive(state)) {
                         callWasActive = true;
                         mainHandler.removeCallbacks(callStartTimeout);
                         updateNotification("تماس در جریان است؛ رانی پس از پایان تماس دوباره گوش می‌دهد");
-                    } else if (callWasActive) {
+                    } else if (CallRecoveryPolicy.hasCallEnded(callWasActive, state)) {
                         callWasActive = false;
                         Log.i(TAG, "Phone call ended; scheduling RANI microphone recovery");
                         unregisterCallStateListener();
@@ -698,7 +698,7 @@ public class VoiceService extends Service {
         mainHandler.removeCallbacks(callRecoveryRunnable);
         mainHandler.removeCallbacks(callRecoveryTimeout);
         callRecoveryAttempts++;
-        long delay = Math.min(1000L * callRecoveryAttempts, 5000L);
+        long delay = CallRecoveryPolicy.retryDelayMillis(callRecoveryAttempts);
         updateNotification("در حال بازگرداندن شنیدن رانی…");
         setServiceStatus("recovering_audio", reason + "؛ تلاش مجدد خودکار شماره " + callRecoveryAttempts);
         mainHandler.postDelayed(callRecoveryRunnable, delay);
