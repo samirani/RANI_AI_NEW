@@ -27,8 +27,9 @@ public final class SearchQueryTranslator {
         if (has(q, "قیمت دلار", "نرخ دلار") && q.contains("امروز")) {
             return "Iran dollar exchange rate today";
         }
-        if (has(q, "قیمت طلا", "نرخ طلا") && q.contains("امروز")) {
-            return "Iran gold price today";
+        if (has(q, "قیمت طلا", "نرخ طلا")
+                && has(q, "امروز", "الان", "جدید", "جدیدترین", "آخرین", "لحظه ای", "لحظه‌ای", "فعلی")) {
+            return "Iran 18 karat gold price today";
         }
         if (has(q, "آب و هوای تهران", "هوای تهران") && q.contains("امروز")) {
             return "weather Tehran Iran today";
