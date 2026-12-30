@@ -31,6 +31,11 @@ public final class LocalMemoryStore {
         context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).edit().putBoolean(ENABLED, enabled).apply();
     }
 
+    /** True when the encrypted store can currently be decrypted (or memory is disabled). */
+    public static synchronized boolean isReadable(Context context) {
+        return context == null || !isEnabled(context) || read(context) != null;
+    }
+
     public static synchronized boolean remember(Context context, String value) {
         if (context == null || !isEnabled(context) || value == null) return false;
         String clean = value.trim();
@@ -84,17 +89,20 @@ public final class LocalMemoryStore {
         MemoryCommandParser.Parsed parsed = MemoryCommandParser.parse(raw);
         switch (parsed.action) {
             case REMEMBER:
-                if (!isEnabled(context)) return "حافظهٔ شخصی خاموش است. برای ذخیره، ابتدا گزینهٔ «حافظهٔ محلی رضایت‌محور» را در تنظیمات روشن کن.";
+                if (!isEnabled(context)) return "حافظهٔ شخصی خاموش است. برای ذخیره، حافظهٔ محلی را در تنظیمات روشن کن.";
+                if (!isReadable(context)) return "خواندن حافظهٔ رمزنگاری‌شده ناموفق است؛ احتمالاً کلید امن گوشی در دسترس نیست. برای جلوگیری از حذف ناخواسته، داده‌ها را خودکار پاک نمی‌کنم.";
                 return remember(context, parsed.value)
                         ? "این مورد به‌صورت رمزنگاری‌شده روی همین گوشی ذخیره شد."
                         : "ذخیره انجام نشد؛ متن خالی/بیش از حد طولانی است یا ظرفیت حافظه پر شده.";
             case FORGET_ONE:
+                if (!isReadable(context)) return "خواندن حافظهٔ رمزنگاری‌شده ناموفق است؛ موردی حذف نشد.";
                 return forget(context, parsed.value) ? "آن مورد از حافظهٔ محلی حذف شد." : "موردی با این متن در حافظه پیدا نکردم.";
             case FORGET_ALL:
                 return clear(context) ? "همهٔ موارد حافظهٔ شخصی از فضای محلی پاک شد."
                         : "پاک‌کردن حافظهٔ محلی در سیستم ذخیره‌سازی ناموفق بود.";
             case LIST:
                 if (!isEnabled(context)) return "حافظهٔ محلی خاموش است.";
+                if (!isReadable(context)) return "خواندن حافظهٔ رمزنگاری‌شده ناموفق است؛ احتمالاً کلید امن گوشی در دسترس نیست. داده‌ها را خودکار پاک نمی‌کنم.";
                 String memory = getMemoryText(context);
                 return memory.isEmpty() ? "هنوز چیزی در حافظهٔ محلی ذخیره نشده." : "این موارد را به درخواست خودت به خاطر سپرده‌ام:\n" + memory;
             default:
