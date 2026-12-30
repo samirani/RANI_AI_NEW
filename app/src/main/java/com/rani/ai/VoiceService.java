@@ -203,8 +203,7 @@ public class VoiceService extends Service {
                     if (!startRecorder()) {
                         String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
                         if (detail == null || detail.trim().isEmpty()) detail = "AudioRecord نتوانست ضبط را آغاز کند";
-                        if (callRecoveryPending) scheduleCallRecoveryRetry(detail);
-            else failVoiceService("microphone_start", detail, null);
+                        failVoiceService("microphone_start", detail, null);
                         return;
                     }
                     setServiceStatus("starting_mic", "ضبط شروع شد؛ در انتظار اولین دادهٔ واقعی میکروفون");
@@ -343,7 +342,8 @@ public class VoiceService extends Service {
         if (!started) {
             String detail = audioRecorder == null ? "" : audioRecorder.getLastError();
             if (detail == null || detail.trim().isEmpty()) detail = "AudioRecord.start returned false";
-            failVoiceService("microphone_start", detail, null);
+            if (callRecoveryPending) scheduleCallRecoveryRetry(detail);
+            else failVoiceService("microphone_start", detail, null);
         }
         return started;
     }
