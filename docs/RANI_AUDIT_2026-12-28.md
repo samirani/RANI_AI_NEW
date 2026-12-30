@@ -1100,3 +1100,12 @@
   - `VoiceTurnRulesTest.java` — commit `565a233189da6a3acd157e17f061452731d5fb83`: تست ترجمه queryهای فارسی شناخته‌شده و parser Bing HTML.
 - run شماره 590 با commit `565a233189da6a3acd157e17f061452731d5fb83` در زمان ثبت pending است؛ نتیجه نهایی کد Bing/translation هنوز تأیید نشده.
 - هیچ APK جدیدی ساخته نشده است؛ فقط main.
+
+
+## نتیجه CI زنجیره Bing و تشخیص محدودیت شبکه عمومی — 2026-12-30 15:01:20 (Asia/Tehran, UTC+03:30)
+- GitHub Actions run شماره 590، ID `52740647701`، commit `565a233189da6a3acd157e17f061452731d5fb83` با `completed/success`؛ تمام unit tests و lint موفق شدند. بنابراین کامپایل و تست parser Bing HTML، ترجمه‌های شناخته‌شده فارسی و اتصال fallback به OfflineBrain تأیید شد.
+- probe run 590 از GitHub runner باز هم `0/16` provider را برای هر دو زبان تأیید کرد: همه SearXNG و DDG شکست خوردند؛ Yahoo HTTP 500، Brave HTTP 429، Mojeek timeout/403، Google و Bing فارسی result block قابل‌parse نداشتند؛ Bing انگلیسی یک نتیجه قابل‌parse برگرداند. این نشان می‌دهد fallback Bing فقط با ترجمه query فارسی به انگلیسی شانس کار دارد؛ هنوز آزمون گوشی لازم است.
+- مسیر جدید: پس از شکست SearXNG و DuckDuckGo، queryهای رایج فارسی با mapping قطعی یا مدل محلی به انگلیسی تبدیل می‌شوند؛ سپس Bing HTML با لینک‌های HTTPS امن بررسی و evidence به مدل محلی داده می‌شود. هیچ‌گاه خام نتایج به کاربر نمایش داده نمی‌شود.
+- اصلاح تکمیلی GeoNames: commit `a6c06ee3cdca3f020c8d91e0abe4a0faffbb4af3` تطبیق نام شهر را علاوه بر title در محتوای رکورد و نام‌های جایگزین فارسی انجام می‌دهد؛ city name پاسخ از token فارسی سؤال حفظ می‌شود. helper قابل تست و تست آن در commits `7b272036a105683433bbcb40d50caf199d9892f6` و `fcf91f26e459b8ca8b53c1caa8a034841cb73ce3` اضافه شده‌اند.
+- run شماره 591 با commit `a6c06ee3cdca3f020c8d91e0abe4a0faffbb4af3` در حال اجرا و run شماره 593 با commit `fcf91f26e459b8ca8b53c1caa8a034841cb73ce3` pending است؛ نتیجه تکمیلی GeoNames هنوز تأیید نشده.
+- هیچ APK جدیدی ساخته نشده است؛ فقط main.
