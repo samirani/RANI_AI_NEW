@@ -21,6 +21,9 @@ public final class SearchQueryTranslator {
         if (has(q, "آخرین اخبار", "اخبار امروز", "خبرهای امروز")) {
             return "latest world news today";
         }
+        if (has(q, "بیت کوین", "بیتکوین", "bitcoin", "btc")) {
+            return "Bitcoin BTC price USD today";
+        }
         if (has(q, "قیمت دلار", "نرخ دلار") && q.contains("امروز")) {
             return "Iran dollar exchange rate today";
         }
