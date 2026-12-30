@@ -3574,3 +3574,13 @@ A subsequent job-status check shows run [#266](https://github.com/samirani/RANI_
 - Artifact: `rani-ai-debug-apk-2`, artifact ID `18207210952`, size 389,866,023 bytes, SHA-256 digest for ZIP `070b8edccf0515178200ea4b0b0a4ab3d9be077d59cc48dec3648c25db2e1592`, expires `2027-01-13T03:10:54Z`. The artifact was successfully fetched as a ZIP file reference; local container inspection of its contents was unavailable in this session.
 - The user should be told clearly that the build succeeded, but if they intended to test PR #19 fixes, rerun the manual workflow selecting `work/rani-fixes-2026-12-30` rather than `main`.
 - No source changes or merges were made. `main` remains the built branch and PR #19 remains unmerged.
+
+
+## User-approved confirmation-word change — 2026-12-30T03:37:14.812Z
+
+- The user explicitly replaced the previous terminal confirmation words «اوکی» / «اکی» with «ممنون» because the spoken «اوکی» flow continued to fail on-device.
+- New authoritative rule: only the exact Persian word «ممنون» at the very end of the utterance closes the turn. It may be followed by punctuation. A mid-sentence «ممنون» does not close the turn. «اوکی» and «اکی» are no longer confirmation words. «ممنونم» is not included in this change; the approved token is «ممنون».
+- Updated `VoiceTurnRules.java` on isolated working branch `work/rani-fixes-2026-12-30`: trailing «ممنون» is detected and stripped before command processing; sleep-turn confirmation uses the same rule.
+- Updated `VoiceTurnRulesTest.java`: coverage now checks trailing-only acceptance, punctuation, mid-sentence rejection, rejection of «اوکی»/«اکی», stripping behavior, and sleep-turn behavior.
+- Commits: rule `0cdf49a39d3050c5c11f2e4aa9b244f31d3936a3`; tests `6814446c9cc78290cff9ab0c9bb1d429c72da8e1`.
+- This is a source/test change only on the working branch. It has not been built into an APK or verified on the user's device. CI/unit tests have not yet been run for this new change. `main` remains untouched; do not merge until the user approves after device testing.
