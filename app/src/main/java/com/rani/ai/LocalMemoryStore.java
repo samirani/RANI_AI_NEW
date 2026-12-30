@@ -75,8 +75,8 @@ public final class LocalMemoryStore {
         if (context == null || !isEnabled(context) || question == null) return null;
         JSONArray items = read(context);
         if (items == null || items.length() == 0) return null;
-        String q = PersianLanguage.normalize(question);
-        String[] stop = {"اسم","نام","چی","چیه","کی","کجا","چه","کدام","من","منه","دوستم","دوست","است","هست","بود","رو","را","از","به","برای","در","مورد","درباره","یادت","یادته","یادت هست","بگو"};
+        String q = PersianLanguage.normalize(question).replace("دوستم", "دوست من").replace("رفیقم", "رفیق من");
+        String[] stop = {"چی","چیه","کی","کجا","چه","کدام","من","منه","است","هست","بود","رو","را","از","به","برای","در","مورد","درباره","یادت","یادته","یادت هست","بگو"};
         java.util.HashSet<String> ignored = new java.util.HashSet<>(java.util.Arrays.asList(stop));
         java.util.HashSet<String> qTokens = new java.util.HashSet<>();
         for (String token : q.split("\\s+")) {
