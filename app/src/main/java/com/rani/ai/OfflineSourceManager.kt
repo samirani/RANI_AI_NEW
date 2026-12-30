@@ -3,7 +3,6 @@ package com.rani.ai
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import java.io.File
 
 /** User-initiated downloads and installation for offline open-data packages. */
