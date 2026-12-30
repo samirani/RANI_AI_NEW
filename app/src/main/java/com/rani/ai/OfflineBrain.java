@@ -117,6 +117,11 @@ public final class OfflineBrain {
                 ? OfflineKnowledgeStore.answer(context, userText) : null;
         if (structuredOfflineAnswer != null) return structuredOfflineAnswer;
 
+        // Personal memory is a first-class offline knowledge source. Search it
+        // before the language model so a generic answer cannot hide saved facts.
+        String rememberedFact = LocalMemoryStore.findRelevant(context, userText);
+        if (rememberedFact != null) return "این رو به خاطر سپرده بودم: " + rememberedFact;
+
         String offlineEvidence = offlineKnowledgeEnabled
                 ? OfflineSourceManager.search(context, userText) : null;
 
