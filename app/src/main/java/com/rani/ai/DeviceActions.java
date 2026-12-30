@@ -178,22 +178,22 @@ public final class DeviceActions {
         if (System.currentTimeMillis() - pending.createdAt > PENDING_CALL_TIMEOUT_MS) {
             pendingCall = null;
             if (isCallRequest(command)) return null;
-            return "مهلت تأیید تماس گذشت؛ اگر هنوز می‌خواهی تماس بگیری، دوباره فرمان بده.";
+            return "مهلت درخواست تماس گذشت؛ اگر هنوز می‌خواهی تماس بگیری، دوباره فرمان بده.";
         }
         if (has(command, "نه", "لغو", "بیخیال", "بی خیال", "منصرف شدم")) {
             pendingCall = null;
             return "باشه، تماس لغو شد.";
         }
-        // A bare acknowledgement such as "باشه" can refer to unrelated conversation.
-        // Require an explicit call-specific confirmation before any direct dial attempt.
+        // If the user explicitly confirms after the Android permission prompt, continue
+        // through the same speak-then-dispatch path; never dispatch from this method directly.
         if (has(command, "بله تماس بگیر", "آره تماس بگیر", "اره تماس بگیر",
                 "تأیید تماس", "تایید تماس", "تماس رو برقرار کن", "تماس را برقرار کن",
                 "شروع تماس", "الان تماس بگیر")) {
             if (android.os.Build.VERSION.SDK_INT >= 23
                     && context.checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
                 requestPermission(context, Manifest.permission.CALL_PHONE,
-                        "برای شروع تماس تلفنی، رانی به اجازه شماره‌گیری نیاز دارد. پس از تأیید مجوز، دوباره بگو «بله تماس بگیر» تا تماس شروع شود.");
-                return "برای تماس مستقیم اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن؛ بعد دوباره بگو «بله تماس بگیر». اگر پنجره نمایش داده نشد، برنامه رانی را باز کن و مجوز تماس را فعال کن.";
+                        "برای شروع تماس تلفنی، رانی به اجازه شماره‌گیری نیاز دارد. پس از تأیید مجوز، فرمان تماس را دوباره بگو تا تماس شروع شود.");
+                return "برای تماس مستقیم اجازه شماره‌گیری لازم است. پنجره مجوز اندروید را تأیید کن؛ بعد فرمان تماس را دوباره بگو. اگر پنجره نمایش داده نشد، برنامه رانی را باز کن و مجوز تماس را فعال کن.";
             }
             callAfterSpeech = pending;
             pendingCall = null;
