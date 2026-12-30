@@ -440,7 +440,7 @@ public class VoiceService extends Service {
     private void handleUnrecognizedSpeech() {
         if (!serviceRunning) return;
         // An ASR miss is not an end-of-turn signal. Stay silent and keep
-        // collecting speech until the explicit trailing «ممنون»، «اوکی» یا «اکی» is recognized.
+        // collecting speech until one of the approved trailing confirmation words is recognized.
         listeningForCommand = false;
         commandHandled = false;
         speechDetectedDuringCommand = false;
@@ -448,7 +448,7 @@ public class VoiceService extends Service {
         stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
         clearChatDraft();
-        updateNotification("گفتار کامل تشخیص داده نشد؛ در انتظار ادامه صحبت یا «اوکی»");
+        updateNotification("گفتار کامل تشخیص داده نشد؛ در انتظار ادامه صحبت یا «ممنون»، «اوکی» یا «اکی»");
         if (!startRecorder()) {
             listeningForCommand = false;
             updateNotification("دریافت ادامه گفتار شروع نشد");
@@ -473,7 +473,7 @@ public class VoiceService extends Service {
         speechDetectedDuringCommand = false;
         listeningForCommand = true;
         broadcastChatPartial(pendingTurnSnapshot);
-        updateNotification("در حال شنیدن؛ برای پایان صحبت «اوکی» را بگو");
+        updateNotification("در حال شنیدن؛ برای پایان صحبت «ممنون»، «اوکی» یا «اکی» را بگو");
         scheduleIdleSleep();
     }
 
