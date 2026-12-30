@@ -46,6 +46,14 @@ public final class OfflineBrain {
         String math = calculate(command);
         if (math != null) return math;
 
+        // Built-in local facts are a deterministic first-line offline knowledge source.
+        String knowledge = OfflineKnowledge.answer(command);
+        if (knowledge != null) return knowledge;
+        if (has(command, "پایتخت ایران", "پایتخت کشور ایران")) return "پایتخت ایران، تهران است.";
+        if (has(command, "شیراز کجاست", "درباره شیراز", "شیراز چه شهری")) {
+            return "شیراز مرکز استان فارس در جنوب ایران است؛ شهری تاریخی با جاهایی مثل حافظیه، سعدیه، ارگ کریم‌خان و باغ ارم.";
+        }
+
         if (has(command, "سلام", "درود", "سلام رانی", "صبح بخیر", "عصر بخیر", "شب بخیر")) {
             return choose(command, "سلام به روی ماهت ❤️ من اینجام، بگو ببینم چه کمکی ازم برمیاد؟",
                     "سلام کاکو! رانی آماده‌ست؛ چی کار کنیم؟",
@@ -114,14 +122,6 @@ public final class OfflineBrain {
         String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
         String localAnswer = handleAiDecision(context, localDecision);
         if (localAnswer != null) return localAnswer;
-
-        // Built-in local facts are a last offline layer after installed dataset retrieval.
-        String knowledge = OfflineKnowledge.answer(command);
-        if (knowledge != null) return knowledge;
-        if (has(command, "پایتخت ایران", "پایتخت کشور ایران")) return "پایتخت ایران، تهران است.";
-        if (has(command, "شیراز کجاست", "درباره شیراز", "شیراز چه شهری")) {
-            return "شیراز مرکز استان فارس در جنوب ایران است؛ شهری تاریخی با جاهایی مثل حافظیه، سعدیه، ارگ کریم‌خان و باغ ارم.";
-        }
 
         return onlineFallback(context, userText);
     }
