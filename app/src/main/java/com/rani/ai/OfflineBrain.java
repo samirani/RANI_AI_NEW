@@ -58,7 +58,9 @@ public final class OfflineBrain {
             return "شیراز مرکز استان فارس در جنوب ایران است؛ شهری تاریخی با جاهایی مثل حافظیه، سعدیه، ارگ کریم‌خان و باغ ارم.";
         }
 
-        if (has(command, "سلام", "درود", "سلام رانی", "صبح بخیر", "عصر بخیر", "شب بخیر")) {
+        // Greeting is a standalone conversational intent, never a catch-all substring.
+        // This prevents commands that contain a greeting from being swallowed by the greeting response.
+        if (DateQuestionResolver.isGreetingQuestion(command)) {
             return choose(command, "سلام به روی ماهت ❤️ من اینجام، بگو ببینم چه کمکی ازم برمیاد؟",
                     "سلام کاکو! رانی آماده‌ست؛ چی کار کنیم؟",
                     "به‌به! سلام. بگو ببینم چه خبر؟");
