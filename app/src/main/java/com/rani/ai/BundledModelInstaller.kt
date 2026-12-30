@@ -71,7 +71,7 @@ object BundledModelInstaller {
             QWEN_SHA256,
             QWEN_MIN_BYTES
         )
-        return installGroup(context, "qwen3", listOf(asset))
+        return installGroup(context, "qwen35", listOf(asset))
     }
 
     @JvmStatic
@@ -87,7 +87,7 @@ object BundledModelInstaller {
     @JvmStatic
     fun isQwenReady(context: Context): Boolean {
         val file = getQwenFile(context)
-        val marker = File(File(context.filesDir, STORAGE_ROOT), ".qwen3.verified")
+        val marker = File(File(context.filesDir, STORAGE_ROOT), ".qwen35.verified")
         return file.isFile && file.length() >= QWEN_MIN_BYTES &&
             marker.isFile && marker.readText().trim() == QWEN_SHA256
     }
