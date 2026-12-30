@@ -1333,3 +1333,5 @@
 - منابع طراحی: مستندات رسمی Wikidata می‌گوید برای جست‌وجوی متنی/فازی باید از Search API استفاده شود نه SPARQL regex؛ مستندات GeoNames می‌گوید سرویس وب نیازمند username است؛ سیاست Nominatim سقف حداکثر یک درخواست در ثانیه و User-Agent شناسایی‌شده را مقرر می‌کند.
 - آزمون لازم: اجرای unit tests، lint و CI؛ سپس تست روی POCO F3 برای پرسش دانش عمومی، پرسش بدون اینترنت، پرسش خبر تازه، و قطع/timeout سرویس. هیچ ادعای تست فیزیکی یا بدون‌لگ بودن قطعی پیش از آزمون دستگاهی ثبت نمی‌شود.
 - فقط شاخه `main`؛ هیچ APK در این مرحله ساخته نشد.
+
+- CI regression correction (2026-12-30 22:23:52 Asia/Tehran): two earlier CI runs failed only on Android Lint `WrongConstant` for the persisted SAF permission bitmask in `MainActivity.onActivityResult`; the new knowledge-engine commit was not yet tested at that time. The SAF handler now explicitly suppresses this known false-positive at the narrowly scoped method while still masking the permission flags to READ/WRITE only. Re-run lint/unit tests on the corrected main head before considering the feature validated.

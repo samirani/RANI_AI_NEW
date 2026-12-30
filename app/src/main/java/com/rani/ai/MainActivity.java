@@ -1075,6 +1075,7 @@ public class MainActivity extends Activity {
         }
         super.onPause();
     }
+    @android.annotation.SuppressLint("WrongConstant")
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == REQUEST_KNOWLEDGE_FOLDER && resultCode == RESULT_OK && data != null && data.getData() != null) {
