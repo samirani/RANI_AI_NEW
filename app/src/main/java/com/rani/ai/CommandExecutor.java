@@ -70,11 +70,11 @@ public final class CommandExecutor {
             }
             if (has(command, "وای فای رو روشن", "وای فای رو خاموش", "وای فای را روشن", "وای فای را خاموش", "وایفای رو روشن", "وایفای رو خاموش")) {
                 open(context, new Intent(Settings.ACTION_WIFI_SETTINGS));
-                return "تنظیمات وای‌فای رو باز کردم.";
+                return "اندروید اجازه روشن یا خاموش‌کردن مستقیم وای‌فای را به برنامه‌های معمولی نمی‌دهد؛ تنظیمات وای‌فای باز شد تا کلید را خودت تغییر بدهی.";
             }
             if (has(command, "بلوتوث رو روشن", "بلوتوث رو خاموش", "بلوتوث را روشن", "بلوتوث را خاموش")) {
                 open(context, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-                return "تنظیمات بلوتوث رو باز کردم.";
+                return "اندروید در این نسخه اجازه تغییر مستقیم وضعیت بلوتوث را به رانی نمی‌دهد؛ تنظیمات بلوتوث باز شد تا کلید را خودت تغییر بدهی.";
             }
             if (has(command, "تنظیمات وای فای", "وای فای رو باز کن", "وای فای را باز کن", "wifi settings")) {
                 open(context, new Intent(Settings.ACTION_WIFI_SETTINGS)); return "تنظیمات وای‌فای رو باز کردم.";
@@ -82,7 +82,7 @@ public final class CommandExecutor {
             if (has(command, "تنظیمات بلوتوث", "بلوتوث رو باز کن", "بلوتوث را باز کن")) {
                 open(context, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)); return "تنظیمات بلوتوث رو باز کردم.";
             }
-            if (has(command, "تنظیمات صدا", "صدای گوشی", "تنظیمات صدا رو باز کن")) {
+            if (has(command, "تنظیمات صدا", "تنظیمات صدا رو باز کن")) {
                 open(context, new Intent(Settings.ACTION_SOUND_SETTINGS)); return "تنظیمات صدا رو باز کردم.";
             }
             if (has(command, "تنظیمات صفحه", "تنظیمات نمایشگر", "نور صفحه", "تنظیمات صفحه نمایش")) {
@@ -113,16 +113,16 @@ public final class CommandExecutor {
             if (namesTorch && !asksOn && !asksOff) return setTorch(context, !torchOn);
 
             if (has(command, "صدای گوشی رو زیاد کن", "صدا رو زیاد کن", "ولوم زیاد", "صدا را زیاد کن", "صدای رسانه رو زیاد کن")) {
-                adjustVolume(context, AudioManager.ADJUST_RAISE); return "صدای رسانه رو بیشتر کردم.";
+                return adjustVolume(context, AudioManager.ADJUST_RAISE);
             }
             if (has(command, "صدای گوشی رو کم کن", "صدا رو کم کن", "ولوم کم", "صدا را کم کن")) {
-                adjustVolume(context, AudioManager.ADJUST_LOWER); return "صدای رسانه رو کمتر کردم.";
+                return adjustVolume(context, AudioManager.ADJUST_LOWER);
             }
             if (has(command, "صدای گوشی رو قطع کن", "صدا رو قطع کن", "بی صدا کن", "سایلنت کن")) {
-                adjustVolume(context, AudioManager.ADJUST_MUTE); return "صدای رسانه رو قطع کردم.";
+                return adjustVolume(context, AudioManager.ADJUST_MUTE);
             }
             if (has(command, "صدا رو وصل کن", "از بی صدا در بیار", "از حالت سکوت خارج کن")) {
-                adjustVolume(context, AudioManager.ADJUST_UNMUTE); return "صدای رسانه رو دوباره فعال کردم.";
+                return adjustVolume(context, AudioManager.ADJUST_UNMUTE);
             }
 
             if (has(command, "تایمر", "زمان سنج")) {
@@ -325,9 +325,35 @@ public final class CommandExecutor {
         }
     }
 
-    private static void adjustVolume(Context context, int direction) {
+    private static String adjustVolume(Context context, int direction) {
         AudioManager audio = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
+        if (audio == null) return "کنترل صدای رسانه در اندروید در دسترس نیست.";
+        try {
+            int before = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            boolean mutedBefore = audio.isStreamMute(AudioManager.STREAM_MUSIC);
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, AudioManager.FLAG_SHOW_UI);
+            int after = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+            boolean mutedAfter = audio.isStreamMute(AudioManager.STREAM_MUSIC);
+            if (direction == AudioManager.ADJUST_RAISE) {
+                if (after > before) return "صدای رسانه رو بیشتر کردم.";
+                return "صدای رسانه از قبل روی بیشترین مقدار بود.";
+            }
+            if (direction == AudioManager.ADJUST_LOWER) {
+                if (after < before) return "صدای رسانه رو کمتر کردم.";
+                return "صدای رسانه از قبل روی کمترین مقدار بود.";
+            }
+            if (direction == AudioManager.ADJUST_MUTE) {
+                return mutedAfter || audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+                        ? "صدای رسانه قطع شد." : "اندروید اجازه بی‌صداکردن این جریان صدا را نداد.";
+            }
+            if (direction == AudioManager.ADJUST_UNMUTE) {
+                return !mutedAfter && (mutedBefore || after > 0)
+                        ? "صدای رسانه دوباره فعال شد." : "صدای رسانه از قبل فعال بود یا اندروید اجازه تغییر نداد.";
+            }
+            return "وضعیت صدای رسانه تغییر نکرد.";
+        } catch (RuntimeException error) {
+            return "اندروید اجازه تغییر صدای رسانه را نداد.";
+        }
     }
     private static void open(Context context, Intent intent) {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
