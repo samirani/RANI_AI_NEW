@@ -1053,3 +1053,11 @@
 - GitHub Actions run شماره 570، ID `52738867507`، commit `77b72dba15628d78c024d0581d533fb01d7cc5e5` با `completed/success` تمام شد؛ jobهای unit tests/lint و probe قدیمی موفقیت workflow را گرفتند. probe قدیمی به‌صورت صریح 0/6 endpoint و HTTP 429 را گزارش کرد؛ به‌دلیل `continue-on-error` موفقیت job به معنی موفقیت probe نیست.
 - probe جدید در commit `464b7766f26db57e5a68913abf430f800a923844` اکنون JSON، HTML fallback و DuckDuckGo را برای دو زبان آزمایش می‌کند. run شماره 571 با ID `52739121223` در زمان این ثبت `in_progress` است و باید نتیجه لاگ آن جداگانه بررسی شود.
 - هیچ APK جدیدی ساخته نشده است؛ فقط main.
+
+
+## نتیجه probe کامل SearXNG و DuckDuckGo — 2026-12-30 14:51:23 (Asia/Tehran, UTC+03:30)
+- GitHub Actions run شماره 571، ID `52739121223`، commit `464b7766f26db57e5a68913abf430f800a923844` با `completed/success` تمام شد؛ jobهای unit tests و lint موفق بودند.
+- probe واقعی همان اجرا از شبکه GitHub runner نتیجه `0/11` داد: 10 endpoint جدید SearXNG به‌همراه DuckDuckGo، برای پرسش فارسی و انگلیسی نتیجه قابل‌استفاده ندادند. جزئیات: HTTP 429/403، پاسخ غیر JSON یا HTML غیرقابل‌parse؛ DuckDuckGo برای هر دو زبان challenge/captcha داد. به‌علت continue-on-error این شکست شبکه‌ای، job را قرمز نکرد؛ این نتیجه نباید موفقیت موتور جست‌وجو تلقی شود.
+- probe script در commit `558204207a51bd300bd22ad1140754c3bf5eb512` برای آزمایش موتورهای جایگزین Bing، Yahoo، Google، Brave و Mojeek گسترش یافت؛ URLهای probe در commit `5d5c8475ae723724815a7d689be8e625faad5c43` اصلاح شدند. run شماره 573 با ID `52739369627` باید خروجی این بررسی را تأیید کند.
+- نتیجه شبکه GitHub الزاماً برابر شبکه گوشی کاربر نیست؛ با این حال، هیچ endpoint عمومی از فهرست فعلی برای ادعای کارکرد آنلاین قابل اتکا نیست. HTML fallback اضافه شده، ولی فقط با probe واقعی/دستگاهی می‌توان endpoint قابل استفاده را تأیید کرد.
+- هیچ APK جدیدی ساخته نشده است؛ فقط main.
