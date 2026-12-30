@@ -9,6 +9,8 @@ on:
       - "app/build.gradle"
       - "app/src/main/java/com/rani/ai/BundledModelInstaller.kt"
       - "app/src/main/java/com/rani/ai/LocalLanguageEngine.kt"
+      - "app/src/main/java/com/rani/ai/LocalMemoryStore.java"
+      - "app/src/main/java/com/rani/ai/MemoryCommandParser.java"
       - ".github/workflows/build-apk.yml"
   workflow_dispatch:
     inputs:
@@ -107,7 +109,7 @@ jobs:
             echo "- Run: `$GITHUB_RUN_NUMBER`"
             echo "- Variant: debug (not a Play Store/release build)"
             echo "- Model staging is part of app preBuild and must pass pinned size/SHA-256 checks."
-            echo "- Signing mode: `$RANI_SIGNING_MODE`."
-            echo "- If signing mode is `ephemeral-debug`, this APK is fresh-install only and cannot update a differently signed installation."
+            echo "- Signing mode: ${RANI_SIGNING_MODE:-unknown}."
+            echo "- If signing mode is ephemeral-debug, this APK is fresh-install only and cannot update a differently signed installation."
             echo "- Artifact retention: 14 days."
           } >> "$GITHUB_STEP_SUMMARY"
