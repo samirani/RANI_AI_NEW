@@ -8,6 +8,16 @@ public final class OnlineFallbackPolicy {
         return onlineEnabled && safeQuery && !localResolved;
     }
 
+    /** Source names, links, or pages are shown only after an explicit request. */
+    public static boolean requestsSources(String userText) {
+        String value = PersianLanguage.normalize(userText);
+        return value.contains("لینک") || value.contains("منبع")
+                || value.contains("رفرنس") || value.contains("ارجاع")
+                || value.contains("آدرس سایت") || value.contains("صفحه اینترنتی")
+                || value.contains("صفحه وب") || value.contains("وب سایت")
+                || value.contains("سایت معرفی");
+    }
+
     public static String unavailableMessage() {
         return "نمی‌دونم";
     }
