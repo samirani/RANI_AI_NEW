@@ -1335,3 +1335,5 @@
 - فقط شاخه `main`؛ هیچ APK در این مرحله ساخته نشد.
 
 - CI regression correction (2026-12-30 22:23:52 Asia/Tehran): two earlier CI runs failed only on Android Lint `WrongConstant` for the persisted SAF permission bitmask in `MainActivity.onActivityResult`; the new knowledge-engine commit was not yet tested at that time. The SAF handler now explicitly suppresses this known false-positive at the narrowly scoped method while still masking the permission flags to READ/WRITE only. Re-run lint/unit tests on the corrected main head before considering the feature validated.
+
+- اصلاح تکمیلی موتور فدرال — 2026-12-30 22:25:41 (Asia/Tehran, UTC+03:30): رشته‌های چندخطی Java در شواهد ویکی‌پدیا/Wikidata به newlineهای escape‌شده تبدیل شدند تا فایل از نظر نحوی معتبر باشد. commit اصلاحی: `c78cf1f12209a6c1e950dc69037ff5982cbc965d`. اجرای CI برای سر commit اصلاحی هنوز نتیجهٔ نهایی نداده است؛ تا دریافت نتیجه، کامپایل و Lint را تأییدشده تلقی نکنید.
