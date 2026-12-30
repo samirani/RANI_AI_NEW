@@ -265,14 +265,14 @@ object OfflineKnowledgeStore {
             .take(5)
         if (selected.isEmpty()) return null
 
-        val output = StringBuilder("شواهد بازیابی‌شده از منابع دانش آفلاین:\\n")
+        val output = StringBuilder("شواهد بازیابی‌شده از منابع دانش آفلاین:\n")
         selected.forEach { hit ->
             output.append("- ").append(hit.title).append(": ")
-                .append(hit.content.take(750)).append("\\n")
+                .append(hit.content.take(750)).append("\n")
             output.append("  منبع: ").append(hit.sourceName)
                 .append("؛ مجوز: ").append(hit.license)
                 .append("؛ نسخه: ").append(hit.version)
-                .append("؛ انتساب: ").append(hit.attribution).append("\\n")
+                .append("؛ انتساب: ").append(hit.attribution).append("\n")
         }
         return output.toString().take(5200)
     }
