@@ -147,24 +147,8 @@ public final class OfflineBrain {
         if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
-        // Secure provider gateway: Brave is primary and Exa is server-side fallback.
-        // Provider credentials never ship in the APK; if the gateway is not configured, legacy paths remain available.
-        String searchContext = OnlineSearchGatewayClient.search(context, userText);
-        if (searchContext == null || searchContext.trim().isEmpty()) {
-            searchContext = SearxngSearchClient.search(context, userText);
-        }
-        if (searchContext == null || searchContext.trim().isEmpty()) {
-            searchContext = DuckDuckGoHtmlSearchClient.search(userText);
-        }
-        if (searchContext == null || searchContext.trim().isEmpty()) {
-            String translatedQuery = SearchQueryTranslator.translateKnown(userText);
-            if (translatedQuery == null) {
-                translatedQuery = LocalLanguageEngine.translateSearchQuery(context, userText);
-            }
-            if (translatedQuery != null && !translatedQuery.trim().isEmpty()) {
-                searchContext = BingHtmlSearchClient.search(translatedQuery);
-            }
-        }
+        // Rani Search uses public no-key search adapters; legacy provider gateway is not on the default path.
+        String searchContext = RaniSearchEngine.search(context, userText);
         if (searchContext == null || searchContext.trim().isEmpty()) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
