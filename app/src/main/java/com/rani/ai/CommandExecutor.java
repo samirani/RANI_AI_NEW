@@ -77,12 +77,20 @@ public final class CommandExecutor {
                 return "صفحه تنظیمات روشنایی رو باز کردم.";
             }
             if (has(command, "وای فای رو روشن", "وای فای رو خاموش", "وای فای را روشن", "وای فای را خاموش", "وایفای رو روشن", "وایفای رو خاموش")) {
-                open(context, new Intent(Settings.ACTION_WIFI_SETTINGS));
-                return "اندروید اجازه روشن یا خاموش‌کردن مستقیم وای‌فای را به برنامه‌های معمولی نمی‌دهد؛ تنظیمات وای‌فای باز شد تا کلید را خودت تغییر بدهی.";
+                Intent panel = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                        ? new Intent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
+                        : new Intent(Settings.ACTION_WIFI_SETTINGS);
+                openFirstAvailable(context, panel, new Intent(Settings.ACTION_WIFI_SETTINGS),
+                        new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+                return "پنل اینترنت باز شد؛ کلید وای‌فای رو لمس کن. اندروید اجازه تغییر بی‌واسطهٔ وای‌فای رو به برنامهٔ معمولی نمی‌ده.";
             }
             if (has(command, "بلوتوث رو روشن", "بلوتوث رو خاموش", "بلوتوث را روشن", "بلوتوث را خاموش")) {
-                open(context, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-                return "اندروید در این نسخه اجازه تغییر مستقیم وضعیت بلوتوث را به رانی نمی‌دهد؛ تنظیمات بلوتوث باز شد تا کلید را خودت تغییر بدهی.";
+                Intent panel = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                        ? new Intent(Settings.Panel.ACTION_BLUETOOTH)
+                        : new Intent(Settings.ACTION_BLUETOOTH_SETTINGS);
+                openFirstAvailable(context, panel, new Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
+                        new Intent(Settings.ACTION_WIRELESS_SETTINGS), new Intent(Settings.ACTION_SETTINGS));
+                return "پنل بلوتوث باز شد؛ وضعیت بلوتوث رو از همون‌جا تغییر بده.";
             }
             if (has(command, "تنظیمات وای فای", "وای فای رو باز کن", "وای فای را باز کن", "wifi settings")) {
                 open(context, new Intent(Settings.ACTION_WIFI_SETTINGS)); return "تنظیمات وای‌فای رو باز کردم.";
