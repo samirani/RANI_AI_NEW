@@ -12,12 +12,14 @@ object OfflineSourceManager {
     private const val DOWNLOAD_ID_KEY = "geonames_cities500_download_id"
     private const val DOWNLOAD_DIR_TYPE_KEY = "geonames_cities500_download_dir_type"
     private const val STORAGE_CHOICE_KEY = "offline_knowledge_storage_choice"
+    private const val STORAGE_DOWNLOADS = "Download"
+    private const val STORAGE_DOCUMENTS = "Documents"
     private const val FILE_NAME = "rani-geonames-cities500.zip"
     private const val SOURCE_URL = "https://download.geonames.org/export/dump/cities500.zip"
 
     @JvmStatic
     fun isValidStorageChoice(choice: String?): Boolean =
-        choice == Environment.DIRECTORY_DOWNLOADS || choice == Environment.DIRECTORY_DOCUMENTS
+        choice == STORAGE_DOWNLOADS || choice == STORAGE_DOCUMENTS
 
     /** Selects an app-private external storage area for offline packages. */
     @JvmStatic
@@ -32,8 +34,8 @@ object OfflineSourceManager {
     @JvmStatic
     fun getStorageChoice(context: Context): String =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(STORAGE_CHOICE_KEY, Environment.DIRECTORY_DOWNLOADS)
-            ?: Environment.DIRECTORY_DOWNLOADS
+            .getString(STORAGE_CHOICE_KEY, STORAGE_DOWNLOADS)
+            ?: STORAGE_DOWNLOADS
 
     @JvmStatic
     fun getStorageStatus(context: Context): String {
@@ -42,7 +44,7 @@ object OfflineSourceManager {
         val directory = app.getExternalFilesDir(choice)
             ?: return "فضای ذخیره‌سازی برنامه در دسترس نیست."
         val stats = android.os.StatFs(directory.absolutePath)
-        val label = if (choice == Environment.DIRECTORY_DOCUMENTS) "اسناد برنامه" else "دانلودهای برنامه"
+        val label = if (choice == STORAGE_DOCUMENTS) "اسناد برنامه" else "دانلودهای برنامه"
         return "محل ذخیره فعلی: " + label + "؛ فضای آزاد: " + formatBytes(stats.availableBytes) + "."
     }
 
@@ -130,7 +132,7 @@ object OfflineSourceManager {
         }
         val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val savedDirectoryType = prefs.getString(
-            DOWNLOAD_DIR_TYPE_KEY, Environment.DIRECTORY_DOWNLOADS
+            DOWNLOAD_DIR_TYPE_KEY, STORAGE_DOWNLOADS
         ) ?: Environment.DIRECTORY_DOWNLOADS
         val downloadDirectory = app.getExternalFilesDir(savedDirectoryType)
             ?: return "فضای ذخیره‌سازی برنامه در دسترس نیست."
