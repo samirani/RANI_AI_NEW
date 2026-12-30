@@ -120,20 +120,25 @@ public final class OfflineBrain {
         String offlineEvidence = offlineKnowledgeEnabled
                 ? OfflineSourceManager.search(context, userText) : null;
 
-        // Local-first: the on-device model gets the first and only initial attempt.
-        // No network request is made when the local model returns a usable decision.
+        // Local-first: the on-device model gets the first attempt after installed offline
+        // knowledge has been checked. However, a fresh/current-information request must
+        // reach live search even if the small local model emits a generic greeting or guess.
         String localDecision = LocalLanguageEngine.respond(context, userText, offlineEvidence);
         String localAnswer = handleAiDecision(context, localDecision);
-        // Local memory and installed offline knowledge are always consulted before web.
-        // Fresh-information requests may still use the web after the local model declines or lacks grounded local evidence.
-        if (localAnswer != null && (!requiresFreshWeb(command)
-                || (offlineEvidence != null && !offlineEvidence.trim().isEmpty()))) return localAnswer;
+        if (shouldReturnLocalAnswer(requiresFreshWeb(command), localAnswer)) return localAnswer;
 
         return onlineFallback(context, userText);
     }
 
+    /** Fresh-information requests must not be answered from stale model output. */
+    static boolean shouldReturnLocalAnswer(boolean freshWebRequest, String localAnswer) {
+        return localAnswer != null && !freshWebRequest;
+    }
+
     static boolean requiresFreshWeb(String command) {
         return has(command, "آخرین اخبار", "اخبار امروز", "خبرهای امروز", "جدیدترین اخبار",
+                "مهم‌ترین خبرهای امروز", "مهمترین خبرهای امروز", "مهم‌ترین خبر امروز",
+                "خبر مهم امروز", "اخبار مهم امروز", "خبرهای تازه امروز", "آخرین خبرهای امروز",
                 "آخرین وضعیت", "قیمت امروز", "نرخ امروز", "امروز چند", "امروز چه خبر",
                 "latest news", "today's news", "current news", "latest price", "current price");
     }
