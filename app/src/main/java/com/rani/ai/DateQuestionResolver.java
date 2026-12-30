@@ -16,9 +16,9 @@ public final class DateQuestionResolver {
                 .replaceAll("\\s+", " ").trim();
         if (q.isEmpty()) return false;
         if (q.equals("چندمه") || q.equals("امروز چندمه") || q.equals("امروز چندمه امروز")) return true;
-        return containsAny(q, "تاریخ امروز", "امروز چه تاریخی", "امروز تاریخ چنده",
+        return containsAny(q, "تاریخ امروز", "امروز چه تاریخی", "امروز تاریخ چنده", "امروز تاریخ چند است",
                 "امروز چندم ماهه", "امروز چندم ماه است", "تاریخ چنده",
-                "تاریخ الان چنده", "امروز چه روز و تاریخیه");
+                "تاریخ الان چنده", "تاریخ الان چند است", "تاریخ چند است", "امروز چه روز و تاریخیه");
     }
 
     public static String today() {
