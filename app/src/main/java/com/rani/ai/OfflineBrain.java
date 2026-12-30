@@ -189,7 +189,7 @@ public final class OfflineBrain {
     private static String onlineFallback(Context context, String userText) {
         boolean onlineEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("online_search_enabled", true);
-        if (!onlineEnabled) return "جست‌وجوی آنلاین خاموش است؛ برای این پرسش باید آن را از تنظیمات رانی روشن کنی.";
+        if (!onlineEnabled) return OnlineFallbackPolicy.unavailableMessage();
         boolean safeForWeb = SearxngSearchClient.isSafeQuery(userText);
         if (!safeForWeb) return "برای حفظ حریم خصوصی، این درخواست به موتور جست‌وجوی آنلاین ارسال نشد.";
         if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
