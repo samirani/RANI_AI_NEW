@@ -227,10 +227,17 @@ public class RaniTTS implements TextToSpeech.OnInitListener {
 
     public synchronized void speak(String text) { speak(text, null); }
 
+    static boolean shouldCompleteCallbackImmediately(boolean speechEnabled, boolean ready,
+                                                       boolean engineAvailable, String text) {
+        return !speechEnabled || !ready || !engineAvailable || text == null || text.trim().isEmpty();
+    }
+
     public synchronized void speak(String text, Runnable onDone) {
         boolean speechEnabled = appContext.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("speech_enabled", true);
-        if (!speechEnabled || text == null || text.trim().isEmpty() || tts == null) {
+        // Never hold a device action behind a TTS callback when Persian speech is unavailable.
+        // In particular, outgoing calls must still dispatch when the offline voice is not ready.
+        if (shouldCompleteCallbackImmediately(speechEnabled, ready, tts != null, text)) {
             if (onDone != null) onDone.run();
             return;
         }
