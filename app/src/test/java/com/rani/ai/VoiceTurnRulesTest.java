@@ -88,6 +88,52 @@ public class VoiceTurnRulesTest {
         assertEquals("", VoiceTurnRules.stripTrailingOk("اوکی!"));
     }
 
+
+    @Test public void acceptsBothApprovedTerminalSpellingsOnlyAtEnd() {
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، اوکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، اکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("اوکی"));
+        assertTrue(VoiceTurnRules.endsWithOk("اکی"));
+        assertFalse(VoiceTurnRules.endsWithOk("اوکی دوربین رو باز کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("اکی دوربین رو باز کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن اکی بعد چراغ رو روشن کن"));
+    }
+
+    @Test public void stripsOnlyEitherApprovedTerminalSpelling() {
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن، اوکی"));
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن، اکی"));
+        assertEquals("", VoiceTurnRules.stripTrailingOk("اکی"));
+        assertEquals("اکی دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("اکی دوربین رو باز کن"));
+    }
+
+    @Test public void sleepTurnAcceptsBothApprovedTerminalSpellings() {
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اکی"));
+        assertFalse(VoiceTurnRules.isSleepTurn("اکی شب خوش رانی"));
+    }
+
+
+    @Test public void acceptsOnlyExactMamnunAtEndAsAdditionalConfirmation() {
+        assertTrue(VoiceTurnRules.endsWithOk("دوربین رو باز کن، ممنون"));
+        assertTrue(VoiceTurnRules.endsWithOk("ممنون"));
+        assertFalse(VoiceTurnRules.endsWithOk("ممنونم"));
+        assertFalse(VoiceTurnRules.endsWithOk("ممنون دوربین رو باز کن"));
+        assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن ممنون بعد چراغ رو روشن کن"));
+    }
+
+    @Test public void stripsOnlyExactTrailingMamnunConfirmation() {
+        assertEquals("دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("دوربین رو باز کن، ممنون"));
+        assertEquals("", VoiceTurnRules.stripTrailingOk("ممنون"));
+        assertEquals("ممنونم", VoiceTurnRules.stripTrailingOk("ممنونم"));
+        assertEquals("ممنون دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("ممنون دوربین رو باز کن"));
+    }
+
+    @Test public void sleepTurnAcceptsExactTrailingMamnun() {
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
+        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنونم"));
+        assertFalse(VoiceTurnRules.isSleepTurn("ممنون شب خوش رانی"));
+    }
+
     @Test public void normalizationPreservesRaniAndNormalizesStandaloneRa() {
         assertEquals("رانی", PersianLanguage.normalize("رانی"));
         assertEquals("سلام رانی", PersianLanguage.normalize("سلام رانی"));
