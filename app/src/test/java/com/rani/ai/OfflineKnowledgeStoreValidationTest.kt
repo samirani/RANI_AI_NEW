@@ -38,4 +38,14 @@ class OfflineKnowledgeStoreValidationTest {
         assertNull(OfflineKnowledgeStore.extractCountryName("Unknown city XX"))
         assertNull(OfflineKnowledgeStore.extractCountryName(null))
     }
+
+    @Test
+    fun matchesPersianAlternateCityNameAgainstIndexedContent() {
+        assertTrue(OfflineKnowledgeStore.matchesCityTokens(
+            "Tehran", "Tehran تهران IR ایران جمعیت 9000000", listOf("تهران")
+        ))
+        assertFalse(OfflineKnowledgeStore.matchesCityTokens(
+            "Paris", "Paris FR فرانسه جمعیت 2000000", listOf("تهران")
+        ))
+    }
 }
