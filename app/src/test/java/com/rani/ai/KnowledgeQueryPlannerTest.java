@@ -9,6 +9,32 @@ public class KnowledgeQueryPlannerTest {
         List<String> variants = KnowledgeQueryPlanner.variants("آب کی میجوشه");
         assertEquals("آب کی میجوشه", variants.get(0));
         assertTrue(variants.contains("دمای جوش آب"));
+        assertTrue(variants.contains("نقطه جوش آب"));
+    }
+
+    @Test public void understandsIndirectHeatingDescription() {
+        List<String> variants = KnowledgeQueryPlanner.variants("اگه آب رو زیاد حرارت بدیم چی میشه");
+        assertTrue(variants.contains("دمای جوش آب"));
+        assertTrue(variants.contains("نقطه جوش آب"));
+    }
+
+    @Test public void expandsEverydayBoilingSynonyms() {
+        List<String> variants = KnowledgeQueryPlanner.variants("آب کی قل قل میکنه");
+        assertTrue(variants.contains("نقطه جوش آب"));
+        assertTrue(variants.contains("دمای جوش آب"));
+    }
+
+    @Test public void correctsHighConfidenceSpeechConfusionWithoutDroppingOriginal() {
+        List<String> variants = KnowledgeQueryPlanner.variants("نقطه گوش آب چند درجه است");
+        assertEquals("نقطه گوش آب چند درجه است", variants.get(0));
+        assertTrue(variants.stream().anyMatch(v -> v.contains("نقطه جوش آب")));
+    }
+
+    @Test public void resolvesDeicticFollowUpUsingRecentUserContext() {
+        List<String> variants = KnowledgeQueryPlanner.variants(
+                "اون دما چنده", "آب کی میجوشه");
+        assertTrue(variants.contains("نقطه جوش آب"));
+        assertTrue(variants.contains("دمای جوش آب"));
     }
 
     @Test public void normalizesColloquialPersianWithoutLosingOriginal() {
@@ -34,7 +60,7 @@ public class KnowledgeQueryPlannerTest {
 
     @Test public void boundsVariantCountAndDeduplicates() {
         List<String> variants = KnowledgeQueryPlanner.variants("آب کی میجوشه");
-        assertTrue(variants.size() <= 3);
+        assertTrue(variants.size() <= 10);
         assertEquals(variants.size(), new java.util.HashSet<>(variants).size());
     }
 }
