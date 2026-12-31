@@ -86,7 +86,7 @@ public final class WikimediaSearchClient {
             if (results == null || results.length() == 0) return null;
 
             StringBuilder evidence = new StringBuilder(
-                    "شواهد دانشنامه‌ای Wikimedia (محتوای بیرونی و نیازمند راستی‌آزمایی):\\n");
+                    "شواهد دانشنامه‌ای Wikimedia (محتوای بیرونی و نیازمند راستی‌آزمایی):\n");
             int added = 0;
             for (int i = 0; i < results.length() && added < 5; i++) {
                 JSONObject item = results.optJSONObject(i);
@@ -94,12 +94,12 @@ public final class WikimediaSearchClient {
                 String title = item.optString("title", "").trim();
                 String snippet = cleanSnippet(item.optString("snippet", ""));
                 if (title.isEmpty() && snippet.isEmpty()) continue;
-                evidence.append(++added).append(") ").append(limit(title, 220)).append('\\n');
-                if (!snippet.isEmpty()) evidence.append(limit(snippet, 550)).append('\\n');
+                evidence.append(++added).append(") ").append(limit(title, 220)).append('\n');
+                if (!snippet.isEmpty()) evidence.append(limit(snippet, 550)).append('\n');
                 if (!title.isEmpty()) {
                     String host = "en".equals(language) ? "en.wikipedia.org" : "fa.wikipedia.org";
                     evidence.append("نشانی: https://").append(host).append("/wiki/")
-                            .append(Uri.encode(title.replace(' ', '_'))).append('\\n');
+                            .append(Uri.encode(title.replace(' ', '_'))).append('\n');
                 }
             }
             return added == 0 ? null : evidence.toString();
