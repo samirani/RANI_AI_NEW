@@ -318,3 +318,13 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - job جست‌وجو کامل شد: Wikimedia فارسی و انگلیسی هر دو PASS با پنج نتیجهٔ parseable برای هر endpoint (2/2). SearXNG همچنان 0/16 است.
 - job checks پس از Setup Gradle وارد اجرای `:app:testDebugUnitTest :app:lintDebug` شده و در زمان ثبت هنوز in_progress بود؛ نتیجهٔ نهایی کامپایل، unit tests و lint هنوز اعلام نشده است.
 - آزمون زنده از GitHub runner است و به‌تنهایی دسترسی گوشی POCO F3 را اثبات نمی‌کند.
+## الحاقیهٔ run 766 و اصلاح محیط آزمون JVM — 2027-01-01 01:46:20 (Asia/Tehran, UTC+03:30)
+
+- run 766 (53046634559) روی commit `315907d178ab63ce4a96c7863c25b6b75231dc95` تکمیل شد و کل workflow شکست خورد.
+- لاگ Gradle نشان داد کامپایل Kotlin و Java موفق بوده است؛ `:app:testDebugUnitTest` شکست خورد: 127 تست اجرا شد و دو تست `WikimediaSearchClientTest` در assertionهای خط 17 و 28 ناموفق شدند. به‌علت fail شدن unit test، اجرای کامل lint به‌عنوان موفق تأیید نشد.
+- علت محتملِ مبتنی بر تنظیمات پروژه: `app/build.gradle` فقط JUnit را برای تست JVM تعریف کرده بود و پیاده‌سازی مستقل JSON برای اجرای parser مبتنی بر `org.json` در JVM وجود نداشت؛ Android unit-test stubs برای این مسیر قابل اتکا نیستند.
+- اصلاح محدود روی main در commit `2667429fec7edb49f8d957077e1123075f6ecb72`: افزودن `testImplementation 'org.json:json:20240303'` فقط به classpath تست. کد runtime، ترتیب offline-first، بانک‌های دانش و indexها تغییر نکردند.
+- read-after-write فایل `app/build.gradle` انجام شد و dependency جدید تأیید شد (blob SHA: `3ef25316c4f67f74a9d29b4e39ba9301cea90907`).
+- تا زمان این ثبت، run جدیدی برای commit اصلاح دیده نشده است؛ بنابراین هیچ ادعایی دربارهٔ پاس شدن تست‌ها یا lint مطرح نمی‌شود. گام بعدی دریافت run جدید و بررسی log کامل است.
+- probe قبلی Wikimedia از GitHub runner همچنان 2/2 بود؛ این موضوع دسترسی گوشی POCO F3 را اثبات نمی‌کند. SearXNG همچنان در probe قبلی 0/16 بوده است.
+- فقط main استفاده شد؛ APK ساخته نشد؛ بانک‌ها/indexها و dependencyهای runtime دست‌نخورده‌اند.
