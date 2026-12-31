@@ -2329,3 +2329,11 @@
 - نتیجه فقط شواهد GitHub runner است و وضعیت اینترنت روی POCO F3 را اثبات نمی‌کند.
 - اقدام بعدی: پیش از هر اصلاح، failure report دقیق JUnit و رفتار normalize/variants را بررسی و assertion را بر اساس خروجی واقعی تنظیم کنیم؛ سپس unit tests و lint را دوباره اجرا کنیم. منطق planner را بدون شواهد تغییر ندهیم.
 - هیچ بانک دانش یا index تغییر، حذف، مهاجرت یا re-index نشد؛ هیچ مدل یا dependency اضافه نشد؛ APK ساخته نشد؛ فقط شاخهٔ `main` استفاده شد.
+
+
+## اصلاح assertion آزمون planner و CI مجدد — 2027-01-01 01:31:34 (Asia/Tehran, UTC+03:30)
+- علت failure run 757: `normalize` نیم‌فاصله را به فاصلهٔ معمولی تبدیل می‌کند، ولی expected آزمون هنوز نیم‌فاصله داشت.
+- فقط expected string در `KnowledgeQueryPlannerTest` اصلاح شد؛ planner اجرایی تغییر نکرد.
+- commit: `bcdcfea77404742e5b98fe6ac08af48818abb67b` روی main.
+- run 758 (`53045230048`) در زمان ثبت queued است؛ unit tests و lint هنوز تأیید نشده‌اند.
+- بانک‌ها/indexها دست‌نخورده، مدل و dependency جدیدی اضافه نشده و APK ساخته نشده است.
