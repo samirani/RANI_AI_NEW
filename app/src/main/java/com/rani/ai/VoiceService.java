@@ -301,6 +301,7 @@ public class VoiceService extends Service {
             setServiceStatus("sleeping",
                     "رانی خواب است؛ گفتار محیط را تایپ یا پاسخ نمی‌دهد و فقط منتظر «سلام رانی» می‌ماند.");
             updateNotification("رانی خواب است؛ فقط با گفتن «سلام رانی» بیدار می‌شود");
+            if (audioRecorder == null) startRecorder();
         } else {
             setServiceStatus("ready",
                     "آماده‌باش پس از بی‌تعامل‌ماندن؛ میکروفون و تشخیص «سلام رانی» فعال‌اند.");
