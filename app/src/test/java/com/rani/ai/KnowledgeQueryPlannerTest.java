@@ -30,6 +30,11 @@ public class KnowledgeQueryPlannerTest {
         assertTrue(variants.stream().anyMatch(v -> v.contains("نقطه جوش آب")));
     }
 
+    @Test public void fuzzyCorrectsSingleCharacterThermalAsrError() {
+        List<String> variants = KnowledgeQueryPlanner.variants("نقطه قوش آب چند درجه است");
+        assertTrue(variants.stream().anyMatch(v -> v.contains("نقطه جوش آب")));
+    }
+
     @Test public void resolvesDeicticFollowUpUsingRecentUserContext() {
         List<String> variants = KnowledgeQueryPlanner.variants(
                 "اون دما چنده", "آب کی میجوشه");
