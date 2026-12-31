@@ -285,3 +285,11 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - workflow `build.yml` یک گام برای اجرای probe Wikimedia در کنار probe SearXNG گرفت. سبز بودن job فقط اجرای موفق workflow را نشان می‌دهد؛ خروجی 2/2 زبان باید از log خوانده شود.
 - commitهای جدید: probe `4072e612705b1fec58bf0c5dbfafd6734d95e39f`؛ تغییر workflow `6a098aa74cd46bd818236d202d552670154e4077`.
 - هنوز CI منطبق با آخرین تغییر workflow و آزمون زندهٔ POCO F3 نهایی نشده است. APK ساخته نشده و بانک‌ها/indexها دست‌نخورده‌اند.
+## الحاقیهٔ نتیجهٔ probe زنده و اصلاح آزمون parser — 2027-01-01 01:40:47 (Asia/Tehran, UTC+03:30)
+
+- run 762 (`53046098373`) روی commit `4e93b339...` به‌علت دو failure جدید در `WikimediaSearchClientTest` شکست خورد؛ 127 تست اجرا شد و فقط دو تست parser فارسی/انگلیسی شکست داشتند. هر دو در مرحلهٔ parse، evidence برابر null گرفتند.
+- علت ریشه‌ای: parser برای ساخت URL صفحه از `android.net.Uri.encode` استفاده می‌کرد؛ Android stub در JVM unit tests قابل استفاده نیست و exception توسط parser به null تبدیل می‌شد. این وابستگی در parser با `java.net.URLEncoder` استاندارد Java جایگزین شد؛ encode درخواست شبکه همچنان در مسیر Android باقی است. اصلاح commit: `56d37907a2161a6d7f4357b6b25e24bb1641df8d`.
+- run 764 (`53046245560`) روی commit workflow/probe به‌صورت زنده هر دو endpoint Wikimedia را از GitHub runner آزمود: `fa: PASS; parsed_results=5` و `en: PASS; parsed_results=5`؛ جمع‌بندی 2/2 زبان موفق. این شواهد فقط از runner است و دسترسی از POCO F3/شبکهٔ کاربر را اثبات نمی‌کند.
+- همان run دوباره نشان داد موتورهای عمومی SearXNG/DDG/Bing در probe قبلی 0/16 provider قابل‌قبول برای هر دو زبان دارند. Wikimedia در این probe مستقل و parseable بود.
+- run 764 بخش search_probe را با موفقیت تمام کرد، اما Gradle checks هنوز در حال اجرا بود. run 765 (`53046362793`) برای اصلاح parser روی commit `56d37907...` pending است؛ تا دریافت نتیجه، unit tests/lint را موفق اعلام نمی‌کنیم.
+- آزمون زنده نشان‌دهندهٔ دسترس‌پذیری همین لحظه است، نه تضمین uptime دائمی. برای پایداری بیشتر، health probe در CI اضافه شده تا وضعیت فارسی/انگلیسی به‌طور تکرارپذیر دیده شود.
