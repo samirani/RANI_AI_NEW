@@ -79,7 +79,7 @@ public final class KnowledgeQueryPlanner {
     }
 
     private static void addGenericConcepts(LinkedHashSet<String> variants, String query) {
-        if (containsAny(query, "یخ میبنده", "یخ می زند", "منجمد", "یخ زدن")) {
+        if (containsAny(query, "یخ میبنده", "یخ می بنده", "یخ می زند", "منجمد", "یخ زدن")) {
             add(variants, "نقطه انجماد آب یخ زدن");
         }
         if (containsAny(query, "سبک تر", "سنگین تر", "چگالی", "فشردگی")) {
