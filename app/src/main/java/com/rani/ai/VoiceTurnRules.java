@@ -21,7 +21,8 @@ public final class VoiceTurnRules {
     }
 
     public static boolean isSleepPhrase(String text) {
-        return "شب خوش رانی".equals(PersianLanguage.normalize(text));
+        String normalized = PersianLanguage.normalize(text);
+        return "شب خوش".equals(normalized) || "شب خوش رانی".equals(normalized);
     }
 
     /** The exact sleep phrase ends the conversation on its own; a confirmation token is optional. */
