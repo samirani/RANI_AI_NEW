@@ -22,6 +22,9 @@ import java.nio.charset.StandardCharsets;
 public final class YaCySearchClient {
     private static final String PREFS = "rani_settings";
     private static final String ENDPOINT_KEY = "yacy_search_endpoint";
+    // Public managed YaCy peer approved for RANI's no-VPS online fallback.
+    // The preference may override this endpoint; storing an empty value disables YaCy.
+    static final String DEFAULT_ENDPOINT = "https://yacy.domain.glass";
     private static final int CONNECT_TIMEOUT_MS = 2500;
     private static final int READ_TIMEOUT_MS = 3500;
     private static final int MAX_RESPONSE_BYTES = 500000;
@@ -31,7 +34,7 @@ public final class YaCySearchClient {
     public static String search(Context context, String query) {
         if (context == null || !SearxngSearchClient.isSafeQuery(query)) return null;
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String endpoint = normalizeEndpoint(prefs.getString(ENDPOINT_KEY, ""));
+        String endpoint = normalizeEndpoint(prefs.getString(ENDPOINT_KEY, DEFAULT_ENDPOINT));
         if (endpoint == null) return null;
 
         HttpURLConnection connection = null;
