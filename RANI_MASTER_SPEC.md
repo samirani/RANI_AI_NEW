@@ -2337,3 +2337,8 @@
 - commit: `bcdcfea77404742e5b98fe6ac08af48818abb67b` روی main.
 - run 758 (`53045230048`) در زمان ثبت queued است؛ unit tests و lint هنوز تأیید نشده‌اند.
 - بانک‌ها/indexها دست‌نخورده، مدل و dependency جدیدی اضافه نشده و APK ساخته نشده است.
+
+
+### الحاقیهٔ وضعیت اجرای CI ۷۵۸ — 2027-01-01 01:32:02 (Asia/Tehran, UTC+03:30)
+- وضعیت run 758 از queued به `in_progress` تغییر کرد؛ job `checks` هنوز در حال اجرای Gradle است و نتیجهٔ unit tests/lint اعلام نشده.
+- job `search_probe` پایان یافت؛ خروجی واقعی همچنان `0/16` provider برای هر دو زبان فارسی و انگلیسی است. سبز بودن job به‌علت informational/continue-on-error بودن آن به معنی موفقیت providerها نیست.
