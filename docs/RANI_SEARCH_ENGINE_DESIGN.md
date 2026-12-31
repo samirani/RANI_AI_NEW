@@ -252,3 +252,11 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - probe آنلاین واقعی در runner: صفر از ۱۶ provider برای هر دو زبان فارسی و انگلیسی تأیید شد. job سبز صرفاً informational است و نتیجهٔ providerها را green نمی‌کند.
 - هنوز هیچ مدل embedding یا runtime جدیدی انتخاب/ادغام نشده؛ بانک‌ها و indexهای نصب‌شده محفوظ‌اند. آزمون روی گوشی و اتصال اینترنتی end-to-end همچنان انجام نشده است.
 - گام بعد: استخراج failure details از گزارش JUnit، اصلاح تست فقط بر مبنای خروجی واقعی، سپس اجرای مجدد unit tests و lint.
+
+
+## 19. اصلاح علت failure آزمون و CI شمارهٔ ۷۵۸ — 2027-01-01 01:31:34 (Asia/Tehran, UTC+03:30)
+- علت دقیق `ComparisonFailure` در run 757 مشخص شد: تابع normalize نیم‌فاصلهٔ فارسی را به فاصلهٔ معمولی تبدیل می‌کند، اما expected string در آزمون هنوز نیم‌فاصله داشت.
+- فقط expected string در `KnowledgeQueryPlannerTest.keepsOriginalQueryWhenAddingConceptVariants` اصلاح شد؛ کد اجرایی planner دست‌نخورده است.
+- commit روی main: `bcdcfea77404742e5b98fe6ac08af48818abb67b`.
+- run 758 با شناسهٔ `53045230048` روی این commit در لحظهٔ ثبت queued است؛ نتیجهٔ unit tests و lint هنوز معلوم نیست.
+- هیچ پایگاه دانش، index، مدل یا dependency تغییر نکرد؛ APK ساخته نشد.
