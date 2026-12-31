@@ -188,13 +188,16 @@ public class VoiceTurnRulesTest {
     }
 
     @Test public void sleepPhraseIsIndependentAndExact() {
+        assertTrue(VoiceTurnRules.isSleepPhrase("شب خوش"));
         assertTrue(VoiceTurnRules.isSleepPhrase("شب خوش رانی"));
         assertTrue(VoiceTurnRules.isSleepPhrase("شب‌خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepPhrase("بهش گفتم شب خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepPhrase("شب خوش رانی، دوربین رو باز کن"));
+        assertFalse(VoiceTurnRules.isSleepPhrase("شب خوش، بعداً صحبت می‌کنیم"));
     }
 
     @Test public void sleepTurnEndsOnExactPhraseWithoutConfirmation() {
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی بعداً"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
