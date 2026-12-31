@@ -17,11 +17,18 @@ public final class RaniSearchEngine {
         if (context == null || userQuery == null || userQuery.trim().isEmpty()) return null;
         if (!SearxngSearchClient.isSafeQuery(userQuery)) return null;
 
-        // Offline knowledge has already been checked by OfflineBrain before this
-        // method is called. FederatedKnowledgeSources performs live HTTP requests,
-        // so treating it as an offline database here caused duplicate network work
-        // and blurred the offline-first boundary. Start public web fallback directly.
-        String evidence = SearxngSearchClient.search(context, userQuery);
+        // Offline knowledge has already been checked by OfflineBrain. Search the
+        // persistent on-device public-page index first; it avoids network latency
+        // for material RANI has already fetched and safely indexed.
+        String evidence = null;
+        try {
+            evidence = new InternetSearchIndex(context).search(userQuery);
+        } catch (Exception ignored) { }
+        if (hasEvidence(evidence)) return evidence;
+
+        // Cache miss: use the existing no-key public web adapters as discovery
+        // fallback. Newly read pages are added to the local index by SafePageReader.
+        evidence = SearxngSearchClient.search(context, userQuery);
         if (hasEvidence(evidence)) return evidence;
 
         evidence = DuckDuckGoHtmlSearchClient.search(userQuery);
