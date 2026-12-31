@@ -173,3 +173,24 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 
 ## وضعیت
 این الحاقیه معماری هدف است، نه ادعای پیاده‌سازی. در زمان ثبت، کد فعلی KnowledgeQueryPlanner عمدتاً rule-based است، InternetSearchIndex از شرط AND واژه‌ها استفاده می‌کند و OfflineBrain چند مسیر retrieval جداگانه دارد. هنوز embedding/vector index، ranker مشترک و confidence gate کامل وجود ندارند. هیچ کد اجرایی یا بانک داده در این مرحله تغییر نمی‌کند؛ اجرای فازها باید کوچک، قابل‌بازگشت و فقط روی main باشد.
+
+## 13. ارزیابی نامزدهای embedding برای Android/فارسی — 2027-01-01 01:05:00 (Asia/Tehran, UTC+03:30)
+
+### نامزدهای benchmark
+- **Farabase FA-EN MiniLM L6 v2** — Apache-2.0، 26.2M پارامتر، 6 لایه، وزن FP32 حدود 103MB، خروجی Matryoshka در ابعاد 384/256/128 و تمرکز مشخص فارسی/انگلیسی. مخزن فعلی Safetensors دارد؛ export به ONNX و اعتبارسنجی tokenizer/runtime موبایل لازم است. benchmarkهای منتشرشده توسط سازنده هنوز باید مستقل تکرار شوند.  
+  https://huggingface.co/farabase/fa-en-minilm-l6-v2
+- **intfloat/multilingual-e5-small** — MIT، 94 زبان، 12 لایه و 384 بُعد؛ ONNX quantized حدود 118MB موجود است. نیازمند prefixهای query:/passage: است. فایل quantized فعلی AVX512-VNNI نام دارد؛ سازگاری و کارایی ARM64 باید جداگانه ثابت شود.  
+  https://huggingface.co/intfloat/multilingual-e5-small
+- **JibayAI Embedding 1 Medium** — Apache-2.0 و 8.4M پارامتر/4 لایه/256 بُعد؛ ولی نمونه بارگذاری به custom code نیاز دارد و artifact موبایلی ONNX تأییدشده در بررسی حاضر پیدا نشد؛ فعلاً نامزد فرعی است.  
+  https://huggingface.co/Jibay-Ai/jibay-embedding-1-medium
+
+### تصمیم
+هیچ وزن یا runtime هنوز به برنامه افزوده نمی‌شود. Farabase و E5-small به‌عنوان دو نامزد benchmark نگه داشته می‌شوند؛ انتخاب بر اساس Recall@k/MRR و false-positive روی مجموعه پرسش‌های فارسی، سپس RAM/cold-start/latency روی ARM64 انجام می‌شود. benchmarkهای سازنده یا موفقیت اجرای مدل روی x86 جایگزین تست POCO F3 نیستند.
+
+### دروازه‌های پذیرش
+1. ساخت مجموعه آزمون فارسی متنوع از تمام حوزه‌های بانک‌های فعلی، با paraphrase، گفتار محاوره‌ای، خطای ASR، سؤال پیرو و موارد منفی.
+2. مقایسه با baseline فعلی FTS و KnowledgeQueryPlanner.
+3. تأیید export/tokenizer و inference دقیق روی ARM64.
+4. index برداری مشتق و نسخه‌دار؛ داده اصلی و FTS دست‌نخورده بمانند.
+5. confidence gate باید از نتیجه‌گیری بر پایه شباهت ضعیف جلوگیری کند.
+6. حفظ ترتیب دانش آفلاین پیش از اینترنت و پاسخ کوتاه «نمی‌دونم» در صورت نبود شواهد معتبر.
