@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.net.Uri;
+import android.net.ConnectivityManager;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -45,6 +46,10 @@ public class MainActivity extends Activity {
     private ScrollView chatScroll;
     private EditText messageInput;
     private TextView statusText, micState, voiceDraftBubble;
+    private TextView internetStatusText, internetStatusDot;
+    private ConnectivityManager internetConnectivityManager;
+    private ConnectivityManager.NetworkCallback internetNetworkCallback;
+    private boolean internetCallbackRegistered = false;
     private boolean chatReceiverRegistered = false;
     private boolean suppressAutoScroll = false;
     private final BroadcastReceiver chatReceiver = new BroadcastReceiver() {
@@ -150,7 +155,22 @@ public class MainActivity extends Activity {
         statusText.setPadding(dp(8), 0, 0, 0);
         statusRow.addView(statusText);
         statusCard.addView(statusRow);
-        root.addView(statusCard, params(-1, -2, 0, 0, 0, 12));
+        root.addView(statusCard, params(-1, -2, 0, 0, 0, 8));
+
+        LinearLayout internetCard = panel();
+        LinearLayout internetRow = new LinearLayout(this);
+        internetRow.setGravity(Gravity.CENTER_VERTICAL);
+        internetStatusDot = text("●", 16, Color.rgb(220, 65, 75), true);
+        internetRow.addView(internetStatusDot);
+        internetStatusText = text("در حال بررسی اتصال اینترنت…", 13, Color.WHITE, true);
+        internetStatusText.setPadding(dp(9), 0, 0, 0);
+        internetRow.addView(internetStatusText);
+        internetCard.addView(internetRow);
+        TextView internetHint = text("وضعیت دسترسی اینترنت گوشی؛ مستقل از روشن یا خاموش بودن دستیار", 10,
+                Color.rgb(155, 175, 200), false);
+        internetHint.setPadding(dp(25), dp(4), 0, 0);
+        internetCard.addView(internetHint);
+        root.addView(internetCard, params(-1, -2, 0, 0, 0, 12));
         buildSettings(root);
 
         TextView chatTitle = text(isEnglishUi() ? "Chat with RANI" : "گفت‌وگو با رانی", 16, Color.WHITE, true);
@@ -850,6 +870,51 @@ public class MainActivity extends Activity {
 
     private boolean isEnglishUi() { return prefs != null && prefs.getBoolean("ui_english", false); }
 
+    private void updateInternetStatus() {
+        if (internetStatusText == null || internetStatusDot == null) return;
+        boolean available = InternetConnectionStatus.isValidatedInternet(this);
+        if (available) {
+            internetStatusText.setText(isEnglishUi() ? "Internet access available" : "اینترنت در دسترس است");
+            internetStatusDot.setTextColor(Color.rgb(45, 205, 115));
+        } else {
+            internetStatusText.setText(isEnglishUi() ? "Internet access unavailable" : "اینترنت در دسترس نیست");
+            internetStatusDot.setTextColor(Color.rgb(235, 70, 80));
+        }
+    }
+
+    private void startInternetMonitoring() {
+        updateInternetStatus();
+        if (internetCallbackRegistered || Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return;
+        try {
+            internetConnectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+            if (internetConnectivityManager == null) return;
+            internetNetworkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(android.net.Network network) {
+                    runOnUiThread(() -> updateInternetStatus());
+                }
+                @Override public void onLost(android.net.Network network) {
+                    runOnUiThread(() -> updateInternetStatus());
+                }
+                @Override public void onCapabilitiesChanged(android.net.Network network,
+                        android.net.NetworkCapabilities capabilities) {
+                    runOnUiThread(() -> updateInternetStatus());
+                }
+            };
+            internetConnectivityManager.registerDefaultNetworkCallback(internetNetworkCallback);
+            internetCallbackRegistered = true;
+        } catch (RuntimeException ignored) {
+            updateInternetStatus();
+        }
+    }
+
+    private void stopInternetMonitoring() {
+        if (!internetCallbackRegistered || internetConnectivityManager == null || internetNetworkCallback == null) return;
+        try { internetConnectivityManager.unregisterNetworkCallback(internetNetworkCallback); }
+        catch (RuntimeException ignored) { }
+        internetCallbackRegistered = false;
+        internetNetworkCallback = null;
+    }
+
     private void refreshState() {
         String serviceStatus = prefs.getString("voice_service_status", "off");
         String serviceDetail = prefs.getString("voice_service_detail", "");
@@ -1077,6 +1142,7 @@ public class MainActivity extends Activity {
         renderConversationHistory(false);
         showVoiceDraft(ChatMessageStore.getDraft(this));
         if (statusText != null) refreshState();
+        startInternetMonitoring();
         String pendingPermission = prefs.getString("pending_voice_permission", null);
         if (pendingPermission != null && !pendingPermission.trim().isEmpty()) {
             requestPermissionFromVoice(pendingPermission,
@@ -1084,6 +1150,7 @@ public class MainActivity extends Activity {
         }
     }
     @Override protected void onPause() {
+        stopInternetMonitoring();
         if (chatReceiverRegistered) {
             try { unregisterReceiver(chatReceiver); } catch (Exception ignored) { }
             chatReceiverRegistered = false;
@@ -1120,5 +1187,9 @@ public class MainActivity extends Activity {
             if (statusText != null) refreshState();
         }
     }
-    @Override protected void onDestroy() { if (speaker != null) { speaker.shutdown(); speaker = null; } super.onDestroy(); }
+    @Override protected void onDestroy() {
+        stopInternetMonitoring();
+        if (speaker != null) { speaker.shutdown(); speaker = null; }
+        super.onDestroy();
+    }
 }
