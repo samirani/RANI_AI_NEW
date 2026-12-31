@@ -348,10 +348,18 @@ object OfflineKnowledgeStore {
                 val content = cursor.getString(1) ?: ""
                 val normalizedTitle = PersianLanguage.normalize(title).lowercase(Locale.ROOT)
                 val normalizedContent = PersianLanguage.normalize(content).lowercase(Locale.ROOT)
-                val score = tokens.sumOf { token ->
-                    (if (normalizedTitle.contains(token)) 4 else 0) +
-                        (if (normalizedContent.contains(token)) 1 else 0)
-                }
+                val titleMatches = tokens.count { normalizedTitle.contains(it) }
+                val contentMatches = tokens.count { normalizedContent.contains(it) }
+                val normalizedQuery = PersianLanguage.normalize(rawQuery ?: "")
+                    .lowercase(Locale.ROOT).trim()
+                val exactTitlePhrase = normalizedQuery.isNotEmpty() &&
+                    normalizedTitle.contains(normalizedQuery)
+                // Prefer records whose title describes the requested concept, then
+                // reward independent supporting terms in the body. This is still
+                // lexical ranking, not a claim of semantic certainty.
+                val score = titleMatches * 6 + contentMatches +
+                    (if (titleMatches >= 2) 5 else 0) +
+                    (if (exactTitlePhrase) 15 else 0)
                 hits.add(
                     SearchHit(
                         title = title,
@@ -437,7 +445,10 @@ object OfflineKnowledgeStore {
             val fallbackQuery = buildFallbackMatchQuery(rawQuery) ?: return null
             hits = queryHits(context, fallbackQuery, rawQuery)
         }
+        // OR fallback can return a record that shares only a generic word with the
+        // question. Keep only candidates with a meaningful title/content match.
         val selected = hits
+            .filter { it.score >= 2 }
             .sortedByDescending { it.score }
             .distinctBy { it.sourceName + "|" + it.title }
             .take(5)
