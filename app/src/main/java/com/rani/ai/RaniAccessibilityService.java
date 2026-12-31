@@ -550,7 +550,8 @@ public class RaniAccessibilityService extends AccessibilityService {
         if(v==null)return null;
         String[] ends={" رو روشن کن"," را روشن کن"," رو خاموش کن"," را خاموش کن",
                 " رو بزن"," را بزن"," رو لمس کن"," را لمس کن"," رو انتخاب کن"," را انتخاب کن",
-                " رو باز کن"," را باز کن"," رو فعال کن"," را فعال کن"," رو غیرفعال کن"," را غیرفعال کن"};
+                " رو باز کن"," را باز کن"," رو فعال کن"," را فعال کن"," رو غیرفعال کن"," را غیرفعال کن",
+                " بزن"," لمس کن"," انتخاب کن"};
         for(String end:ends){int p=v.indexOf(end);if(p>=0){v=v.substring(0,p);break;}}
         return v.trim();
     }
