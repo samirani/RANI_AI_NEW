@@ -43,13 +43,13 @@ public final class RaniSearchEngine {
         if (translated == null || translated.trim().isEmpty()) {
             translated = LocalLanguageEngine.translateSearchQuery(context, userQuery);
         }
-        if (translated == null || translated.trim().isEmpty()) return null;
+        if (translated != null && !translated.trim().isEmpty()) {
+            evidence = BingHtmlSearchClient.search(translated);
+            if (hasEvidence(evidence)) return evidence;
+        }
 
-        evidence = BingHtmlSearchClient.search(translated);
-        if (hasEvidence(evidence)) return evidence;
-
-        // Independent, keyless encyclopedia fallback. This does not replace general
-        // web search, but remains useful when public metasearch/HTML providers block us.
+        // Always allow the Persian encyclopedia path even when local query translation
+        // is unavailable; English Wikipedia is attempted only when translation exists.
         evidence = WikimediaSearchClient.search(userQuery, translated);
         return hasEvidence(evidence) ? evidence : null;
     }
