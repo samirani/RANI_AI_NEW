@@ -79,3 +79,6 @@ jobs:
       - name: Probe SearXNG JSON endpoints (informational; public instances may rate-limit)
         continue-on-error: true
         run: python tools/probe_searxng.py
+      - name: Probe Wikimedia Persian and English API (informational; network availability varies)
+        continue-on-error: true
+        run: python tools/probe_wikimedia.py
