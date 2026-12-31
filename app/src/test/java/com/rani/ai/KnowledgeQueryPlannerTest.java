@@ -42,6 +42,11 @@ public class KnowledgeQueryPlannerTest {
         assertTrue(variants.contains("دمای جوش آب"));
     }
 
+    @Test public void doesNotTreatInternetWordAsDeicticReference() {
+        List<String> variants = KnowledgeQueryPlanner.variants("اینترنت وصله؟", "آب کی میجوشه");
+        assertFalse(variants.contains("نقطه جوش آب"));
+    }
+
     @Test public void normalizesColloquialPersianWithoutLosingOriginal() {
         List<String> variants = KnowledgeQueryPlanner.variants("آسمون چیه");
         assertEquals("آسمون چیه", variants.get(0));
