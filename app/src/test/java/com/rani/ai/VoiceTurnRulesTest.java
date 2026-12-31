@@ -90,7 +90,8 @@ public class VoiceTurnRulesTest {
         assertEquals("ممنون دوربین رو باز کن", VoiceTurnRules.stripTrailingOk("ممنون دوربین رو باز کن"));
     }
 
-    @Test public void sleepTurnAcceptsOnlyTrailingMamnun() {
+    @Test public void sleepTurnDoesNotRequireConfirmationToken() {
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اکی"));
@@ -110,7 +111,8 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.endsWithOk("دوربین رو باز کن ممنون بعد چراغ رو روشن کن"));
     }
 
-    @Test public void sleepTurnAcceptsExactTrailingMamnun() {
+    @Test public void sleepTurnAcceptsOptionalTrailingConfirmation() {
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اوکی"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی اکی"));
@@ -192,8 +194,8 @@ public class VoiceTurnRulesTest {
         assertFalse(VoiceTurnRules.isSleepPhrase("شب خوش رانی، دوربین رو باز کن"));
     }
 
-    @Test public void sleepTurnRequiresTrailingMamnun() {
-        assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
+    @Test public void sleepTurnEndsOnExactPhraseWithoutConfirmation() {
+        assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی"));
         assertFalse(VoiceTurnRules.isSleepTurn("شب خوش رانی بعداً"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب خوش رانی ممنون"));
         assertTrue(VoiceTurnRules.isSleepTurn("شب‌خوش رانی، اوکی!"));
