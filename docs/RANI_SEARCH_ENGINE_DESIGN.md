@@ -227,3 +227,11 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - commitهای main: 34aaa7aed280af5c7ea18b0e3468b73df8883ecc و 63597cb82fc8927aa6d3ad12849e8d391d0ef5fb.
 - هیچ شاخه یا PR جدیدی ساخته نشد؛ تغییرات مستقیم روی main ادغام شده‌اند.
 - بانک‌ها، داده‌ها و ایندکس‌ها دست‌نخورده‌اند؛ APK جدید ساخته نشده است.
+
+
+## 16. benchmark فارسی و شواهد عملیاتی — 2027-01-01 01:24:30 (Asia/Tehran, UTC+03:30)
+- seed benchmark با ۳۰ utterance فارسی در `docs/benchmarks/persian_semantic_retrieval_v1.json` اضافه شد. حوزه‌ها شامل آب/علوم/هواشناسی/جغرافیا/تاریخ و یک سؤال پیرو هستند. این seed هنوز gold set نهایی نیست؛ باید با پرسش‌های واقعی از پوشش بانک‌های نصب‌شده، paraphraseهای بیشتر، خطاهای ASR و distractorهای سخت توسعه یابد.
+- سنجه‌های مرحلهٔ بعد: Recall@1/5، MRR، false-positive rate، زمان retrieval و مقایسه با FTS/planner baseline. هیچ امتیازی تا اجرای واقعی benchmark اعلام نمی‌شود.
+- CI run 756 (`53043817369`) برای commit `63597cb82fc8927aa6d3ad12849e8d391d0ef5fb` در حال اجراست؛ gateway unit tests موفق شده‌اند، اما Gradle setup هنوز in progress و unit tests/lint هنوز pending هستند.
+- شبکهٔ GitHub runner: probe تعداد ۰/۱۶ provider را برای پاسخ parseable در هر دو زبان فارسی و انگلیسی تأیید کرد. بسیاری از SearXNGها 403/429 یا پاسخ غیر JSON دادند؛ DDG CAPTCHA؛ Bing فقط انگلیسی parse شد. این نتیجهٔ runner است، نه آزمون گوشی. به علت continue-on-error، موفق بودن job probe را نباید موفقیت provider تفسیر کرد.
+- هیچ سرویس عمومی به‌عنوان جایگزین قطعی انتخاب نشد و هیچ fallback کدی حذف نشد.
