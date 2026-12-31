@@ -235,3 +235,11 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - CI run 756 (`53043817369`) برای commit `63597cb82fc8927aa6d3ad12849e8d391d0ef5fb` در حال اجراست؛ gateway unit tests موفق شده‌اند، اما Gradle setup هنوز in progress و unit tests/lint هنوز pending هستند.
 - شبکهٔ GitHub runner: probe تعداد ۰/۱۶ provider را برای پاسخ parseable در هر دو زبان فارسی و انگلیسی تأیید کرد. بسیاری از SearXNGها 403/429 یا پاسخ غیر JSON دادند؛ DDG CAPTCHA؛ Bing فقط انگلیسی parse شد. این نتیجهٔ runner است، نه آزمون گوشی. به علت continue-on-error، موفق بودن job probe را نباید موفقیت provider تفسیر کرد.
 - هیچ سرویس عمومی به‌عنوان جایگزین قطعی انتخاب نشد و هیچ fallback کدی حذف نشد.
+
+
+## 17. پیگیری شکست آزمون نرمال‌سازی و CI — 2027-01-01 01:28:36 (Asia/Tehran, UTC+03:30)
+- run 756 در ۱۲۴ unit test یک failure داشت: تست حفظ variant اصلی، متن خام شامل نیم‌فاصله و علامت سؤال را با variant نرمال‌شده مقایسه می‌کرد. قرارداد planner حفظ utterance کامل پس از normalize است، نه حفظ بایت‌به‌بایت ورودی خام.
+- فقط assertion تست اصلاح شد تا صورت نرمال‌شدهٔ کامل را بررسی کند؛ منطق planner و مسیرهای retrieval تغییر نکردند.
+- اصلاح روی main با commit `adcb960bb0349bba8a33cc59d511919bcfcf2052` ثبت شد. run 757 روی این commit ایجاد شد و در لحظهٔ ثبت queued بود؛ تا دریافت نتیجه، unit tests و lint را پاس‌شده فرض نکنید.
+- probe قبلی ۰/۱۶ provider قابل‌قبول داشت؛ جست‌وجوی آنلاین end-to-end هنوز تأیید نشده و fallbackها حذف نمی‌شوند.
+- بانک‌ها و indexها دست‌نخورده باقی ماندند؛ هیچ مدل یا runtime جدیدی اضافه نشد.
