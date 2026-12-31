@@ -2370,3 +2370,9 @@
 - همان run دوباره نشان داد موتورهای عمومی SearXNG/DDG/Bing در probe قبلی 0/16 provider قابل‌قبول برای هر دو زبان دارند. Wikimedia در این probe مستقل و parseable بود.
 - run 764 بخش search_probe را با موفقیت تمام کرد، اما Gradle checks هنوز در حال اجرا بود. run 765 (`53046362793`) برای اصلاح parser روی commit `56d37907...` pending است؛ تا دریافت نتیجه، unit tests/lint را موفق اعلام نمی‌کنیم.
 - آزمون زنده نشان‌دهندهٔ دسترس‌پذیری همین لحظه است، نه تضمین uptime دائمی. برای پایداری بیشتر، health probe در CI اضافه شده تا وضعیت فارسی/انگلیسی به‌طور تکرارپذیر دیده شود.
+## الحاقیهٔ وضعیت run 764 و CI اصلاح parser — 2027-01-01 01:41:30 (Asia/Tehran, UTC+03:30)
+
+- run 764 (`53046245560`) تکمیل شد و کل workflow failure شد؛ علت checks همان دو failure parser در commit قبل از اصلاح JVM URI encoder است. search_probe در همان run موفق شد و probe Wikimedia نتیجهٔ 2/2 داد؛ بنابراین probe شبکه‌ای موفق است، ولی این run تست کد را پاس نکرد.
+- اصلاح URLEncoder در commit `56d37907a2161a6d7f4357b6b25e24bb1641df8d` روی main قرار دارد.
+- run 765 (`53046362793`) برای همین commit در وضعیت queued است. این run معیار اصلی تأیید unit tests و lint برای parser اصلاح‌شده خواهد بود.
+- هیچ APK ساخته نشده و بانک‌های دانش/indexها تغییر نکرده‌اند.
