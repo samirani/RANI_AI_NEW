@@ -2252,3 +2252,13 @@
 - APK ساخته نشد؛ بانک‌ها و ایندکس‌های آفلاین دست‌نخورده‌اند.
 - فقط شاخهٔ `main` استفاده شد؛ هیچ شاخه‌ای ساخته نشد.
 - گزارش: `docs/RANI_AUDIT_2027-01-01_46.md`.
+
+
+## سند شمارهٔ ۴۷ — معماری فهم مفهومی و بازیابی ترکیبی — 2027-01-01 00:20:00 (Asia/Tehran, UTC+03:30)
+
+- درخواست کاربر: طراحی RANI با الگوی دستیار مکالمه‌ای تا مفهوم سؤال را بفهمد و در بانک‌های دانش و اینترنت شواهد مرتبط پیدا کند.
+- وضعیت فعلی بررسی شد: KnowledgeQueryPlanner عمدتاً rule-based است؛ InternetSearchIndex جست‌وجوی واژه‌ای AND دارد؛ OfflineBrain چند مسیر بازیابی دارد؛ confidence/ranking معنایی مشترک هنوز کامل نیست؛ مدل محلی Qwen3-0.6B محدودیت توان دارد.
+- معماری هدف در بخش ۱۲ سند docs/RANI_SEARCH_ENGINE_DESIGN.md ثبت شد: فهم درخواست و context، query planning مفهومی، hybrid lexical+semantic retrieval از همهٔ بانک‌ها، ranker و confidence gate، وب چندمسیره، اعتبارسنجی evidence و پاسخ‌سازی grounded.
+- پیاده‌سازی باید فازبندی و قابل‌بازگشت باشد؛ ابتدا baseline tests، سپس context resolver و semantic planner، benchmark مدل embedding آزاد فارسی/چندزبانه روی ARM64، بعد hybrid retriever و evidence gate.
+- در این مرحله فقط مستندات تغییر کردند؛ کد اجرایی، بانک‌ها و ایندکس‌ها تغییر نکردند و APK ساخته نشد.
+- گزارش ممیزی: docs/RANI_AUDIT_2027-01-01_47.md. فقط شاخهٔ main استفاده شد.
