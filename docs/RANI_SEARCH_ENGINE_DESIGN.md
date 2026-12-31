@@ -194,3 +194,13 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 4. index برداری مشتق و نسخه‌دار؛ داده اصلی و FTS دست‌نخورده بمانند.
 5. confidence gate باید از نتیجه‌گیری بر پایه شباهت ضعیف جلوگیری کند.
 6. حفظ ترتیب دانش آفلاین پیش از اینترنت و پاسخ کوتاه «نمی‌دونم» در صورت نبود شواهد معتبر.
+
+
+## 14. artifact ARM64 و آزمون آنلاین واقعی — 2027-01-01 01:16:15 (Asia/Tehran, UTC+03:30)
+
+- E5 qint8_arm64.onnx در refs/pr/11 مخزن upstream مدل مشاهده شده؛ این فایل candidate است، نه artifact تأییدشده برای انتشار. تا pinning و تست runtime روی Android/ARM64، وارد برنامه نشود.
+- qint8_avx512_vnni موجود در شاخه اصلی E5 برای ARM64 فرضاً سازگار نیست. Xenova model_int8.onnx نیز candidate جایگزین است.
+- YaCy API رسمی از /yacysearch.json استفاده می‌کند. در RANI مسیر YaCy پس از InternetSearchIndex و پیش از SearXNG قرار دارد؛ SearXNG تا تست end-to-end موفق باید fallback بماند.
+- آزمون end-to-end پذیرش: درخواست فارسی و انگلیسی از خود RANI، بررسی status/JSON/parser/evidence/latency، سپس پاسخ خلاصه و grounded؛ در شکست YaCy مسیر بعدی امتحان شود. آزمون مرورگر فعلی API JSON را باز نکرد، پس endpoint هنوز end-to-end تأیید نشده است.
+- CI روی HEAD فعلی در این مرحله تأیید نشد؛ برای سه commit مستندسازی اخیر هیچ push workflow/status check بازنگشت.
+- داده حساس به peer عمومی ارسال نشود. ترتیب آفلاین-اول و تمام بانک‌ها/FTS موجود حفظ شوند.
