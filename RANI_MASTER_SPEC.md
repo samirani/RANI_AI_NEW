@@ -2382,3 +2382,10 @@
 - job `search_probe` تکمیل شد: SearXNG همچنان 0/16 provider؛ Wikimedia فارسی و انگلیسی هر دو PASS و مجموع 2/2 endpoint دارای JSON و نتیجهٔ قابل‌parse.
 - job `checks`: gateway tests و setupهای Node/Java/Gradle موفق؛ مرحلهٔ `:app:testDebugUnitTest :app:lintDebug` هنوز در حال اجراست و نتیجهٔ نهایی نامشخص است.
 - تا دریافت conclusion نهایی، آزمون‌های Unit Test و Lint را پاس‌شده اعلام نمی‌کنیم. APK ساخته نشده است.
+## الحاقیهٔ شکست کامپایل run 765 و اصلاح نهایی line break — 2027-01-01 01:42:43 (Asia/Tehran, UTC+03:30)
+
+- run 765 (`53046362793`) probe زنده را با موفقیت انجام داد: Wikimedia fa/en هر دو PASS و 2/2؛ SearXNG همچنان 0/16.
+- Gradle checks در همان run شکست خورد؛ علت دقیق کامپایل در `WikimediaSearchClient.java:102` یک توالی literal `\\n` שנכנסה בין دو دستور Java هنگام اصلاح قبلی بود (`illegal character: '\\'`). این failure مربوط به line break در source است، نه API response یا الگوریتم parser.
+- line break به newline واقعی در سورس تبدیل شد. اصلاح روی main با commit `315907d178ab63ce4a96c7863c25b6b75231dc95` ثبت شد.
+- اجرای CI جدید برای commit فوق باید compile، تمام 127 unit test و lint را دوباره بررسی کند؛ تا آن زمان وضعیت build تأییدنشده است.
+- APK ساخته نشده؛ بانک‌ها/indexها و dependencyها دست‌نخورده باقی مانده‌اند.
