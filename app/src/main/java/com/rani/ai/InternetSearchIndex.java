@@ -25,6 +25,16 @@ public final class InternetSearchIndex extends SQLiteOpenHelper {
         super(context.getApplicationContext(), DB_NAME, null, DB_VERSION);
     }
 
+    public static String search(Context context, String query) {
+        InternetSearchIndex store = new InternetSearchIndex(context);
+        try { return store.search(query); } finally { store.close(); }
+    }
+
+    public static void indexPage(Context context, String pageText) {
+        InternetSearchIndex store = new InternetSearchIndex(context);
+        try { store.indexPage(pageText); } finally { store.close(); }
+    }
+
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE pages (id INTEGER PRIMARY KEY AUTOINCREMENT, url TEXT NOT NULL UNIQUE, title TEXT NOT NULL, body TEXT NOT NULL, normalized TEXT NOT NULL, digest TEXT NOT NULL, fetched_at INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX pages_fetched_at_idx ON pages(fetched_at)");
