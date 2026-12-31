@@ -27,7 +27,7 @@ public class KnowledgeQueryPlannerTest {
     @Test public void correctsHighConfidenceSpeechConfusionWithoutDroppingOriginal() {
         List<String> variants = KnowledgeQueryPlanner.variants("نقطه گوش آب چند درجه است");
         assertEquals("نقطه گوش آب چند درجه است", variants.get(0));
-        assertTrue(variants.stream().anyMatch(v -> v.contains("نقطه جوش آب")));
+        assertTrue(variants.contains("نقطه جوش آب چند درجه است"));
     }
 
     @Test public void fuzzyCorrectsSingleCharacterThermalAsrError() {
