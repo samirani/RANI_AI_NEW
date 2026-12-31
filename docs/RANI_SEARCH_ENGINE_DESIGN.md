@@ -276,3 +276,12 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - هر provider عمومی می‌تواند قطع، محدود یا مسدود شود؛ uptime تضمینی وجود ندارد. هدف این تغییر افزایش استقلال و fallback است، نه ادعای اتصال همیشگی.
 - هیچ index/بانک دانش، مدل یا dependency تغییر نکرد؛ APK ساخته نشد.
 - گزارش ممیزی: `docs/RANI_AUDIT_2027-01-01_55.md`.
+## الحاقیهٔ پیگیری CI و پایش زنده — 2027-01-01 01:39:43 (Asia/Tehran, UTC+03:30)
+
+- run 759 (`53045998254`) شکست خورد، اما علت آن race در ترتیب commitها بود: این run روی commit `0a689625...` اجرا شد که ارجاع به `WikimediaSearchClient` داشت ولی فایل adapter هنوز در آن commit اضافه نشده بود. خطای کامپایل `cannot find symbol WikimediaSearchClient` بود؛ این run، adapter نهایی را آزمایش نمی‌کند.
+- اصلاح newlineهای Java در commit `4e93b339...` انجام شد و guard مسیر Persian Wikipedia اصلاح شد تا در نبود ترجمهٔ انگلیسی نیز endpoint فارسی امتحان شود (`5f0cf057...`).
+- run 762 (`53046098373`) روی commit `4e93b339...` در حال اجرای Gradle بود؛ run 763 (`53046201232`) روی commit `5f0cf057...` pending بود. نتیجهٔ نهایی این دو هنوز نامشخص است.
+- اسکریپت `tools/probe_wikimedia.py` اضافه شد تا endpointهای فارسی و انگلیسی را با query واقعی، HTTP status، JSON parse و وجود نتیجه آزمایش کند. این probe informational است؛ شکست شبکه نباید تست کد را بی‌دلیل fail کند، ولی نتیجهٔ واقعی باید در log بررسی شود.
+- workflow `build.yml` یک گام برای اجرای probe Wikimedia در کنار probe SearXNG گرفت. سبز بودن job فقط اجرای موفق workflow را نشان می‌دهد؛ خروجی 2/2 زبان باید از log خوانده شود.
+- commitهای جدید: probe `4072e612705b1fec58bf0c5dbfafd6734d95e39f`؛ تغییر workflow `6a098aa74cd46bd818236d202d552670154e4077`.
+- هنوز CI منطبق با آخرین تغییر workflow و آزمون زندهٔ POCO F3 نهایی نشده است. APK ساخته نشده و بانک‌ها/indexها دست‌نخورده‌اند.
