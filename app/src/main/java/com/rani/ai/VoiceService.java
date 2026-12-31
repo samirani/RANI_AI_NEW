@@ -115,6 +115,14 @@ public class VoiceService extends Service {
         }
     };
 
+    // End a recognized utterance after a short silence. Confirmation words are optional.
+    private final Runnable endOfUtteranceTimeout = () -> {
+        if (serviceRunning && wakeWordDetected && listeningForCommand && !processingCommand
+                && !speechDetectedDuringCommand && pendingTurn.length() > 0) {
+            finalizeCurrentTurn();
+        }
+    };
+
     @Override public void onCreate() {
         super.onCreate();
         notificationManager = getSystemService(NotificationManager.class);
@@ -267,6 +275,7 @@ public class VoiceService extends Service {
     private void enterWakeWordStandby() {
         if (!serviceRunning || sleepShutdown) return;
         mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+        mainHandler.removeCallbacks(endOfUtteranceTimeout);
         listeningForCommand = false;
         commandHandled = false;
         speechDetectedDuringCommand = false;
@@ -322,6 +331,7 @@ public class VoiceService extends Service {
                 if (hasSpeechEnergy(data, length)) {
                     speechDetectedDuringCommand = true;
                     mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
+                    mainHandler.removeCallbacks(endOfUtteranceTimeout);
                 } else if (speechDetectedDuringCommand) {
                     mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
                     mainHandler.postDelayed(unrecognizedSpeechTimeout, 1100);
@@ -427,6 +437,7 @@ public class VoiceService extends Service {
 
     private void beginCommandListening(String initialText) {
         if (!serviceRunning) return;
+        mainHandler.removeCallbacks(endOfUtteranceTimeout);
         pendingTurn.setLength(0);
         String initial = initialText == null ? "" : initialText.trim();
         if (!initial.isEmpty()) pendingTurn.append(initial);
@@ -503,7 +514,9 @@ public class VoiceService extends Service {
         speechDetectedDuringCommand = false;
         listeningForCommand = true;
         broadcastChatPartial(pendingTurnSnapshot);
-        updateNotification("در حال شنیدن؛ برای پایان صحبت «ممنون»، «اوکی» یا «اکی» را بگو");
+        updateNotification("در حال شنیدن؛ پس از پایان جمله، رانی خودش درخواست را پردازش می‌کند");
+        mainHandler.removeCallbacks(endOfUtteranceTimeout);
+        mainHandler.postDelayed(endOfUtteranceTimeout, 1300L);
         scheduleIdleSleep();
     }
 
@@ -515,14 +528,10 @@ public class VoiceService extends Service {
         // Use a narrow suffix check solely to detect the explicit end-of-turn phrase.
         String combined = pendingTurn.length() == 0 ? value : pendingTurn.toString() + " " + value;
         boolean end = VoiceTurnRules.endsWithOk(combined);
-        if (end) {
-            combined = VoiceTurnRules.stripTrailingOk(combined);
-            pendingTurn.setLength(0);
-            if (!combined.isEmpty()) pendingTurn.append(combined);
-        } else {
-            if (pendingTurn.length() > 0) pendingTurn.append(' ');
-            pendingTurn.append(value);
-        }
+        // Keep every recognized word (including the optional confirmation phrase) in
+        // the original utterance. Silence detection, not a required magic word, ends it.
+        pendingTurn.setLength(0);
+        pendingTurn.append(combined);
         pendingTurnSnapshot = pendingTurn.toString().trim();
         return end;
     }
@@ -535,6 +544,7 @@ public class VoiceService extends Service {
     }
 
     private void finalizeCurrentTurn() {
+        mainHandler.removeCallbacks(endOfUtteranceTimeout);
         String command = pendingTurn.toString().trim();
         if (command.isEmpty()) {
             commandHandled = false;
