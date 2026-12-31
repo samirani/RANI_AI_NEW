@@ -2319,3 +2319,13 @@
 - probe run 756 در عمل ۰/۱۶ provider قابل‌قبول داشت؛ هیچ سرویس عمومی به‌عنوان موتور آنلاین قابل‌اتکا تأیید نمی‌شود. fallbackها حفظ شده‌اند.
 - بانک‌ها و ایندکس‌های موجود تغییر نکردند؛ مدل یا dependency اضافه نشد؛ APK ساخته نشد؛ تست POCO F3 انجام نشد.
 - گزارش ممیزی: `docs/RANI_AUDIT_2027-01-01_52.md`.
+
+
+## پیگیری نتیجهٔ CI پس از اصلاح آزمون planner — 2027-01-01 01:30:10 (Asia/Tehran, UTC+03:30)
+- run شمارهٔ ۷۵۷ با شناسهٔ `53044879573` روی commit `adcb960bb0349bba8a33cc59d511919bcfcf2052` تکمیل شد؛ نتیجهٔ کل workflow برابر `failure` است.
+- job مربوط به checks شکست خورد. دریافت log کامل نشان داد Setup Java و Gradle، کامپایل Kotlin و Java و تست gateway موفق بودند؛ اما از ۱۲۴ unit test، آزمون `KnowledgeQueryPlannerTest.keepsOriginalQueryWhenAddingConceptVariants` در خط ۱۰۲ شکست خورد. این همان آزمونی است که assertion آن در commit `adcb960` اصلاح شده بود. log فقط `ComparisonFailure` را گزارش می‌کند و مقدار expected/actual را نشان نمی‌دهد؛ بنابراین علت دقیق اختلاف هنوز اثبات نشده و نباید حدس زده شود.
+- به‌دلیل شکست `:app:testDebugUnitTest`، زنجیرهٔ Gradle با خطا پایان یافت؛ `:app:lintDebug` به‌عنوان نتیجهٔ موفق اجرا/تکمیل نشد. lint را پاس‌شده اعلام نمی‌کنیم.
+- job مربوط به `search_probe` از نظر وضعیت GitHub سبز است، اما خروجی واقعی اسکریپت دوباره `0/16` provider قابل‌قبول برای هر دو زبان فارسی و انگلیسی بود. خطاهای گزارش‌شده شامل 403/429، پاسخ غیرقابل‌تجزیه، CAPTCHA و نبود بلوک نتیجهٔ فارسی بودند. به‌علت informational/continue-on-error بودن job، سبز بودن آن موفقیت موتور آنلاین نیست.
+- نتیجه فقط شواهد GitHub runner است و وضعیت اینترنت روی POCO F3 را اثبات نمی‌کند.
+- اقدام بعدی: پیش از هر اصلاح، failure report دقیق JUnit و رفتار normalize/variants را بررسی و assertion را بر اساس خروجی واقعی تنظیم کنیم؛ سپس unit tests و lint را دوباره اجرا کنیم. منطق planner را بدون شواهد تغییر ندهیم.
+- هیچ بانک دانش یا index تغییر، حذف، مهاجرت یا re-index نشد؛ هیچ مدل یا dependency اضافه نشد؛ APK ساخته نشد؛ فقط شاخهٔ `main` استفاده شد.
