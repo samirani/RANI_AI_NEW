@@ -312,3 +312,9 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - line break به newline واقعی در سورس تبدیل شد. اصلاح روی main با commit `315907d178ab63ce4a96c7863c25b6b75231dc95` ثبت شد.
 - اجرای CI جدید برای commit فوق باید compile، تمام 127 unit test و lint را دوباره بررسی کند؛ تا آن زمان وضعیت build تأییدنشده است.
 - APK ساخته نشده؛ بانک‌ها/indexها و dependencyها دست‌نخورده باقی مانده‌اند.
+## الحاقیهٔ run 766 — تأیید مجدد دسترسی Wikimedia — 2027-01-01 01:43:56 (Asia/Tehran, UTC+03:30)
+
+- run 766 (`53046634559`) روی commit اصلاح line break `315907d178ab63ce4a96c7863c25b6b75231dc95` اجرا شد.
+- job جست‌وجو کامل شد: Wikimedia فارسی و انگلیسی هر دو PASS با پنج نتیجهٔ parseable برای هر endpoint (2/2). SearXNG همچنان 0/16 است.
+- job checks پس از Setup Gradle وارد اجرای `:app:testDebugUnitTest :app:lintDebug` شده و در زمان ثبت هنوز in_progress بود؛ نتیجهٔ نهایی کامپایل، unit tests و lint هنوز اعلام نشده است.
+- آزمون زنده از GitHub runner است و به‌تنهایی دسترسی گوشی POCO F3 را اثبات نمی‌کند.
