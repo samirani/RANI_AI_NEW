@@ -25,7 +25,7 @@ public final class InternetConnectionStatus {
             return hasValidatedInternet(
                     capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
                     capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
-        } catch (SecurityException | RuntimeException error) {
+        } catch (RuntimeException error) {
             return false;
         }
     }
