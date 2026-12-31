@@ -42,7 +42,7 @@ public class RaniSearchEngineTest {
                     assertTrue(query.contains("آب"));
                     return "شواهد جست‌وجو: نقطه جوش آب در فشار استاندارد ۱۰۰ درجه است.";
                 },
-                evidence -> evidence + "\\nمتن صفحهٔ امن",
+                evidence -> evidence + "\nمتن صفحهٔ امن",
                 (query, evidence) -> {
                     answered[0] = true;
                     assertTrue(evidence.contains("نقطه جوش آب"));
