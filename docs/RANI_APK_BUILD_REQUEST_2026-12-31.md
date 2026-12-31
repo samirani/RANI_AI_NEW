@@ -1,3 +1,3 @@
-# RANI AI APK build request — 2026-12-31
+# RANI AI APK build request — 2026-12-31 21:23:00 Asia/Tehran
 
-This one-time marker triggers the verified APK workflow on `main`. The workflow runs unit tests and lint before staging verified offline model assets and assembling the debug APK. This file is a build trigger only; it does not change application behavior.
+The user explicitly requested the APK build. Run the verified debug APK workflow on the existing `main` branch only. The workflow must run unit tests and lint, stage pinned offline model assets with integrity checks, assemble the debug APK, and upload the APK plus SHA-256 checksum. This marker does not change application behavior.
