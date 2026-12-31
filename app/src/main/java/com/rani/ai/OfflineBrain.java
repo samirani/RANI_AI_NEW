@@ -198,28 +198,22 @@ public final class OfflineBrain {
         if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
             return OnlineFallbackPolicy.unavailableMessage();
         }
-        // Rani Search uses public no-key search adapters; legacy provider gateway is not on the default path.
-        String searchContext = RaniSearchEngine.search(context, userText);
-        if (searchContext == null || searchContext.trim().isEmpty()) {
-            return OnlineFallbackPolicy.unavailableMessage();
-        }
-        // Read only a small number of public HTTPS pages after validating every URL and redirect.
-        // Search snippets and page bodies remain untrusted evidence; reasoning stays on-device.
-        searchContext = SafePageReader.enrich(context, searchContext);
-        String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
-        String onlineAnswer = handleAiDecision(context, onlineDecision);
-        if (DateQuestionResolver.isGenericGreeting(onlineAnswer)
-                && !DateQuestionResolver.isGreetingQuestion(userText)) {
-            onlineAnswer = null;
-        }
-        if (onlineAnswer != null) {
-            String concise = OnlineAnswerFormatter.concise(onlineAnswer);
-            if (!concise.isEmpty()) {
-                return concise;
-            }
-        }
-        // Never expose raw search snippets, page titles, sources, or URLs as a fallback.
-        return OnlineFallbackPolicy.unavailableMessage();
+        // The shared flow makes the real search -> safe evidence -> local model path
+        // independently testable. Raw snippets and URLs are never returned to the UI.
+        return OnlineSearchFlow.resolve(
+                userText,
+                query -> RaniSearchEngine.search(context, query),
+                evidence -> SafePageReader.enrich(context, evidence),
+                (query, evidence) -> {
+                    String decision = LocalLanguageEngine.respond(context, query, evidence);
+                    String answer = handleAiDecision(context, decision);
+                    if (DateQuestionResolver.isGenericGreeting(answer)
+                            && !DateQuestionResolver.isGreetingQuestion(query)) {
+                        return null;
+                    }
+                    String concise = OnlineAnswerFormatter.concise(answer);
+                    return concise.isEmpty() ? null : concise;
+                });
     }
 
     private static String sourceReferences(String evidence) {
