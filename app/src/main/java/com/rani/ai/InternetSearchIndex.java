@@ -90,7 +90,7 @@ public final class InternetSearchIndex extends SQLiteOpenHelper {
             int count = 0;
             while (cursor.moveToNext()) {
                 if (count++ > 0) result.append("\n");
-                result.append("نتیجهٔ ذخیره‌شده: ").append(cursor.getString(0)).append("\\n")
+                result.append("نتیجهٔ ذخیره‌شده: ").append(cursor.getString(0)).append("\n")
                         .append("نشانی: ").append(cursor.getString(1)).append("\n")
                         .append(cursor.getString(2)).append("\n");
             }
