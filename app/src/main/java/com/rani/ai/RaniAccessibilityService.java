@@ -289,7 +289,7 @@ public class RaniAccessibilityService extends AccessibilityService {
         if (has(c, "سوایپ به چپ", "کشیدن به چپ", "بکش چپ")) return s.swipe("left");
         if (has(c, "سوایپ به راست", "کشیدن به راست", "بکش راست")) return s.swipe("right");
         String target = target(c);
-        if (target != null && !target.isEmpty()) return s.clickText(target);
+        if (target != null && !target.isEmpty()) return s.clickTarget(target);
         return null;
     }
 
@@ -427,6 +427,39 @@ public class RaniAccessibilityService extends AccessibilityService {
                 || id.contains("photo_shoot");
     }
 
+    /**
+     * Click a visible, uniquely identified control. Connectivity names include
+     * common Android/MIUI labels because Wi-Fi may be exposed as the Internet tile.
+     */
+    private boolean clickTarget(String target) {
+        String[] aliases = targetAliases(target);
+        for (String alias : aliases) {
+            if (clickText(alias)) return true;
+            String error = lastActionError == null ? "" : lastActionError;
+            // Only continue through aliases when this label was absent. Ambiguous
+            // matches or rejected clicks must be reported rather than guessed.
+            if (!error.contains("پیدا نشد")) return false;
+        }
+        return false;
+    }
+
+    static String[] targetAliases(String target) {
+        String value = IntentNormalizer.normalize(target == null ? "" : target)
+                .replaceFirst("^(کلید|دکمه|گزینه|قسمت|بخش)\\s+", "").trim();
+        if (value.isEmpty()) return new String[0];
+        if (value.contains("وای فای") || value.contains("وایفای")
+                || value.equals("wifi") || value.equals("wi fi")) {
+            return new String[] {"Wi-Fi", "WiFi", "Internet", "اینترنت", "وای فای", "وایفای"};
+        }
+        if (value.contains("بلوتوث") || value.equals("bluetooth")) {
+            return new String[] {"Bluetooth", "بلوتوث"};
+        }
+        if (value.equals("اینترنت") || value.equals("internet")) {
+            return new String[] {"Internet", "اینترنت", "Wi-Fi", "WiFi"};
+        }
+        return new String[] {target};
+    }
+
     private boolean clickText(String target) {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) {
@@ -511,11 +544,13 @@ public class RaniAccessibilityService extends AccessibilityService {
         nodes.clear();
     }
 
-    private static String target(String c) {
-        String[] starts={"روی ","بزن روی ","قسمت ","بخش "}; String v=null;
+    static String target(String c) {
+        String[] starts={"بزن روی ","روی ","کلید ","دکمه ","گزینه ","قسمت ","بخش "}; String v=null;
         for(String start:starts){int p=c.indexOf(start);if(p>=0){v=c.substring(p+start.length());break;}}
         if(v==null)return null;
-        String[] ends={" رو بزن"," را بزن"," رو باز کن"," را باز کن"," رو انتخاب کن"," را انتخاب کن"," رو لمس کن"," را لمس کن"};
+        String[] ends={" رو روشن کن"," را روشن کن"," رو خاموش کن"," را خاموش کن",
+                " رو بزن"," را بزن"," رو لمس کن"," را لمس کن"," رو انتخاب کن"," را انتخاب کن",
+                " رو باز کن"," را باز کن"," رو فعال کن"," را فعال کن"," رو غیرفعال کن"," را غیرفعال کن"};
         for(String end:ends){int p=v.indexOf(end);if(p>=0){v=v.substring(0,p);break;}}
         return v.trim();
     }
