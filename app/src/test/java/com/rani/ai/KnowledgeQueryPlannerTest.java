@@ -73,4 +73,33 @@ public class KnowledgeQueryPlannerTest {
         assertTrue(variants.size() <= 10);
         assertEquals(variants.size(), new java.util.HashSet<>(variants).size());
     }
+
+    @Test public void expandsEverydayDescriptionOfFreezingWater() {
+        List<String> variants = KnowledgeQueryPlanner.variants("اگه آب خیلی سرد بشه یخ می‌بنده");
+        assertTrue(variants.contains("نقطه انجماد آب یخ زدن"));
+    }
+
+    @Test public void expandsDensityQuestionsWithoutInventingWaterBoilingTopic() {
+        List<String> variants = KnowledgeQueryPlanner.variants("چرا روغن از آب سبک‌تره؟");
+        assertTrue(variants.contains("چگالی جرم حجم"));
+        assertFalse(variants.contains("نقطه جوش آب"));
+    }
+
+    @Test public void expandsColloquialRainQuestion() {
+        List<String> variants = KnowledgeQueryPlanner.variants("بارون از کجا میاد");
+        assertTrue(variants.contains("بارش باران تشکیل باران"));
+    }
+
+    @Test public void doesNotUseUnrelatedContextForStandaloneQuestion() {
+        List<String> variants = KnowledgeQueryPlanner.variants("پایتخت فرانسه کجاست", "آب کی میجوشه");
+        assertFalse(variants.contains("نقطه جوش آب"));
+    }
+
+    @Test public void keepsOriginalQueryWhenAddingConceptVariants() {
+        String query = "وقتی آب توی کتری قل‌قل می‌کنه یعنی چی";
+        List<String> variants = KnowledgeQueryPlanner.variants(query);
+        assertEquals(query, variants.get(0));
+        assertTrue(variants.contains("دمای جوش آب"));
+    }
+
 }
