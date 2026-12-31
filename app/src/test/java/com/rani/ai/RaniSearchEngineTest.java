@@ -17,4 +17,16 @@ public class RaniSearchEngineTest {
     public void nonEmptySearchEvidenceIsAccepted() {
         assertTrue(RaniSearchEngine.hasEvidence("نتیجهٔ معتبر"));
     }
+    @Test
+    public void localIndexNormalizationUnifiesArabicPersianLetters() {
+        assertTrue(InternetSearchIndex.normalize("كتاب يَك")
+                .equals(InternetSearchIndex.normalize("کتاب یک")));
+    }
+
+    @Test
+    public void localIndexNormalizationRemovesDiacriticsAndPunctuation() {
+        assertTrue(InternetSearchIndex.normalize("آب، و هوا!")
+                .equals(InternetSearchIndex.normalize("آب و هوا")));
+    }
+
 }
