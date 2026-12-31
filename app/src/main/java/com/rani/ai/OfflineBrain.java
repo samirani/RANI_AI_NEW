@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.BatteryManager;
 import android.content.Intent;
 import android.content.IntentFilter;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.text.SimpleDateFormat;
@@ -122,8 +123,10 @@ public final class OfflineBrain {
         boolean offlineKnowledgeEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("offline_knowledge_enabled", true);
         String structuredOfflineAnswer = null;
+        java.util.List<String> retrievalQueries = KnowledgeQueryPlanner.variants(
+                userText, recentUserContext(context, userText));
         if (offlineKnowledgeEnabled) {
-            for (String retrievalQuery : KnowledgeQueryPlanner.variants(userText)) {
+            for (String retrievalQuery : retrievalQueries) {
                 structuredOfflineAnswer = OfflineKnowledgeStore.answer(context, retrievalQuery);
                 if (structuredOfflineAnswer != null) return structuredOfflineAnswer;
             }
@@ -136,7 +139,7 @@ public final class OfflineBrain {
 
         StringBuilder offlineEvidenceBuilder = new StringBuilder();
         if (offlineKnowledgeEnabled) {
-            for (String retrievalQuery : KnowledgeQueryPlanner.variants(userText)) {
+            for (String retrievalQuery : retrievalQueries) {
                 String evidence = OfflineSourceManager.search(context, retrievalQuery);
                 if (evidence == null || evidence.trim().isEmpty()) continue;
                 if (offlineEvidenceBuilder.length() > 0) offlineEvidenceBuilder.append('\n');
@@ -162,6 +165,26 @@ public final class OfflineBrain {
 
         // Offline sources had no usable answer (or could not be summarized): try the web.
         return onlineFallback(context, userText, internetAvailable);
+    }
+
+    /**
+     * Supplies only recent user utterances for resolving short references such as
+     * "اون دما چنده؟". Assistant text is deliberately excluded to avoid self-reinforcement.
+     */
+    private static String recentUserContext(Context context, String currentUserText) {
+        JSONArray history = ChatMessageStore.load(context);
+        StringBuilder recent = new StringBuilder();
+        int added = 0;
+        for (int i = history.length() - 1; i >= 0 && added < 3; i--) {
+            JSONObject item = history.optJSONObject(i);
+            if (item == null || !"user".equals(item.optString("role", ""))) continue;
+            String text = item.optString("text", "").trim();
+            if (text.isEmpty() || text.equals(currentUserText)) continue;
+            if (recent.length() > 0) recent.insert(0, " ");
+            recent.insert(0, text.length() > 180 ? text.substring(0, 180) : text);
+            added++;
+        }
+        return recent.toString();
     }
 
     static boolean hasOfflineEvidence(String evidence) {
