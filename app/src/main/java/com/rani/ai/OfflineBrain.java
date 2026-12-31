@@ -21,6 +21,9 @@ public final class OfflineBrain {
     public static String respond(Context context, String raw) {
         String command = VoiceTurnRules.stripTrailingOk(normalize(raw));
         if (command.isEmpty()) return "نمی‌توانم.";
+        // Snapshot Android's validated internet state once per turn. Offline routing remains first;
+        // this snapshot is consulted only if the turn eventually needs the web fallback.
+        boolean internetAvailable = InternetConnectionStatus.isValidatedInternet(context);
         if (has(command, "آنلاین شو", "آنلاین بشو", "جستجوی آنلاین را روشن کن")) {
             context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE).edit().putBoolean("online_search_enabled", true).apply();
             return "حالت جست‌وجوی آنلاین روشن شد؛ اگر نمونه‌های جست‌وجو در دسترس نباشند، پاسخ‌گویی آفلاین ادامه پیدا می‌کند.";
@@ -38,7 +41,7 @@ public final class OfflineBrain {
 
         String action = CommandExecutor.execute(context, command);
         if (action != null) {
-            if (OnlineFallbackPolicy.isExecutionFailure(action)) return onlineFallback(context, command);
+            if (OnlineFallbackPolicy.isExecutionFailure(action)) return onlineFallback(context, command, internetAvailable);
             return action;
         }
 
@@ -158,7 +161,7 @@ public final class OfflineBrain {
         }
 
         // Offline sources had no usable answer (or could not be summarized): try the web.
-        return onlineFallback(context, userText);
+        return onlineFallback(context, userText, internetAvailable);
     }
 
     static boolean hasOfflineEvidence(String evidence) {
@@ -186,10 +189,10 @@ public final class OfflineBrain {
         return current && price && asset;
     }
 
-    private static String onlineFallback(Context context, String userText) {
+    private static String onlineFallback(Context context, String userText, boolean internetAvailable) {
         boolean onlineEnabled = context.getSharedPreferences("rani_settings", Context.MODE_PRIVATE)
                 .getBoolean("online_search_enabled", true);
-        if (!onlineEnabled) return OnlineFallbackPolicy.unavailableMessage();
+        if (!onlineEnabled || !internetAvailable) return OnlineFallbackPolicy.unavailableMessage();
         boolean safeForWeb = SearxngSearchClient.isSafeQuery(userText);
         if (!safeForWeb) return "برای حفظ حریم خصوصی، این درخواست به موتور جست‌وجوی آنلاین ارسال نشد.";
         if (!OnlineFallbackPolicy.shouldSearch(onlineEnabled, safeForWeb, false)) {
