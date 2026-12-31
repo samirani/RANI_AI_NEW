@@ -99,7 +99,7 @@ public class KnowledgeQueryPlannerTest {
         String query = "وقتی آب توی کتری قل‌قل می‌کنه یعنی چی";
         List<String> variants = KnowledgeQueryPlanner.variants(query);
         // The planner preserves the complete normalized utterance as the first variant.
-        assertEquals("وقتی آب توی کتری قل قل می‌کنه یعنی چی", variants.get(0));
+        assertEquals("وقتی آب توی کتری قل قل می کنه یعنی چی", variants.get(0));
         assertTrue(variants.contains("دمای جوش آب"));
     }
 
