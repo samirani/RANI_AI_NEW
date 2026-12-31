@@ -2376,3 +2376,9 @@
 - اصلاح URLEncoder در commit `56d37907a2161a6d7f4357b6b25e24bb1641df8d` روی main قرار دارد.
 - run 765 (`53046362793`) برای همین commit در وضعیت queued است. این run معیار اصلی تأیید unit tests و lint برای parser اصلاح‌شده خواهد بود.
 - هیچ APK ساخته نشده و بانک‌های دانش/indexها تغییر نکرده‌اند.
+## الحاقیهٔ run 765 — probe موفق و انتظار برای Gradle — 2027-01-01 01:42:15 (Asia/Tehran, UTC+03:30)
+
+- run 765 (`53046362793`) روی commit اصلاح parser `56d37907a2161a6d7f4357b6b25e24bb1641df8d` در حال اجراست.
+- job `search_probe` تکمیل شد: SearXNG همچنان 0/16 provider؛ Wikimedia فارسی و انگلیسی هر دو PASS و مجموع 2/2 endpoint دارای JSON و نتیجهٔ قابل‌parse.
+- job `checks`: gateway tests و setupهای Node/Java/Gradle موفق؛ مرحلهٔ `:app:testDebugUnitTest :app:lintDebug` هنوز در حال اجراست و نتیجهٔ نهایی نامشخص است.
+- تا دریافت conclusion نهایی، آزمون‌های Unit Test و Lint را پاس‌شده اعلام نمی‌کنیم. APK ساخته نشده است.
