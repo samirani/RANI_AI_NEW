@@ -514,7 +514,7 @@ public class VoiceService extends Service {
         speechDetectedDuringCommand = false;
         listeningForCommand = true;
         broadcastChatPartial(pendingTurnSnapshot);
-        updateNotification("در حال شنیدن؛ پس از پایان جمله، رانی خودش درخواست را پردازش می‌کند");
+        updateNotification("در حال شنیدن؛ برای پایان سریع‌تر «ممنون»، «اوکی» یا «اکی» را بگو؛ در غیر این صورت رانی پس از سکوت پردازش می‌کند");
         mainHandler.removeCallbacks(endOfUtteranceTimeout);
         mainHandler.postDelayed(endOfUtteranceTimeout, 1300L);
         scheduleIdleSleep();
