@@ -22,7 +22,7 @@ public final class RaniSearchEngine {
         // for material RANI has already fetched and safely indexed.
         String evidence = null;
         try {
-            evidence = new InternetSearchIndex(context).search(userQuery);
+            evidence = InternetSearchIndex.search(context, userQuery);
         } catch (Exception ignored) { }
         if (hasEvidence(evidence)) return evidence;
 
