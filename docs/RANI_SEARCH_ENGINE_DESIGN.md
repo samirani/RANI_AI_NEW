@@ -204,3 +204,26 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - آزمون end-to-end پذیرش: درخواست فارسی و انگلیسی از خود RANI، بررسی status/JSON/parser/evidence/latency، سپس پاسخ خلاصه و grounded؛ در شکست YaCy مسیر بعدی امتحان شود. آزمون مرورگر فعلی API JSON را باز نکرد، پس endpoint هنوز end-to-end تأیید نشده است.
 - CI روی HEAD فعلی در این مرحله تأیید نشد؛ برای سه commit مستندسازی اخیر هیچ push workflow/status check بازنگشت.
 - داده حساس به peer عمومی ارسال نشود. ترتیب آفلاین-اول و تمام بانک‌ها/FTS موجود حفظ شوند.
+
+
+## 15. ادغام رگرسیون مفهومی و بررسی امکان inference embedding — 2027-01-01 01:19:49 (Asia/Tehran, UTC+03:30)
+
+### שינוי کوچک ادغام‌شده
+- KnowledgeQueryPlanner اکنون هر دو صورت «یخ میبنده» و «یخ می بنده» را در گسترش مفهوم انجماد آب می‌شناسد؛ این اصلاح با حفظ query اصلی انجام می‌شود.
+- پنج regression test جدید افزوده شد: انجماد محاوره‌ای، چگالی با کنترل عدم گسترش اشتباه نقطه جوش، باران محاوره‌ای، عدم استفاده از زمینهٔ نامرتبط در سؤال مستقل، و حفظ عبارت اصلی.
+- این تغییر به معنای semantic retrieval عمومی نیست؛ planner همچنان deterministic و محدود به الگوهای کدنویسی‌شده است.
+
+### دروازهٔ فنی مدل embedding
+- وابستگی‌های فعلی app شامل litertlm-android و sherpa-onnx هستند؛ generic ONNX Runtime Android در فایل app/build.gradle مشاهده نشد.
+- مدل E5 در قالب ONNX صرفاً با داشتن فایل قابل اجرا نمی‌شود. باید tokenizer دقیق، input tensorها، pooling، normalization، output dimension، license و artifact hash pin شوند؛ سپس runtime ARM64 با یک نمونهٔ کوچک روی دستگاه/runner آزموده شود.
+- از آنجا که artifact qint8_arm64 در upstream هنوز در مسیر PR/candidate بوده و runtime مناسب در برنامه تأیید نشده، افزودن وزن ۱۱۸MB یا dependency جدید در این مرحله پرریسک است و انجام نشد.
+- Farabase نیز تا زمان export ONNX سازگار، tokenizer و آزمون inference موبایل فقط candidate باقی می‌ماند.
+
+### وضعیت CI و آنلاین
+- workflow .github/workflows/build.yml روی push در app/** unit tests و lint را بدون assemble APK اجرا می‌کند. برای commit 63597cb82fc8927aa6d3ad12849e8d391d0ef5fb در بررسی فعلی workflow run برنگشت؛ CI تأییدنشده است.
+- آزمون آنلاین YaCy از محیط فعلی به endpoint زنده انجام نشده؛ SearXNG/DDG/Bing به‌عنوان fallback حفظ شده‌اند. هیچ ادعای کارکرد end-to-end یا پاسخ فارسی معتبر ثبت نمی‌شود.
+
+### وضعیت ادغام
+- commitهای main: 34aaa7aed280af5c7ea18b0e3468b73df8883ecc و 63597cb82fc8927aa6d3ad12849e8d391d0ef5fb.
+- هیچ شاخه یا PR جدیدی ساخته نشد؛ تغییرات مستقیم روی main ادغام شده‌اند.
+- بانک‌ها، داده‌ها و ایندکس‌ها دست‌نخورده‌اند؛ APK جدید ساخته نشده است.
