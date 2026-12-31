@@ -328,3 +328,15 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - تا زمان این ثبت، run جدیدی برای commit اصلاح دیده نشده است؛ بنابراین هیچ ادعایی دربارهٔ پاس شدن تست‌ها یا lint مطرح نمی‌شود. گام بعدی دریافت run جدید و بررسی log کامل است.
 - probe قبلی Wikimedia از GitHub runner همچنان 2/2 بود؛ این موضوع دسترسی گوشی POCO F3 را اثبات نمی‌کند. SearXNG همچنان در probe قبلی 0/16 بوده است.
 - فقط main استفاده شد؛ APK ساخته نشد؛ بانک‌ها/indexها و dependencyهای runtime دست‌نخورده‌اند.
+
+## نتیجهٔ نهایی run 767 — اصلاح تست‌های Wikimedia parser تأیید شد — 2027-01-01 01:59:32 (Asia/Tehran, UTC+03:30)
+
+- run 767 (`53047059105`) روی commit `2667429fec7edb49f8d957077e1123075f6ecb72` با conclusion=success پایان یافت.
+- job `checks`: موفق؛ `compileDebugKotlin`، `compileDebugJavaWithJavac`، `:app:testDebugUnitTest` و `:app:lintDebug` همگی اجرا و بدون خطا تکمیل شدند. Gradle صریحاً `BUILD SUCCESSFUL` گزارش کرد.
+- job `search_probe`: در سطح job موفق، اما مرحلهٔ SearXNG/DuckDuckGo همچنان 0/16 provider قابل‌قبول برای هر دو زبان را گزارش کرد و به‌صورت informational/continue-on-error باقی مانده است. این را موفقیت موتور عمومی تلقی نمی‌کنیم.
+- Wikimedia live probe: فارسی PASS با 5 نتیجهٔ parseable؛ انگلیسی PASS با 5 نتیجهٔ parseable؛ مجموع 2/2.
+- نتیجه فقط از GitHub runner است؛ دسترسی و عملکرد روی گوشی POCO F3 و شبکهٔ کاربر هنوز end-to-end تأیید نشده است.
+- یک هشدار deprecation در `VoiceService.java` و هشدار قدیمی بودن Gradle ثبت شد؛ هیچ‌کدام build را fail نکردند و در این مرحله تغییرشان داده نشد.
+- وضعیت: اصلاح classpath تست JVM با افزودن وابستگی test-only تأیید CI شد. موتور جست‌وجوی عمومی هنوز آماده/تضمین‌شده نیست؛ Wikimedia fallback دانشنامه‌ای قابل‌دسترسی از runner است، نه جایگزین کامل وب.
+- هیچ APK ساخته نشد؛ هیچ بانک دانش یا index تغییر نکرد؛ فقط main استفاده شد.
+- گام بعدی برای تأیید محصول: فقط پس از درخواست صریح کاربر APK تستی بسازیم و روی گوشی نصب‌شده، ابتدا offline-first و سپس پرسش نمونهٔ «نقطه جوش آب چنده؟» و قطع اینترنت را end-to-end بیازماییم.
