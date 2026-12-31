@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.PixelFormat;
 import android.graphics.Path;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.SystemClock;
 import android.view.Gravity;
@@ -361,15 +362,69 @@ public class RaniAccessibilityService extends AccessibilityService {
             lastActionError = "دوربین در صفحه فعال نیست؛ ابتدا دوربین را باز کن و دوباره فرمان عکس بگیر را بگو.";
             return false;
         }
+        // Xiaomi/MIUI camera often exposes the shutter as an unlabeled ImageView.
+        // Prefer its stable Android view-id before trying localized accessibility labels.
+        if (clickShutterByViewId()) return true;
+
         String[] shutterLabels = {
-                "شاتر", "گرفتن عکس", "عکس گرفتن", "دکمه شاتر",
-                "Shutter", "Take photo", "Take picture", "Capture"
+                "شاتر", "گرفتن عکس", "عکس گرفتن", "دکمه شاتر", "ثبت عکس",
+                "Shutter", "Take photo", "Take picture", "Capture", "Photo"
         };
         for (String label : shutterLabels) {
             if (clickText(label)) return true;
         }
-        lastActionError = "دکمه شاتر در دوربین پیدا نشد؛ ممکن است دوربین گوشی برچسب دسترس‌پذیر متفاوتی داشته باشد.";
+        lastActionError = "دکمه شاتر دوربین پیدا نشد؛ رابط دوربین این گوشی دکمه را در دسترس‌پذیری معرفی نکرد.";
         return false;
+    }
+
+    private boolean clickShutterByViewId() {
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) {
+            lastActionError = "صفحه دوربین برای بررسی در دسترس نیست.";
+            return false;
+        }
+        ArrayDeque<AccessibilityNodeInfo> q = new ArrayDeque<>();
+        ArrayList<AccessibilityNodeInfo> matches = new ArrayList<>();
+        q.add(root);
+        try {
+            while (!q.isEmpty()) {
+                AccessibilityNodeInfo node = q.removeFirst();
+                String viewId = node.getViewIdResourceName();
+                if (isShutterResourceId(viewId)) {
+                    AccessibilityNodeInfo clickable = clickableAncestor(node);
+                    if (clickable != null) addUnique(matches, clickable);
+                }
+                for (int i = 0; i < node.getChildCount(); i++) {
+                    AccessibilityNodeInfo child = node.getChild(i);
+                    if (child != null) q.add(child);
+                }
+                if (node != root) releaseNode(node);
+            }
+        } finally {
+            recycle(q);
+            releaseNode(root);
+        }
+        if (matches.size() != 1) {
+            recycleNodes(matches);
+            return false;
+        }
+        AccessibilityNodeInfo shutter = matches.get(0);
+        boolean clicked;
+        try {
+            clicked = shutter.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        } finally {
+            releaseNode(shutter);
+        }
+        if (!clicked) lastActionError = "دکمه شاتر پیدا شد، اما اندروید اجرای کلیک را نپذیرفت.";
+        return clicked;
+    }
+
+    static boolean isShutterResourceId(String resourceId) {
+        if (resourceId == null) return false;
+        String id = resourceId.toLowerCase(java.util.Locale.ROOT);
+        return id.contains("shutter") || id.contains("capture")
+                || id.contains("take_photo") || id.contains("takepicture")
+                || id.contains("photo_shoot");
     }
 
     private boolean clickText(String target) {
