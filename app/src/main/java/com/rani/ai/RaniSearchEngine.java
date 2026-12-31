@@ -46,6 +46,11 @@ public final class RaniSearchEngine {
         if (translated == null || translated.trim().isEmpty()) return null;
 
         evidence = BingHtmlSearchClient.search(translated);
+        if (hasEvidence(evidence)) return evidence;
+
+        // Independent, keyless encyclopedia fallback. This does not replace general
+        // web search, but remains useful when public metasearch/HTML providers block us.
+        evidence = WikimediaSearchClient.search(userQuery, translated);
         return hasEvidence(evidence) ? evidence : null;
     }
 
