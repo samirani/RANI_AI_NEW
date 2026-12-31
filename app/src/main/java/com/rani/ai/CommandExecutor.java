@@ -38,7 +38,7 @@ public final class CommandExecutor {
                         ? RaniAccessibilityService.getLastActionError()
                         : "این عملیات روی صفحه انجام نشد؛ هدف پیدا نشد یا قابل کلیک نبود.";
                 if (RaniAccessibilityService.isCaptureRequest(command)) {
-                    return "دکمه شاتر دوربین را لمس کردم؛ برای اطمینان از ذخیره‌شدن عکس، گالری را بررسی کن.";
+                    return "فرمان شاتر به دوربین ارسال شد؛ ذخیره‌شدن عکس هنوز تأیید نشده است.";
                 }
                 return "کنترل صفحه انجام شد.";
             }
