@@ -265,3 +265,14 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 ### الحاقیهٔ وضعیت اجرای CI ۷۵۸ — 2027-01-01 01:32:02 (Asia/Tehran, UTC+03:30)
 - وضعیت run 758 از queued به `in_progress` تغییر کرد؛ job `checks` هنوز در حال اجرای Gradle است و نتیجهٔ unit tests/lint اعلام نشده.
 - job `search_probe` پایان یافت؛ خروجی واقعی همچنان `0/16` provider برای هر دو زبان فارسی و انگلیسی است. سبز بودن job به‌علت informational/continue-on-error بودن آن به معنی موفقیت providerها نیست.
+
+## 20. مسیر پشتیبان دانشنامه‌ای بدون کلید — Wikimedia MediaWiki API — 2027-01-01 01:38:33 (Asia/Tehran, UTC+03:30)
+
+- برای کاهش وابستگی به public metasearch/HTML endpoints که در probe قبلی 0/16 provider قابل‌قبول داشتند، adapter مستقل `WikimediaSearchClient` افزوده شد.
+- بر پایهٔ مستند MediaWiki Action API: `action=query&list=search&srsearch=...&format=json`. ابتدا `fa.wikipedia.org/w/api.php` و در صورت نبود نتیجه و موجود بودن ترجمه، `en.wikipedia.org/w/api.php` فراخوانی می‌شود. هیچ API key یا حساب کاربری لازم نیست. مستند: https://www.mediawiki.org/wiki/API:Tutorial و https://www.mediawiki.org/wiki/API:Search
+- محدودیت‌ها: deadline کلی 7.5s، اتصال/خواندن محدود، سقف 450KB و حداکثر پنج نتیجه. خروجی به شواهد بیرونی محدود می‌شود و مدل محلی باید آن را خلاصه کند.
+- اتصال در `RaniSearchEngine` بعد از Bing است؛ تمام مسیرهای موجود حفظ شده‌اند. این adapter دانشنامه‌ای است و پوشش وب عمومی/خبرهای لحظه‌ای را تضمین نمی‌کند.
+- تست parser برای ساختار JSON فارسی/انگلیسی و ورودی خالی/خراب/بدون نتیجه اضافه شده است؛ CI نهایی و تست دستگاهی هنوز pending هستند.
+- هر provider عمومی می‌تواند قطع، محدود یا مسدود شود؛ uptime تضمینی وجود ندارد. هدف این تغییر افزایش استقلال و fallback است، نه ادعای اتصال همیشگی.
+- هیچ index/بانک دانش، مدل یا dependency تغییر نکرد؛ APK ساخته نشد.
+- گزارش ممیزی: `docs/RANI_AUDIT_2027-01-01_55.md`.
