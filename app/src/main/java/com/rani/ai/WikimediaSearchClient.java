@@ -99,7 +99,8 @@ public final class WikimediaSearchClient {
                 if (!title.isEmpty()) {
                     String host = "en".equals(language) ? "en.wikipedia.org" : "fa.wikipedia.org";
                     evidence.append("نشانی: https://").append(host).append("/wiki/")
-                            .append(java.net.URLEncoder.encode(title.replace(' ', '_'), "UTF-8").replace("+", "%20"))\n                            .append('\n');
+                            .append(java.net.URLEncoder.encode(title.replace(' ', '_'), "UTF-8").replace("+", "%20"))
+                            .append('\n');
                 }
             }
             return added == 0 ? null : evidence.toString();
