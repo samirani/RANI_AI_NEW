@@ -26,8 +26,13 @@ public final class RaniSearchEngine {
         } catch (Exception ignored) { }
         if (hasEvidence(evidence)) return evidence;
 
-        // Cache miss: use the existing no-key public web adapters as discovery
-        // fallback. Newly read pages are added to the local index by SafePageReader.
+        // Optional self-hosted YaCy peer. It is tried first when a valid HTTPS
+        // endpoint has been configured; no fictitious/default server is assumed.
+        evidence = YaCySearchClient.search(context, userQuery);
+        if (hasEvidence(evidence)) return evidence;
+
+        // Keep the existing public no-key adapters as temporary fallback until
+        // a real YaCy server is deployed and its Persian results are validated.
         evidence = SearxngSearchClient.search(context, userQuery);
         if (hasEvidence(evidence)) return evidence;
 
