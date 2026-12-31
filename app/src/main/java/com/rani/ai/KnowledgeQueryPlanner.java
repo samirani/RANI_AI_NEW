@@ -120,11 +120,44 @@ public final class KnowledgeQueryPlanner {
             result = result.replace("نقطه گوش", "نقطه جوش")
                     .replace("گوش آب", "جوش آب")
                     .replace("اب ", "آب ");
+            String[] tokens = result.split("\\s+");
+            String[] concepts = {"جوش", "دما", "آب", "بخار", "حرارت", "نقطه", "قلقل", "تبخیر"};
+            for (int i = 0; i < tokens.length; i++) {
+                if (tokens[i].length() < 3) continue;
+                String nearest = tokens[i];
+                int bestDistance = 2;
+                for (String concept : concepts) {
+                    if (Math.abs(tokens[i].length() - concept.length()) > 1) continue;
+                    int distance = editDistance(tokens[i], concept);
+                    if (distance < bestDistance) {
+                        nearest = concept;
+                        bestDistance = distance;
+                    }
+                }
+                if (bestDistance <= 1) tokens[i] = nearest;
+            }
+            result = String.join(" ", tokens);
         }
         result = result.replace("می جوشه", "میجوشه")
                 .replace("به جوش میاد", "به جوش می آید")
                 .replace("قلقل", "قل قل");
         return result.replaceAll("\\s+", " ").trim();
+    }
+
+    private static int editDistance(String left, String right) {
+        int[] previous = new int[right.length() + 1];
+        int[] current = new int[right.length() + 1];
+        for (int j = 0; j <= right.length(); j++) previous[j] = j;
+        for (int i = 1; i <= left.length(); i++) {
+            current[0] = i;
+            for (int j = 1; j <= right.length(); j++) {
+                int cost = left.charAt(i - 1) == right.charAt(j - 1) ? 0 : 1;
+                current[j] = Math.min(Math.min(current[j - 1] + 1, previous[j] + 1),
+                        previous[j - 1] + cost);
+            }
+            int[] swap = previous; previous = current; current = swap;
+        }
+        return previous[right.length()];
     }
 
     private static void add(LinkedHashSet<String> variants, String value) {
