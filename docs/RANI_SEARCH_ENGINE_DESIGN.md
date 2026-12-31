@@ -260,3 +260,8 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - commit روی main: `bcdcfea77404742e5b98fe6ac08af48818abb67b`.
 - run 758 با شناسهٔ `53045230048` روی این commit در لحظهٔ ثبت queued است؛ نتیجهٔ unit tests و lint هنوز معلوم نیست.
 - هیچ پایگاه دانش، index، مدل یا dependency تغییر نکرد؛ APK ساخته نشد.
+
+
+### الحاقیهٔ وضعیت اجرای CI ۷۵۸ — 2027-01-01 01:32:02 (Asia/Tehran, UTC+03:30)
+- وضعیت run 758 از queued به `in_progress` تغییر کرد؛ job `checks` هنوز در حال اجرای Gradle است و نتیجهٔ unit tests/lint اعلام نشده.
+- job `search_probe` پایان یافت؛ خروجی واقعی همچنان `0/16` provider برای هر دو زبان فارسی و انگلیسی است. سبز بودن job به‌علت informational/continue-on-error بودن آن به معنی موفقیت providerها نیست.
