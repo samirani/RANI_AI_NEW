@@ -109,3 +109,12 @@ Rani Search یک هماهنگ‌کنندهٔ جست‌وجوی وب داخل ا�
 - این پیاده‌سازی صرفاً adapter سمت Android است. YaCy باید روی یک میزبان دسکتاپ/سرور اجرا شود؛ مستند رسمی صریحاً اجرای آن روی گوشی را توصیه نمی‌کند. نصب رسمی Docker دارای imageهای amd64، arm64v8 و arm32v7 است و داده‌ها باید در volume پایدار نگهداری شوند. پس از شروع، رمز پیش‌فرض مدیریت باید پیش از بازکردن دسترسی شبکه‌ای تغییر کند.
 - API JSON مستندشده: `/yacysearch.json?query=...`. کیفیت فارسی، دسترسی peerها و سرعت وابسته به سرور و شبکه است و هنوز در دستگاه آزموده نشده.
 - وضعیت: adapter اضافه شده؛ endpoint واقعی/میزبانی و آزمون end-to-end هنوز انجام نشده است. APK ساخته نشده است.
+
+
+## Public YaCy peer as default endpoint — 2027-01-01
+
+- Following the user's explicit approval, RANI now uses the independent managed public YaCy peer at `https://yacy.domain.glass` as the default YaCy endpoint when the `yacy_search_endpoint` preference has not been set.
+- An explicitly stored empty endpoint still disables YaCy; a valid configured HTTPS endpoint continues to override the default.
+- The public peer is operated independently and is not affiliated with the YaCy project. Search queries sent to it are visible to that third-party service; do not send sensitive or identifying content. Offline knowledge and the local index remain ahead of network search.
+- SearXNG, DuckDuckGo and Bing remain fallbacks. They are not removed until actual device tests prove the public YaCy JSON endpoint and Persian/English result quality.
+- The endpoint is identified by its public search homepage and directory, but direct JSON API runtime verification from this environment was not possible. No successful live query or POCO F3 test is claimed.
