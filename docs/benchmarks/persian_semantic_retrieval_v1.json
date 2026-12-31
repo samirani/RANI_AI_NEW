@@ -1,0 +1,342 @@
+{
+  "version": "1.0",
+  "language": "fa-IR",
+  "purpose": "Seed benchmark for Persian concept retrieval; not evidence of installed-bank coverage or measured accuracy.",
+  "fields": {
+    "id": "stable case id",
+    "domain": "topic family",
+    "query": "user utterance",
+    "expected_concepts": "gold concepts to retrieve",
+    "distractor_concepts": "optional concepts that should not be injected",
+    "variant_type": "paraphrase/noise/context category"
+  },
+  "cases": [
+    {
+      "id": "W001",
+      "domain": "water",
+      "query": "آب کی میجوشه",
+      "expected_concepts": [
+        "نقطه جوش آب",
+        "دمای جوش آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "colloquial"
+    },
+    {
+      "id": "W002",
+      "domain": "water",
+      "query": "وقتی آب توی کتری قل‌قل می‌کنه یعنی چی",
+      "expected_concepts": [
+        "دمای جوش آب",
+        "نقطه جوش آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "indirect"
+    },
+    {
+      "id": "W003",
+      "domain": "water",
+      "query": "نقطه گوش آب چند درجه است",
+      "expected_concepts": [
+        "نقطه جوش آب",
+        "دمای جوش آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "asr"
+    },
+    {
+      "id": "W004",
+      "domain": "water",
+      "query": "اگه آب رو زیاد حرارت بدیم چی میشه",
+      "expected_concepts": [
+        "جوشیدن آب",
+        "تبخیر آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "paraphrase"
+    },
+    {
+      "id": "W005",
+      "domain": "water",
+      "query": "آب تو چه دمایی به جوش میاد",
+      "expected_concepts": [
+        "نقطه جوش آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "colloquial"
+    },
+    {
+      "id": "W006",
+      "domain": "water",
+      "query": "آب کی یخ می‌بنده",
+      "expected_concepts": [
+        "نقطه انجماد آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "colloquial"
+    },
+    {
+      "id": "W007",
+      "domain": "water",
+      "query": "اگه آب خیلی سرد بشه چی میشه",
+      "expected_concepts": [
+        "انجماد آب",
+        "نقطه انجماد آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "indirect"
+    },
+    {
+      "id": "W008",
+      "domain": "water",
+      "query": "چرا بخار از کتری بلند میشه",
+      "expected_concepts": [
+        "تبخیر آب",
+        "بخار آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "concept"
+    },
+    {
+      "id": "W009",
+      "domain": "water",
+      "query": "آب رو بجوشونیم حجمش کم میشه چرا",
+      "expected_concepts": [
+        "تبخیر آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "reasoning"
+    },
+    {
+      "id": "W010",
+      "domain": "water",
+      "query": "نقطه قوش آب چنده",
+      "expected_concepts": [
+        "نقطه جوش آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "asr"
+    },
+    {
+      "id": "S001",
+      "domain": "science",
+      "query": "چرا روغن از آب سبک‌تره",
+      "expected_concepts": [
+        "چگالی",
+        "جرم حجمی"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "concept"
+    },
+    {
+      "id": "S002",
+      "domain": "science",
+      "query": "کدوم سنگین‌تره آهن یا چوب",
+      "expected_concepts": [
+        "چگالی",
+        "جرم"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "comparison"
+    },
+    {
+      "id": "S003",
+      "domain": "science",
+      "query": "چرا آهن تو آب فرو میره ولی چوب نه",
+      "expected_concepts": [
+        "چگالی",
+        "شناوری"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "reasoning"
+    },
+    {
+      "id": "S004",
+      "domain": "science",
+      "query": "نور چقدر طول میکشه به زمین برسه",
+      "expected_concepts": [
+        "سرعت نور",
+        "فاصله خورشید تا زمین"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "question"
+    },
+    {
+      "id": "S005",
+      "domain": "science",
+      "query": "صدا تو آب سریع‌تره یا هوا",
+      "expected_concepts": [
+        "سرعت صوت",
+        "انتقال صوت"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "comparison"
+    },
+    {
+      "id": "S006",
+      "domain": "science",
+      "query": "چرا آهن زنگ میزنه",
+      "expected_concepts": [
+        "اکسیداسیون آهن",
+        "زنگ‌زدگی"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "reasoning"
+    },
+    {
+      "id": "S007",
+      "domain": "science",
+      "query": "برق از چی ساخته شده",
+      "expected_concepts": [
+        "بار الکتریکی",
+        "جریان الکتریکی"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "colloquial"
+    },
+    {
+      "id": "S008",
+      "domain": "science",
+      "query": "چرا آسمون آبیه",
+      "expected_concepts": [
+        "پراکندگی رایلی",
+        "نور خورشید"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "concept"
+    },
+    {
+      "id": "S009",
+      "domain": "science",
+      "query": "ماه چرا شب‌ها روشنه",
+      "expected_concepts": [
+        "بازتاب نور خورشید",
+        "ماه"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "concept"
+    },
+    {
+      "id": "S010",
+      "domain": "science",
+      "query": "فرق وزن و جرم چیه",
+      "expected_concepts": [
+        "جرم",
+        "وزن",
+        "گرانش"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "definition"
+    },
+    {
+      "id": "M001",
+      "domain": "weather",
+      "query": "بارون از کجا میاد",
+      "expected_concepts": [
+        "تشکیل باران",
+        "چرخه آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "colloquial"
+    },
+    {
+      "id": "M002",
+      "domain": "weather",
+      "query": "ابرها چطوری درست میشن",
+      "expected_concepts": [
+        "تشکیل ابر",
+        "تراکم بخار آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "colloquial"
+    },
+    {
+      "id": "M003",
+      "domain": "weather",
+      "query": "چرا برف میاد نه بارون",
+      "expected_concepts": [
+        "بارش برف",
+        "دمای هوا"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "reasoning"
+    },
+    {
+      "id": "M004",
+      "domain": "weather",
+      "query": "باد از کجا میاد",
+      "expected_concepts": [
+        "باد",
+        "اختلاف فشار هوا"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "concept"
+    },
+    {
+      "id": "M005",
+      "domain": "weather",
+      "query": "این هوای شرجی یعنی چی",
+      "expected_concepts": [
+        "رطوبت هوا",
+        "رطوبت نسبی"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "colloquial"
+    },
+    {
+      "id": "G001",
+      "domain": "geography",
+      "query": "پایتخت فرانسه کجاست",
+      "expected_concepts": [
+        "پاریس",
+        "پایتخت فرانسه"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "fact"
+    },
+    {
+      "id": "G002",
+      "domain": "geography",
+      "query": "ایران با کدوم کشورها مرز داره",
+      "expected_concepts": [
+        "مرزهای ایران",
+        "کشورهای همسایه ایران"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "question"
+    },
+    {
+      "id": "G003",
+      "domain": "geography",
+      "query": "بزرگ‌ترین اقیانوس کدومه",
+      "expected_concepts": [
+        "اقیانوس آرام",
+        "اقیانوس‌ها"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "fact"
+    },
+    {
+      "id": "H001",
+      "domain": "history",
+      "query": "جنگ جهانی دوم چه سالی تموم شد",
+      "expected_concepts": [
+        "پایان جنگ جهانی دوم",
+        "1945"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "fact"
+    },
+    {
+      "id": "C001",
+      "domain": "context",
+      "query": "اون دما چنده",
+      "expected_concepts": [
+        "نقطه جوش آب",
+        "دمای جوش آب"
+      ],
+      "distractor_concepts": [],
+      "variant_type": "followup: آب کی میجوشه"
+    }
+  ]
+}
