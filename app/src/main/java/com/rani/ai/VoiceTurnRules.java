@@ -24,8 +24,8 @@ public final class VoiceTurnRules {
         return "شب خوش رانی".equals(PersianLanguage.normalize(text));
     }
 
-    /** Sleep/end-conversation requires one of the three approved trailing tokens. */
+    /** The exact sleep phrase ends the conversation on its own; a confirmation token is optional. */
     public static boolean isSleepTurn(String text) {
-        return endsWithOk(text) && isSleepPhrase(stripTrailingOk(text));
+        return isSleepPhrase(stripTrailingOk(text));
     }
 }
