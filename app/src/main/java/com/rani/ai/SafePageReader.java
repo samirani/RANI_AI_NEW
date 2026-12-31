@@ -67,7 +67,7 @@ public final class SafePageReader {
             if (page != null && !page.isEmpty()) {
                 pages.append(page).append("\n");
                 if (context != null) {
-                    try { new InternetSearchIndex(context).indexPage(page); } catch (Exception ignored) { }
+                    try { InternetSearchIndex.indexPage(context, page); } catch (Exception ignored) { }
                 }
             }
         }
