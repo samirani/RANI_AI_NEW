@@ -220,7 +220,7 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - Farabase نیز تا زمان export ONNX سازگار، tokenizer و آزمون inference موبایل فقط candidate باقی می‌ماند.
 
 ### وضعیت CI و آنلاین
-- workflow .github/workflows/build.yml روی push در app/** unit tests و lint را بدون assemble APK اجرا می‌کند. برای commit 63597cb82fc8927aa6d3ad12849e8d391d0ef5fb در بررسی فعلی workflow run برنگشت؛ CI تأییدنشده است.
+- workflow .github/workflows/build.yml روی push در app/** unit tests و lint را بدون assemble APK اجرا می‌کند. برای commit 63597cb82fc8927aa6d3ad12849e8d391d0ef5fb، run شمارهٔ ۷۵۶ پیدا شد؛ وضعیت و نتایج تفصیلی در الحاقیهٔ بخش ۱۶ ثبت شده‌اند.
 - آزمون آنلاین YaCy از محیط فعلی به endpoint زنده انجام نشده؛ SearXNG/DDG/Bing به‌عنوان fallback حفظ شده‌اند. هیچ ادعای کارکرد end-to-end یا پاسخ فارسی معتبر ثبت نمی‌شود.
 
 ### وضعیت ادغام
