@@ -243,3 +243,12 @@ RANI باید ابتدا منظور کاربر و زمینهٔ گفتگو را �
 - اصلاح روی main با commit `adcb960bb0349bba8a33cc59d511919bcfcf2052` ثبت شد. run 757 روی این commit ایجاد شد و در لحظهٔ ثبت queued بود؛ تا دریافت نتیجه، unit tests و lint را پاس‌شده فرض نکنید.
 - probe قبلی ۰/۱۶ provider قابل‌قبول داشت؛ جست‌وجوی آنلاین end-to-end هنوز تأیید نشده و fallbackها حذف نمی‌شوند.
 - بانک‌ها و indexها دست‌نخورده باقی ماندند؛ هیچ مدل یا runtime جدیدی اضافه نشد.
+
+
+## 18. وضعیت واقعی CI پس از اصلاح assertion — 2027-01-01 01:30:10 (Asia/Tehran, UTC+03:30)
+- run 757 (`53044879573`) روی commit `adcb960bb0349bba8a33cc59d511919bcfcf2052` با failure تمام شد.
+- ۱۲۴ unit test اجرا شد و فقط `KnowledgeQueryPlannerTest.keepsOriginalQueryWhenAddingConceptVariants` در خط ۱۰۲ شکست خورد (`ComparisonFailure`). log مقادیر expected/actual را نمایش نمی‌دهد؛ علت دقیق اختلاف تا بررسی XML/JUnit report نامشخص است.
+- کامپایل Kotlin/Java و gateway tests موفق بودند. به‌دلیل failure تست واحد، lint به نتیجهٔ موفق نرسید.
+- probe آنلاین واقعی در runner: صفر از ۱۶ provider برای هر دو زبان فارسی و انگلیسی تأیید شد. job سبز صرفاً informational است و نتیجهٔ providerها را green نمی‌کند.
+- هنوز هیچ مدل embedding یا runtime جدیدی انتخاب/ادغام نشده؛ بانک‌ها و indexهای نصب‌شده محفوظ‌اند. آزمون روی گوشی و اتصال اینترنتی end-to-end همچنان انجام نشده است.
+- گام بعد: استخراج failure details از گزارش JUnit، اصلاح تست فقط بر مبنای خروجی واقعی، سپس اجرای مجدد unit tests و lint.
