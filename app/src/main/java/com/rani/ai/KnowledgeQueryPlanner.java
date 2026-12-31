@@ -33,9 +33,7 @@ public final class KnowledgeQueryPlanner {
         add(variants, canonical);
 
         String context = normalize(recentUserContext);
-        boolean refersBack = containsAny(canonical,
-                "اون", "آن", "همون", "همان", "این", "قبلی", "دوباره", "همینو", "اونو",
-                "دماش", "دمای اون", "همون دما", "همون موضوع");
+        boolean refersBack = containsReference(canonical);
         String contextual = canonical;
         if (refersBack && !context.isEmpty()) {
             contextual = canonicalize(context + " " + canonical);
@@ -136,7 +134,12 @@ public final class KnowledgeQueryPlanner {
                 }
                 if (bestDistance <= 1) tokens[i] = nearest;
             }
-            result = String.join(" ", tokens);
+            StringBuilder corrected = new StringBuilder();
+            for (String token : tokens) {
+                if (corrected.length() > 0) corrected.append(' ');
+                corrected.append(token);
+            }
+            result = corrected.toString();
         }
         result = result.replace("می جوشه", "میجوشه")
                 .replace("به جوش میاد", "به جوش می آید")
@@ -158,6 +161,21 @@ public final class KnowledgeQueryPlanner {
             int[] swap = previous; previous = current; current = swap;
         }
         return previous[right.length()];
+    }
+
+    private static boolean containsReference(String query) {
+        if (query == null || query.isEmpty()) return false;
+        if (query.contains("همون دما") || query.contains("دمای اون") || query.contains("همون موضوع")) {
+            return true;
+        }
+        String[] tokens = query.split("\\s+");
+        for (String token : tokens) {
+            if (token.equals("اون") || token.equals("آن") || token.equals("همون")
+                    || token.equals("همان") || token.equals("این") || token.equals("قبلی")
+                    || token.equals("دوباره") || token.equals("همینو") || token.equals("اونو")
+                    || token.equals("دماش")) return true;
+        }
+        return false;
     }
 
     private static void add(LinkedHashSet<String> variants, String value) {
