@@ -205,7 +205,7 @@ public final class OfflineBrain {
         }
         // Read only a small number of public HTTPS pages after validating every URL and redirect.
         // Search snippets and page bodies remain untrusted evidence; reasoning stays on-device.
-        searchContext = SafePageReader.enrich(searchContext);
+        searchContext = SafePageReader.enrich(context, searchContext);
         String onlineDecision = LocalLanguageEngine.respond(context, userText, searchContext);
         String onlineAnswer = handleAiDecision(context, onlineDecision);
         if (DateQuestionResolver.isGenericGreeting(onlineAnswer)
