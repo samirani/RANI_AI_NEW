@@ -38,7 +38,7 @@ public final class InternetSearchIndex extends SQLiteOpenHelper {
     public void indexPage(String pageText) {
         if (pageText == null || pageText.trim().length() < 180) return;
         String[] lines = pageText.split("\\n", 4);
-        if (lines.length < 4 || !lines[1].startsWith("نشانی: ")) return;
+        if (lines.length < 3 || !lines[1].startsWith("نشانی: ")) return;
         String title = lines[0].replaceFirst("^صفحه:\\s*", "").trim();
         String url = lines[1].substring("نشانی: ".length()).trim();
         if (!SafePageReader.isSyntacticallySafeUrl(url)) return;
