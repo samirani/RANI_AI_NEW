@@ -273,6 +273,10 @@ public class VoiceService extends Service {
      * keyword spotting; ASR continues to process audio.
      */
     private void enterWakeWordStandby() {
+        enterWakeWordStandby(false);
+    }
+
+    private void enterWakeWordStandby(boolean explicitSleep) {
         if (!serviceRunning || sleepShutdown) return;
         mainHandler.removeCallbacks(unrecognizedSpeechTimeout);
         mainHandler.removeCallbacks(endOfUtteranceTimeout);
@@ -288,11 +292,21 @@ public class VoiceService extends Service {
         if (speechManager != null) speechManager.resetRecognizer();
 
         lastValidInteractionElapsedRealtime = SystemClock.elapsedRealtime();
-        setServiceStatus("ready",
-                "آماده‌باش پس از بی‌تعامل‌ماندن؛ میکروفون و تشخیص «سلام رانی» فعال‌اند.");
-        updateNotification("رانی در حالت آماده‌باش است؛ با گفتن «سلام رانی» بیدار می‌شود");
         mainHandler.removeCallbacks(idleSleepRunnable);
-        mainHandler.postDelayed(idleSleepRunnable, IdleSleepPolicy.IDLE_TIMEOUT_MS);
+        if (explicitSleep) {
+            getSharedPreferences("rani_settings", MODE_PRIVATE).edit()
+                    .putBoolean("assistant_enabled", true)
+                    .putBoolean("speech_engine_loaded", true)
+                    .apply();
+            setServiceStatus("sleeping",
+                    "رانی خواب است؛ گفتار محیط را تایپ یا پاسخ نمی‌دهد و فقط منتظر «سلام رانی» می‌ماند.");
+            updateNotification("رانی خواب است؛ فقط با گفتن «سلام رانی» بیدار می‌شود");
+        } else {
+            setServiceStatus("ready",
+                    "آماده‌باش پس از بی‌تعامل‌ماندن؛ میکروفون و تشخیص «سلام رانی» فعال‌اند.");
+            updateNotification("رانی در حالت آماده‌باش است؛ با گفتن «سلام رانی» بیدار می‌شود");
+            mainHandler.postDelayed(idleSleepRunnable, IdleSleepPolicy.IDLE_TIMEOUT_MS);
+        }
     }
 
     private void stopForDeepSleep(String detail) {
@@ -769,21 +783,16 @@ public class VoiceService extends Service {
         pendingTurn.setLength(0);
         pendingTurnSnapshot = "";
         currentPartialText = "";
-
         clearChatDraft();
         wakeWordDetected = false;
         listeningForCommand = false;
         commandHandled = false;
         speechDetectedDuringCommand = false;
-        stopRecorder();
         if (speechManager != null) speechManager.resetRecognizer();
         if (wakeWordManager != null) wakeWordManager.reset();
-        String farewell = "چشم کاکو، رانی می‌ره به خواب عمیق تا باتری و حافظه مصرف نکنه. برای بیدارکردنم برنامه رو باز کن.";
-        ChatMessageStore.append(this, "assistant", farewell);
-        updateNotification("در حال ورود به خواب عمیق و توقف میکروفون");
-        raniTTS.speak(farewell, () ->
-                mainHandler.post(() -> stopForDeepSleep(
-                        "فرمان «شب خوش رانی» دریافت شد؛ میکروفون، سرویس صوتی و موتورهای سنگین متوقف شدند. برای بیدارکردن، برنامه را باز کن.")));
+        // Keep only the wake-phrase path alive. In this state the callback
+        // never publishes partial transcripts or handles ordinary speech.
+        enterWakeWordStandby(true);
     }
     private String extractFinalText(String json) {
         try { return new JSONObject(json).optString("text", "").trim(); }
