@@ -56,7 +56,7 @@ public final class InternetSearchIndex extends SQLiteOpenHelper {
         if (body.length() > MAX_BODY_CHARS) body = body.substring(0, MAX_BODY_CHARS);
         String normalized = normalize(title + " " + body);
         if (normalized.length() < 100) return;
-        String digest = digest(url + "\\n" + normalized);
+        String digest = digest(url + "\n" + normalized);
         SQLiteDatabase db = getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("url", url);
@@ -89,10 +89,10 @@ public final class InternetSearchIndex extends SQLiteOpenHelper {
             StringBuilder result = new StringBuilder();
             int count = 0;
             while (cursor.moveToNext()) {
-                if (count++ > 0) result.append("\\n");
+                if (count++ > 0) result.append("\n");
                 result.append("نتیجهٔ ذخیره‌شده: ").append(cursor.getString(0)).append("\\n")
-                        .append("نشانی: ").append(cursor.getString(1)).append("\\n")
-                        .append(cursor.getString(2)).append("\\n");
+                        .append("نشانی: ").append(cursor.getString(1)).append("\n")
+                        .append(cursor.getString(2)).append("\n");
             }
             return count == 0 ? null : result.toString();
         } catch (Exception ignored) {
