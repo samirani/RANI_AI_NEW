@@ -6,58 +6,141 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Builds a tiny set of meaning-preserving Persian query variants for retrieval.
- * The original user sentence is always retained for the language model and final answer.
+ * Expands Persian speech and conversational questions into meaning-oriented offline search queries.
+ * This is a deterministic, bounded retrieval aid; it never creates factual answers.
  */
 public final class KnowledgeQueryPlanner {
+    private static final int MAX_VARIANTS = 10;
+
     private KnowledgeQueryPlanner() {}
 
     public static List<String> variants(String raw) {
+        return variants(raw, "");
+    }
+
+    /**
+     * Uses recent user context only when the current utterance contains a deictic reference.
+     * The caller must pass user-authored history, not assistant responses.
+     */
+    public static List<String> variants(String raw, String recentUserContext) {
         LinkedHashSet<String> variants = new LinkedHashSet<>();
         if (raw == null) return new ArrayList<>();
         String original = normalize(raw);
         if (original.isEmpty() || original.length() > 240) return new ArrayList<>();
-        variants.add(original);
+        add(variants, original);
 
-        String canonical = original
+        String canonical = canonicalize(original);
+        add(variants, canonical);
+
+        String context = normalize(recentUserContext);
+        boolean refersBack = containsAny(canonical,
+                "اون", "آن", "همون", "همان", "این", "قبلی", "دوباره", "همینو", "اونو",
+                "دماش", "دمای اون", "همون دما", "همون موضوع");
+        String contextual = canonical;
+        if (refersBack && !context.isEmpty()) {
+            contextual = canonicalize(context + " " + canonical);
+            add(variants, contextual);
+        }
+
+        String corrected = correctLikelySpeechErrors(contextual);
+        add(variants, corrected);
+
+        addWaterBoilingConcepts(variants, contextual);
+        addWeatherConcepts(variants, contextual);
+        addGenericConcepts(variants, contextual);
+
+        List<String> result = new ArrayList<>();
+        for (String value : variants) {
+            if (value.length() >= 2 && result.size() < MAX_VARIANTS) result.add(value);
+        }
+        return result;
+    }
+
+    private static void addWaterBoilingConcepts(LinkedHashSet<String> variants, String query) {
+        boolean hasWater = containsAny(query, "آب", "اب", "مایع", "کتری", "قابلمه");
+        boolean hasHeatOrBoiling = containsAny(query,
+                "جوش", "جوشیدن", "میجوش", "به جوش", "قل قل", "قلقل", "غلیان",
+                "حرارت", "گرم", "داغ", "بخار", "تبخیر", "دمای", "درجه");
+        if (!hasWater || !hasHeatOrBoiling) return;
+
+        // Separate concise phrases work better with FTS than one long all-token query.
+        add(variants, "نقطه جوش آب");
+        add(variants, "دمای جوش آب");
+        add(variants, "آب در چه دمایی می جوشد");
+        add(variants, "جوشیدن آب درجه سانتی گراد");
+        if (containsAny(query, "بخار", "تبخیر")) add(variants, "تبخیر آب بخار آب");
+    }
+
+    private static void addWeatherConcepts(LinkedHashSet<String> variants, String query) {
+        if (containsAny(query, "بارون", "باران", "میباره", "بارش")) {
+            add(variants, "بارش باران تشکیل باران");
+        }
+        if (containsAny(query, "آسمون", "آسمان", "فضا")) {
+            add(variants, "جو زمین آسمان");
+        }
+    }
+
+    private static void addGenericConcepts(LinkedHashSet<String> variants, String query) {
+        if (containsAny(query, "یخ میبنده", "یخ می زند", "منجمد", "یخ زدن")) {
+            add(variants, "نقطه انجماد آب یخ زدن");
+        }
+        if (containsAny(query, "سبک تر", "سنگین تر", "چگالی", "فشردگی")) {
+            add(variants, "چگالی جرم حجم");
+        }
+        if (query.startsWith("پایتخت ")) {
+            add(variants, query.replaceAll("\\s+(?:کجاست|کجاس|چیست|چیه)$", "").trim());
+        }
+    }
+
+    private static String canonicalize(String value) {
+        return value
                 .replace("می جوشه", "میجوشه")
+                .replace("می جوشد", "میجوشد")
                 .replace("جوش میاد", "به جوش میاد")
+                .replace("قلقل", "قل قل")
+                .replace("آب جوش", "آب جوش")
                 .replace("آسمون", "آسمان")
                 .replace("کدوم", "کدام")
                 .replace("چیه", "چیست")
                 .replace("چی است", "چیست")
                 .replace("چه جوری", "چگونه")
                 .replace("چطوری", "چگونه")
+                .replace("چنده", "چند است")
                 .replaceAll("\\s+", " ").trim();
+    }
 
-        // Normalize common spoken formulations into the concept normally indexed in
-        // educational articles, without injecting a factual answer into the query.
-        if (canonical.contains("آب") &&
-                (canonical.contains("میجوشه") || canonical.contains("به جوش میاد")
-                        || canonical.contains("می جوشد") || canonical.contains("به جوش می رسد")
-                        || canonical.contains("چند درجه") && canonical.contains("جوش"))) {
-            variants.add("دمای جوش آب");
+    /**
+     * Corrects only a small, context-gated set of high-confidence ASR confusions.
+     * The untouched original query remains the first variant.
+     */
+    private static String correctLikelySpeechErrors(String query) {
+        String result = query;
+        boolean thermalContext = containsAny(query, "آب", "اب", "مایع", "دما", "حرارت", "کتری", "قابلمه");
+        if (thermalContext) {
+            result = result.replace("نقطه گوش", "نقطه جوش")
+                    .replace("گوش آب", "جوش آب")
+                    .replace("اب ", "آب ");
         }
+        result = result.replace("می جوشه", "میجوشه")
+                .replace("به جوش میاد", "به جوش می آید")
+                .replace("قلقل", "قل قل");
+        return result.replaceAll("\\s+", " ").trim();
+    }
 
-        String capital = canonical.replaceAll("^(?:پایتخت)\\s+", "پایتخت ")
-                .replaceAll("\\s+(?:کجاست|کجاس|چیست|چیه)$", "").trim();
-        if (capital.startsWith("پایتخت ") && capital.length() > "پایتخت ".length()
-                && !capital.equals("پایتخت")) {
-            variants.add(capital);
+    private static void add(LinkedHashSet<String> variants, String value) {
+        if (value != null) {
+            String safe = normalize(value);
+            if (safe.length() >= 2 && safe.length() <= 300) variants.add(safe);
         }
+    }
 
-        if (!canonical.equals(original) && canonical.length() >= 3) variants.add(canonical);
-        List<String> result = new ArrayList<>();
-        for (String value : variants) {
-            if (value.length() >= 2 && result.size() < 3) result.add(value);
-        }
-        return result;
+    private static boolean containsAny(String value, String... needles) {
+        if (value == null) return false;
+        for (String needle : needles) if (value.contains(needle)) return true;
+        return false;
     }
 
     private static String normalize(String raw) {
-        // Preserve the user's original wording in the first variant. Do not call
-        // PersianLanguage.normalize here: it intentionally rewrites some colloquial
-        // forms (for example "چیه" -> "چی است") and can distort search-tail matching.
         return (raw == null ? "" : raw)
                 .toLowerCase(Locale.ROOT)
                 .replace('ي', 'ی').replace('ى', 'ی').replace('ك', 'ک')
